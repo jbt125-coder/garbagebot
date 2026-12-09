@@ -174,6 +174,8 @@
     #stick { position: absolute; left: 22px; bottom: calc(var(--safe-bottom) + 22px); width: 130px; height: 130px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.22); pointer-events: auto; }
     #stick-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(163, 230, 53, 0.55); border: 2px solid #ecfccb; }
     .tbtn { position: absolute; width: 78px; height: 78px; border-radius: 50%; border: 3px solid #111; font-weight: 900; font-size: 13px; letter-spacing: 0.04em; pointer-events: auto; color: #111; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5); }
+    #btn-item { right: 22px; bottom: calc(var(--safe-bottom) + 118px); width: 66px; height: 66px; font-size: 26px; background: radial-gradient(circle at 40% 35%, #f5d0fe, #a21caf); }
+    #btn-item.empty { filter: grayscale(1) brightness(0.6); }
     #btn-stun { right: 22px; bottom: calc(var(--safe-bottom) + 26px); background: radial-gradient(circle at 40% 35%, #a5f3fc, #0891b2); }
     #btn-stun.cd { filter: grayscale(0.8) brightness(0.7); }
     #btn-gas { right: 112px; bottom: calc(var(--safe-bottom) + 20px); background: radial-gradient(circle at 40% 35%, #d9f99d, #4d7c0f); }
@@ -264,6 +266,7 @@
       <div class="hud-left">
         <div class="pill" id="pill-a"><small id="pill-a-lbl">TIME</small><span id="pill-a-val">1:00</span></div>
         <div class="pill" id="pill-bag"><small>BAG</small><span id="bag-val">0/5</span><div class="bagbar"><i id="bag-bar"></i></div></div>
+        <div class="pill hidden" id="pill-item"><small id="item-lbl">POWER-UP</small><span id="item-val">—</span><div class="bagbar"><i id="meter-bar" style="background:linear-gradient(90deg,#a855f7,#f472b6)"></i></div></div>
       </div>
       <div class="pill" id="board"></div>
     </div>
@@ -274,6 +277,7 @@
   <div id="touch" class="hidden">
     <div id="stick"><div id="stick-knob"></div></div>
     <button class="tbtn" id="btn-stun">⚡STUN</button>
+    <button class="tbtn hidden" id="btn-item">—</button>
     <button class="tbtn hidden" id="btn-gas">GAS</button>
     <button class="tbtn hidden" id="btn-brake">BRAKE</button>
   </div>
@@ -532,7 +536,7 @@
       dlgWho: $('dlg-who'), dlgText: $('dlg-text'), dlgExtra: $('dlg-extra'), dlgChoices: $('dlg-choices'), dlgTap: $('dlg-tap'),
       hud: $('hud'), touch: $('touch'), pillA: $('pill-a'), pillALbl: $('pill-a-lbl'), pillAVal: $('pill-a-val'), bagPill: $('pill-bag'),
       bagVal: $('bag-val'), bagBar: $('bag-bar'), board: $('board'), minimap: $('minimap'), bigMsg: $('big-msg'), toast: $('toast'),
-      flash: $('flash'), stun: $('btn-stun'), gas: $('btn-gas'), brake: $('btn-brake'), pause: $('btn-pause'), mute: $('btn-mute')
+      flash: $('flash'), stun: $('btn-stun'), item: $('btn-item'), itemPill: $('pill-item'), itemVal: $('item-val'), itemLbl: $('item-lbl'), meterBar: $('meter-bar'), gas: $('btn-gas'), brake: $('btn-brake'), pause: $('btn-pause'), mute: $('btn-mute')
     };
     // Messy title letters
     (function buildTitle() {
@@ -560,11 +564,12 @@
       els.forEach((e) => e && e.classList.remove('hidden'));
     }
 
-    const input = { keys: {}, sx: 0, sy: 0, gas: false, brake: false, stunPressed: false };
+    const input = { keys: {}, sx: 0, sy: 0, gas: false, brake: false, stunPressed: false, itemPressed: false };
     const isTouch = matchMedia('(hover: none), (pointer: coarse)').matches;
     window.addEventListener('keydown', (e) => {
       input.keys[e.code] = true;
       if (e.code === 'Space') { input.stunPressed = true; e.preventDefault(); }
+      if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.itemPressed = true;
       if ((e.code === 'Enter' || e.code === 'Space') && dialog.active) { dialogAdvance(); e.preventDefault(); }
       if (e.code === 'Enter' && !ui.title.classList.contains('hidden')) ui.startBtn.click();
     });
@@ -593,6 +598,7 @@
       };
       hold(ui.gas, 'gas'); hold(ui.brake, 'brake');
       ui.stun.addEventListener('pointerdown', (e) => { input.stunPressed = true; e.preventDefault(); });
+      ui.item.addEventListener('pointerdown', (e) => { input.itemPressed = true; e.preventDefault(); });
     })();
     ui.mute.addEventListener('click', () => { ui.mute.textContent = SFX.toggleMute() ? '🔇' : '🔊'; });
 
@@ -848,6 +854,8 @@
       ui.minimap.classList.toggle('hidden', !on || !race);
       ui.gas.classList.add('hidden');
       ui.brake.classList.toggle('hidden', !race);
+      ui.item.classList.toggle('hidden', !race);
+      ui.itemPill.classList.toggle('hidden', !on || !race);
     }
     function boardRows(rows) {
       ui.board.innerHTML = rows.map((r) => `<div class="lb-row ${r.me ? 'me' : ''} ${r.stun ? 'stun' : ''}"><span><span class="lb-dot" style="background:${r.color}"></span>${r.stun ? '⚡' : ''}${r.name}</span><span>${r.val}</span></div>`).join('');
@@ -1239,7 +1247,7 @@
           { who: 'boss', mood: 'gold', shot: 'win', text: "Hmph. You out-cleaned all three of them. Even I can't argue with those numbers.", extra: table },
           { who: 'boss', mood: 'gold', shot: 'win', text: 'Maybe you are more than a roomba with an attitude...' },
           { who: 'boss', mood: 'gold', shot: 'win', text: "I've got a NEW job for you: the TRASH CITY GRAND PRIX. A race all the way around the dirtiest city in the multiverse, against three garbage bots." },
-          { who: 'boss', mood: 'gold', shot: 'win', text: 'Bigger bag, too: 20 pieces. Empty it at the PIT STOP. And stay on the yellow line... or get ZAPPED.' },
+          { who: 'boss', mood: 'gold', shot: 'win', text: 'Bigger bag, too: 20 pieces. Empty it at the DUMP STATIONS around the track. Dump 30 pieces EVERY lap, or the lap does not count. And stay on the yellow line... or get ZAPPED.' },
           { who: 'boss', mood: 'gold', shot: 'win', text: 'So, Garbage Bot. Are you in?', choices: [
             { label: '🏁 TAKE THE CHALLENGE!', fn: () => openRules('race') },
             { label: 'MAYBE LATER (MENU)', alt: true, fn: () => goTitle(true) }
@@ -1260,7 +1268,7 @@
     // =====================================================================
     // 12. BOARD 2 (PROTOTYPE): THE TRASH CITY GRAND PRIX
     // =====================================================================
-    const RC = { LAPS: 3, ROAD: 7, SHOCK: 12, PIT_SHOCK: 19, BAG: 20, MAXS: 23, SCALE: 1.5, TRASH: 280, PIT_A: 64, PIT_B: 4, PTS: [10, 6, 3, 1] };
+    const RC = { LAPS: 3, ROAD: 7, SHOCK: 12, PIT_SHOCK: 19, BAG: 20, BAG_MAX: 50, MAXS: 23, SCALE: 1.5, TRASH: 340, PIT_A: 64, PIT_B: 4, PTS: [30, 20, 10, 5], QUOTA: 30, PU_EVERY: 8 };
     const TRACK_PTS = [[-20, 130], [60, 130], [115, 110], [135, 60], [110, 20], [60, 10], [40, -30], [85, -68], [122, -92], [112, -132], [70, -142], [20, -138], [-30, -114], [-65, -124], [-115, -110], [-135, -60], [-100, -25], [-50, -8], [-45, 25], [-100, 48], [-130, 90], [-90, 130]];
     const TK = (() => {
       const P = TRACK_PTS, n = P.length, dense = [];
@@ -1299,8 +1307,27 @@
     const latOf = (i, x, z) => (x - TK.X[i]) * TK.NX[i] + (z - TK.Z[i]) * TK.NZ[i];
     function distToTrack(x, z) { let bd = 1e12; for (let i = 0; i < TK.N; i += 2) { const d = (TK.X[i] - x) ** 2 + (TK.Z[i] - z) ** 2; if (d < bd) bd = d; } return Math.sqrt(bd); }
     const riverZ = (x) => 94 + 7 * Math.sin(x / 23);
-    const inPitZone = (prog) => { const m = ((prog % TK.N) + TK.N) % TK.N; return m >= TK.N - RC.PIT_A && m <= TK.N - RC.PIT_B; };
-    const nearPitArea = (prog) => { const m = ((prog % TK.N) + TK.N) % TK.N; return m >= TK.N - RC.PIT_A - 8 || m <= 6; };
+    // Dump stations: a lane on the right side of the track with four dumpsters. The last one is the PIT by the finish line.
+    const modN = (p) => ((p % TK.N) + TK.N) % TK.N;
+    const STATIONS = [[255, 56, 'DUMP'], [535, 56, 'DUMP'], [805, 56, 'DUMP'], [TK.N - RC.PIT_A, RC.PIT_A - RC.PIT_B, 'PIT']].map(([a, len, name], k) => ({
+      k, a, b: a + len, name, dumps: [a + 10, a + 10 + (len - 20) / 3, a + 10 + (2 * (len - 20)) / 3, a + len - 10].map(Math.round)
+    }));
+    const PIT = STATIONS[STATIONS.length - 1];
+    const stationAt = (prog) => { const m = modN(prog); return STATIONS.find((s) => m >= s.a && m <= s.b) || null; };
+    const inPitZone = (prog) => !!stationAt(prog);
+    const nearPitArea = (prog) => { const m = modN(prog); return m <= 6 || STATIONS.some((s) => m >= s.a - 8 && m <= s.b + 10); };
+    function nextStation(prog) { const m = modN(prog); let best = null, bd = 1e9; for (const s of STATIONS) { const d = modN(s.a - m); if (d < bd) { bd = d; best = s; } } return { s: best, d: bd }; }
+    const effProg = (r) => r.prog - r.pen * TK.N;
+    // Power-ups you earn by dumping garbage
+    const POWERUPS = {
+      oil: { icon: '🛢️', name: 'OIL SPILL', tip: 'Drops behind you. Bots that hit it SPIN OUT.' },
+      tacks: { icon: '📌', name: 'TACKS', tip: 'Drops behind you. Pops tires: spin out + slow.' },
+      gum: { icon: '🍬', name: 'GUM WAD', tip: 'Flies at the bot ahead of you and gums it up.' },
+      hair: { icon: '🧶', name: 'HAIRBALL', tip: 'Flies at the leader and CLOGS its gears.' },
+      bag: { icon: '🎒', name: 'BIGGER BAG', tip: '+10 bag space for the rest of the race.' },
+      magnet: { icon: '🧲', name: 'TRASH MAGNET', tip: 'Sucks up trash from far away for 7 seconds.' }
+    };
+    const PU_KEYS = Object.keys(POWERUPS);
     const RACE_SPOTS = { landfill: [5, 45], incin: [-92, -68], stands: [10, 152] };
 
     function buildCity() {
@@ -1358,21 +1385,22 @@
         B.put(x, 8.2, z, 19.2, 1.6, 0.9, '#18181b', yaw);
         voxText(B, 'GARBAGE GP', x - TK.DX[0] * 0.5, 7.65, z - TK.DZ[0] * 0.5, face, 0.24, '#facc15', 0.9);
       }
-      // pit lane
-      for (let i = N - RC.PIT_A - 6; i <= N - 1; i += 1) {
-        const [x, z, yaw] = trackPos(i, 13);
-        B.put(x, 0.05, z, 8.6, 0.1, 1.7, '#34343a', yaw);
-        if (i % 4 < 2) { const [lx, lz] = trackPos(i, 9.0); B.put(lx, 0.115, lz, 0.25, 0.03, 1.8, '#f5f5f4', yaw, 0.2); }
-      }
-      for (const i of [N - 54, N - 41, N - 28, N - 15]) {
-        const [x, z] = trackPos(i, 17.6);
-        dumpster(B, x, 0.1, z, Math.atan2(TK.NX[i], TK.NZ[i]), 1.3);
-      }
-      {
-        const i = N - RC.PIT_A - 4; const [x, z] = trackPos(i, 11.5);
+      // dump station lanes (the PIT is the last one)
+      for (const st of STATIONS) {
+        for (let i = st.a - 6; i <= Math.min(st.b + 6, st === PIT ? N - 1 : 1e9); i += 1) {
+          const [x, z, yaw] = trackPos(i, 13);
+          B.put(x, 0.05, z, 8.6, 0.1, 1.7, st === PIT ? '#34343a' : '#2f3b2f', yaw);
+          if (i % 4 < 2) { const [lx, lz] = trackPos(i, 9.0); B.put(lx, 0.115, lz, 0.25, 0.03, 1.8, '#f5f5f4', yaw, 0.2); }
+        }
+        for (const i of st.dumps) {
+          const [x, z] = trackPos(i, 17.6);
+          dumpster(B, x, 0.1, z, Math.atan2(TK.NX[wrapI(i)], TK.NZ[wrapI(i)]), 1.3, st === PIT ? '#15803d' : ['#1d4ed8', '#b45309', '#7e22ce'][st.k]);
+        }
+        const i = wrapI(st.a - 2); const [x, z] = trackPos(i, 17.6);
         const face = Math.atan2(TK.DX[i], TK.DZ[i]);
-        B.put(x, 2.2, z, 0.3, 4.4, 0.3, '#3f3f46'); B.put(x, 4.6, z, 3.2, 1.6, 0.3, '#111', face);
-        voxText(B, 'PIT', x - TK.DX[i] * 0.2, 4.1, z - TK.DZ[i] * 0.2, face, 0.22, '#a3e635', 1);
+        const w2 = st.name.length * 0.9 + 0.6;
+        B.put(x, 2.2, z, 0.3, 4.4, 0.3, '#3f3f46'); B.put(x, 4.6, z, w2, 1.6, 0.3, '#111', face);
+        voxText(B, st.name, x - TK.DX[i] * 0.2, 4.1, z - TK.DZ[i] * 0.2, face, 0.22, '#a3e635', 1);
       }
       // grandstand + crowd + billboard
       {
@@ -1417,7 +1445,9 @@
       }
       // city blocks
       const PAL = ['#57534e', '#78716c', '#6b4f3a', '#7c5c45', '#4b5563', '#5b5b4b', '#704a32', '#3f4a3a', '#64544a', '#4a4440'];
-      const reserved = (x, z) => Math.hypot(x - RACE_SPOTS.landfill[0], z - RACE_SPOTS.landfill[1]) < 34 || Math.hypot(x - RACE_SPOTS.incin[0], z - RACE_SPOTS.incin[1]) < 18 ||
+      const stPts = [];
+      for (const st of STATIONS) for (let i = st.a; i <= st.b; i += 8) stPts.push(trackPos(i, 17.6));
+      const reserved = (x, z) => stPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < 21) || Math.hypot(x - RACE_SPOTS.landfill[0], z - RACE_SPOTS.landfill[1]) < 34 || Math.hypot(x - RACE_SPOTS.incin[0], z - RACE_SPOTS.incin[1]) < 18 ||
         (Math.abs(x - RACE_SPOTS.stands[0]) < 54 && z > RACE_SPOTS.stands[1] - 6 && z < RACE_SPOTS.stands[1] + 16) || Math.abs(z - riverZ(x)) < 11;
       for (let gx = -200; gx <= 200; gx += 15) for (let gz = -200; gz <= 200; gz += 15) {
         const cx = gx + (r() - 0.5) * 4, cz = gz + (r() - 0.5) * 4;
@@ -1480,11 +1510,12 @@
       mm.closePath(); mm.stroke();
       mm.lineWidth = 2; mm.strokeStyle = '#facc15'; mm.stroke();
       const [px, py] = mmXY(TK.X[0], TK.Z[0]); mm.fillStyle = '#fff'; mm.fillRect(px - 2, py - 7, 4, 14);
+      for (const st of STATIONS) { const [sx2, sy2] = mmXY(...trackPos((st.a + st.b) / 2, 16)); mm.fillStyle = st === PIT ? '#a3e635' : '#4ade80'; mm.fillRect(sx2 - 6, sy2 - 6, 12, 12); mm.strokeStyle = '#111'; mm.lineWidth = 2; mm.strokeRect(sx2 - 6, sy2 - 6, 12, 12); }
       RC.mmBg = mm.getImageData(0, 0, 260, 260);
     }
     function mmXY(x, z) { return [130 + (x / 160) * 120, 130 + (z / 160) * 120]; }
 
-    const RA = { racers: [], trash: [], me: null, count: 0, lastCount: 0, t: 0, endT: 0, finishOrder: [], spawnT: 0, gulls: [], smoke: 0, zapFx: [], warnT: 0, autoGas: false, pitFx: [] };
+    const RA = { racers: [], trash: [], me: null, count: 0, lastCount: 0, t: 0, endT: 0, finishOrder: [], spawnT: 0, gulls: [], smoke: 0, zapFx: [], warnT: 0, autoGas: false, pitFx: [], haz: [], shots: [] };
     function raceAddTrash(prog, lat, drop) {
       const [x, z] = trackPos(prog, lat);
       RA.trash.push({ x, z, idx: wrapI(prog), lat, type: Math.floor(Math.random() * 10), yaw: rand(0, 6), y: drop ? rand(14, 22) : 0, vy: 0 });
@@ -1492,9 +1523,10 @@
     function startRace() {
       buildCity();
       showOnly(); setHud(false); parts.length = 0;
-      RA.trash.length = 0; RA.finishOrder.length = 0; RA.zapFx.length = 0; RA.pitFx.length = 0;
+      RA.trash.length = 0; RA.finishOrder.length = 0; RA.zapFx.length = 0; RA.pitFx.length = 0; RA.haz.length = 0; RA.shots.length = 0;
       for (let k = 0; k < RC.TRASH; k++) {
         const prog = rand(20, TK.N - RC.PIT_A - 10);
+        if (inPitZone(prog)) { k--; continue; }
         if (Math.random() < 0.25) { for (let q = 0; q < 4; q++) raceAddTrash(prog + rand(-3, 3), rand(-6, 6)); k += 3; }
         else raceAddTrash(prog, rand(-6.3, 6.3));
       }
@@ -1503,7 +1535,8 @@
         const [x, z, yaw] = trackPos(grid[i][0], grid[i][1]);
         return { name: o.name, color: o.body, shell: me ? PLAYER_SHELL : rgb(o.body), eye: me ? PLAYER_EYE : rgb(o.visor), me, base: o.race || 0, greed: o.greed || 0,
           x, z, yaw, speed: 0, prog: grid[i][0], idx: wrapI(grid[i][0]), lat: grid[i][1], tLat: grid[i][1], bag: 0, dumped: 0, stun: 0, boost: 0,
-          done: false, place: 0, think: 0, pit: false, dumpT: 0, bump: 0 };
+          done: false, place: 0, think: 0, pit: false, dumpT: 0, bump: 0,
+          bagMax: RC.BAG, items: [], meter: 0, lapDump: 0, pen: 0, spin: 0, spinA: 0, slowT: 0, flatT: 0, clogT: 0, magT: 0, useT: rand(1, 4) };
       };
       RA.racers = [mk(RIVALS[0], 0), mk(RIVALS[2], 1), mk({ name: 'YOU', body: '#38bdf8' }, 2, true), mk(RIVALS[1], 3)];
       RA.me = RA.racers[2];
@@ -1516,8 +1549,10 @@
         { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to TRASH CITY, the dirtiest city in the multiverse! And welcome to the very first GARBAGE BOT GRAND PRIX!' },
         { who: 'boss', shot: 'boss', text: 'Here is the deal, Garbage Bot. 3 laps around the whole city. Follow the YELLOW LINE.' },
         { who: 'boss', shot: 'fence', text: 'See those blue posts? Drive too far from the yellow line and the shock fence ZAPS you right back onto it. Trust me. It tickles. A LOT.' },
-        { who: 'boss', shot: 'pit', text: 'Vacuum up trash while you race. Your bag holds 20 pieces. When it is full, swing into the PIT STOP before the finish line and dump it.' },
-        { who: 'circuits', mood: 'good', shot: 'grid', text: 'SCORING: 1st place = 10 points, 2nd = 6, 3rd = 3, 4th = 1. PLUS 1 point for every piece you DUMP. Trash still in your bag at the finish does not count!' },
+        { who: 'boss', shot: 'pit', text: 'Vacuum up trash while you race. Your bag holds 20 pieces. Empty it at a DUMP STATION: there are 4 of them on the right side of the track. The last one is the PIT by the finish line.' },
+        { who: 'boss', shot: 'pit', text: 'And here is the catch: you must DUMP at least 30 pieces EVERY lap. Miss the quota and that lap DOES NOT COUNT!' },
+        { who: 'circuits', mood: 'good', shot: 'pit', text: 'Every 8 pieces you dump earns a POWER-UP: Oil Spill, Tacks, Gum Wad, Hairball, Bigger Bag or Trash Magnet. ' + (isTouch ? 'Tap the purple button to use it.' : 'Press E (or Shift) to use it.') + ' The other bots get them too!' },
+        { who: 'circuits', mood: 'good', shot: 'grid', text: 'SCORING: 1st place = 30 points, 2nd = 20, 3rd = 10, 4th = 5. PLUS 1 point for every piece you DUMP. Trash still in your bag at the finish does not count!' },
         { who: 'circuits', mood: 'good', shot: 'grid', text: isTouch ? 'Gas is automatic. Steer with the stick, hold BRAKE to slow down, tap STUN to zap nearby bots so they spill their trash. Each piece you grab gives a little TRASH TURBO!' : 'Steer: A/D or ←/→. Gas: W/↑. Brake: S/↓. Space = STUN (nearby bots spill their trash). Each piece you grab gives a little TRASH TURBO!' },
         { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums!' }
       ], raceBegin);
@@ -1530,16 +1565,25 @@
     }
     function standings() {
       const done = RA.finishOrder.slice();
-      const rest = RA.racers.filter((r) => !r.done).sort((a, b) => b.prog - a.prog);
+      const rest = RA.racers.filter((r) => !r.done).sort((a, b) => effProg(b) - effProg(a));
       return done.concat(rest);
     }
     function raceHud() {
       const me = RA.me, st = standings();
-      const lap = clamp(Math.floor(me.prog / TK.N) + 1, 1, RC.LAPS);
-      ui.pillAVal.innerHTML = `${lap}/${RC.LAPS} <small style="display:inline;color:#fde047;font-size:12px;letter-spacing:0">${ordinal(st.indexOf(me) + 1)}</small>`;
-      ui.pillA.classList.remove('warn');
-      setBag(me.bag, RC.BAG);
-      boardRows(st.map((r, i) => ({ name: `${i + 1}. ${r.name}`, color: r.color, me: r.me, stun: r.stun > 0, val: `🗑️${r.dumped}<small style="color:#a8a29e"> +${r.bag}</small>` })));
+      const lap = clamp(Math.floor(effProg(me) / TK.N) + 1, 1, RC.LAPS);
+      const q = Math.min(me.lapDump, RC.QUOTA), qOK = q >= RC.QUOTA;
+      ui.pillAVal.innerHTML = `${lap}/${RC.LAPS} <small style="display:inline;color:#fde047;font-size:12px;letter-spacing:0">${ordinal(st.indexOf(me) + 1)}</small>` +
+        `<small style="color:${qOK ? '#4ade80' : '#fca5a5'};margin-top:3px">${qOK ? '✅' : '🗑️'} LAP DUMP ${q}/${RC.QUOTA}</small>`;
+      const nearLine = modN(me.prog) > TK.N - 200 && me.prog > 0;
+      ui.pillA.classList.toggle('warn', nearLine && !qOK && G.mode === 'play');
+      setBag(me.bag, me.bagMax);
+      const it = me.items[0];
+      ui.itemVal.textContent = it ? `${POWERUPS[it].icon} ${POWERUPS[it].name}${me.items[1] ? ' +' + POWERUPS[me.items[1]].icon : ''}` : '—';
+      ui.itemLbl.textContent = it ? (isTouch ? 'POWER-UP • TAP 🟣' : 'POWER-UP • PRESS E') : `NEXT POWER-UP: DUMP ${RC.PU_EVERY - me.meter}`;
+      ui.meterBar.style.width = (it && me.items.length >= 2 ? 100 : (me.meter / RC.PU_EVERY) * 100) + '%';
+      ui.item.textContent = it ? POWERUPS[it].icon : '—';
+      ui.item.classList.toggle('empty', !it);
+      boardRows(st.map((r, i) => ({ name: `${i + 1}. ${r.name}`, color: r.color, me: r.me, stun: r.stun > 0, val: `🗑️${r.dumped}<small style="color:#a8a29e"> +${r.bag}</small>${r.items.length ? ' ' + POWERUPS[r.items[0]].icon : ''}` })));
       ui.stun.classList.toggle('cd', me.stunCd > 0);
       ui.stun.textContent = me.stunCd > 0 ? Math.ceil(me.stunCd) + 's' : '⚡STUN';
     }
@@ -1567,6 +1611,98 @@
       burst(nx, 1, nz, [0.99, 0.9, 0.3], 14, 5, 0.6, 0.2, 1, 6);
       toast('⚡ ZAPPED BACK TO THE YELLOW LINE!', 1.8);
     }
+    // ---------- power-ups ----------
+    function giveItem(r) {
+      const k = PU_KEYS[Math.floor(Math.random() * PU_KEYS.length)];
+      r.items.push(k);
+      if (r.me) { SFX.win(); toast(`${POWERUPS[k].icon} ${POWERUPS[k].name}! ${POWERUPS[k].tip}`, 3); }
+    }
+    function racerAhead(r, maxGap) {
+      let best = null, bd = 1e9;
+      for (const o of RA.racers) { if (o === r || o.done) continue; const g = effProg(o) - effProg(r); if (g > 2 && g < maxGap && g < bd) { bd = g; best = o; } }
+      return best;
+    }
+    function racerBehind(r, maxGap) {
+      for (const o of RA.racers) { if (o === r || o.done) continue; const g = effProg(r) - effProg(o); if (g > 4 && g < maxGap) return o; }
+      return null;
+    }
+    function leaderOther(r) { const st = standings().filter((o) => o !== r && !o.done); return st.length ? st[0] : null; }
+    function useItem(r) {
+      const k = r.items.shift();
+      if (!k) return;
+      const name = r.me ? 'YOU' : r.name;
+      if (k === 'oil' || k === 'tacks') {
+        const lat = clamp(r.lat, -6.3, 6.3);
+        const [x, z] = trackPos(r.prog - 3, lat);
+        RA.haz.push({ k, x, z, owner: r, t: 0, life: 35, yaw: rand(0, 6) });
+        if (r.me) toast(`${POWERUPS[k].icon} ${POWERUPS[k].name} DROPPED BEHIND YOU!`, 1.4);
+        SFX.clunk();
+      } else if (k === 'gum' || k === 'hair') {
+        let target = k === 'gum' ? racerAhead(r, 160) : leaderOther(r);
+        if (k === 'hair' && target === null) target = racerBehind(r, 200);
+        if (k === 'gum' && !target) target = racerBehind(r, 60);
+        RA.shots.push({ k, x: r.x, y: 2, z: r.z, target, owner: r, t: 0, vx: -Math.sin(r.yaw) * 40, vz: -Math.cos(r.yaw) * 40 });
+        if (r.me) toast(target ? `${POWERUPS[k].icon} ${POWERUPS[k].name} FIRED AT ${target.name}!` : `${POWERUPS[k].icon} ${POWERUPS[k].name} THROWN!`, 1.4);
+        else if (target && target.me) toast(`${POWERUPS[k].icon} ${name} THREW A ${POWERUPS[k].name} AT YOU!`, 1.6);
+        SFX.blip(200);
+      } else if (k === 'bag') {
+        r.bagMax = Math.min(RC.BAG_MAX, r.bagMax + 10);
+        if (r.me) { toast(`🎒 BIGGER BAG! YOUR BAG HOLDS ${r.bagMax} NOW`, 2); SFX.dump(); }
+      } else if (k === 'magnet') {
+        r.magT = 7;
+        if (r.me) { toast('🧲 TRASH MAGNET ON FOR 7 SECONDS!', 2); SFX.lap(); }
+      }
+    }
+    function hitRacer(r, k, by) {
+      if (r.done) return;
+      if (k === 'oil') { r.spin = 1.4; r.speed *= 0.35; }
+      else if (k === 'tacks') { r.spin = 0.9; r.flatT = 4; r.speed *= 0.5; }
+      else if (k === 'gum') { r.slowT = 3.2; }
+      else if (k === 'hair') { r.clogT = 3.6; r.speed *= 0.6; }
+      const msg = { oil: 'SPIN OUT!', tacks: 'FLAT TIRE!', gum: 'GUMMED UP!', hair: 'GEARS CLOGGED!' }[k];
+      const col = { oil: '#1c1917', tacks: '#e5e7eb', gum: '#f472b6', hair: '#92400e' }[k];
+      burst(r.x, 1, r.z, col, 12, 4, 0.6, 0.25, 0, 8);
+      if (r.me) { bigMsg(msg, 1.3, 'small'); SFX.zap(); }
+      else if (by && by.me) { toast(`${POWERUPS[k].icon} HIT ${r.name}! ${msg}`, 1.4); SFX.clunk(); }
+    }
+    function itemsTick(dt) {
+      for (const r of RA.racers) {
+        if (r.spin > 0) { r.spin -= dt; r.spinA += dt * 14; r.speed *= 1 - Math.min(1, dt * 3); } else r.spinA = 0;
+        for (const k of ['slowT', 'flatT', 'clogT', 'magT']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
+      }
+      for (let i = RA.haz.length - 1; i >= 0; i--) {
+        const h = RA.haz[i]; h.t += dt;
+        if (h.t > h.life) { RA.haz.splice(i, 1); continue; }
+        for (const r of RA.racers) {
+          if (r.done || (r === h.owner && h.t < 1.5)) continue;
+          if ((r.x - h.x) ** 2 + (r.z - h.z) ** 2 < 4.4) { hitRacer(r, h.k, h.owner); RA.haz.splice(i, 1); break; }
+        }
+      }
+      for (let i = RA.shots.length - 1; i >= 0; i--) {
+        const sh = RA.shots[i]; sh.t += dt;
+        const T = sh.target && !sh.target.done ? sh.target : null;
+        if (T) {
+          const dx = T.x - sh.x, dy = 1.2 - sh.y, dz = T.z - sh.z, d = Math.hypot(dx, dy, dz);
+          if (d < 2) { hitRacer(T, sh.k, sh.owner); RA.shots.splice(i, 1); continue; }
+          const sp = 46 + sh.t * 20;
+          sh.vx += ((dx / d) * sp - sh.vx) * Math.min(1, dt * 5); sh.vz += ((dz / d) * sp - sh.vz) * Math.min(1, dt * 5);
+          sh.x += sh.vx * dt; sh.z += sh.vz * dt; sh.y += (Math.max(1.2, 2 + Math.min(d, 40) * 0.12) - sh.y) * Math.min(1, dt * 3);
+        } else { sh.x += sh.vx * dt; sh.z += sh.vz * dt; sh.y -= dt * 2.5; }
+        if (sh.t > 6 || sh.y <= 0.2) {
+          if (sh.k === 'gum') { const ii = trackNearest(sh.x, sh.z, -1); const lat = clamp(latOf(ii, sh.x, sh.z), -6, 6); const [x, z] = trackPos(ii, lat); RA.haz.push({ k: 'gum', x, z, owner: sh.owner, t: 0, life: 30, yaw: 0 }); }
+          RA.shots.splice(i, 1);
+        }
+      }
+    }
+    function quotaWarn(r, dt) {
+      RA.qWarn = (RA.qWarn || 0) - dt;
+      const toLine = TK.N - modN(r.prog);
+      if (r.prog > 0 && toLine < 260 && r.lapDump < RC.QUOTA && RA.qWarn <= 0) {
+        RA.qWarn = 5;
+        toast(`⚠️ DUMP ${RC.QUOTA - r.lapDump} MORE BEFORE THE FINISH LINE! PIT AHEAD →`, 2.6);
+      }
+    }
+    const effMul = (r) => (r.slowT > 0 ? 0.45 : 1) * (r.flatT > 0 ? 0.6 : 1) * (r.clogT > 0 ? 0.55 : 1);
     function raceUpdate(dt, now) {
       const me = RA.me;
       RA.t += dt;
@@ -1606,6 +1742,7 @@
             raceAddTrash(prog, rand(-6.3, 6.3), true);
           }
         }
+        itemsTick(dt);
         if (!me.done) playerDrive(dt);
         else { me.speed *= 1 - Math.min(1, dt * 1.2); me.x += -Math.sin(me.yaw) * me.speed * dt; me.z += -Math.cos(me.yaw) * me.speed * dt; }
         for (const b of RA.racers) if (!b.me) botDrive(b, dt);
@@ -1623,15 +1760,16 @@
         // pickups
         for (const r of RA.racers) {
           r.bump -= dt;
-          if (r.done || r.stun > 0 || r.bag >= RC.BAG) continue;
+          if (r.done || r.stun > 0 || r.clogT > 0 || r.bag >= r.bagMax) continue;
+          const rad2 = r.magT > 0 ? 30 : 4.0;
           for (let i = RA.trash.length - 1; i >= 0; i--) {
             const q = RA.trash[i];
             if (q.y > 0.5) continue;
             const dx = q.x - r.x, dz = q.z - r.z;
-            if (dx * dx + dz * dz < 4.0) {
+            if (dx * dx + dz * dz < rad2) {
               RA.trash.splice(i, 1); r.bag++; r.boost = Math.min(1.6, r.boost + 0.45);
-              if (r.me) { SFX.vacuum(); burst(q.x, 1, q.z, TRASH_COLORS[q.type], 4, 2, 0.3, 0.14, 0, 4); if (r.bag >= RC.BAG) { toast('🗑️ BAG FULL! PIT STOP AT THE FINISH LINE!', 2.5); } }
-              if (r.bag >= RC.BAG) break;
+              if (r.me) { SFX.vacuum(); burst(q.x, 1, q.z, TRASH_COLORS[q.type], 4, 2, 0.3, 0.14, 0, 4); if (r.bag >= r.bagMax) { toast('🗑️ BAG FULL! PULL INTO THE NEXT DUMP STATION!', 2.5); } }
+              if (r.bag >= r.bagMax) break;
             }
           }
         }
@@ -1641,13 +1779,15 @@
           if (r.bag > 0 && inPitZone(r.prog) && r.lat > 9) {
             r.dumpT -= dt;
             if (r.dumpT <= 0) {
-              r.dumpT = 0.05; r.bag--; r.dumped++;
-              const i = wrapI(r.prog);
-              const dumps = [TK.N - 54, TK.N - 41, TK.N - 28, TK.N - 15];
+              r.dumpT = 0.05; r.bag--; r.dumped++; r.lapDump++;
+              const i = modN(r.prog);
+              const dumps = stationAt(r.prog).dumps;
               let best = dumps[0]; for (const d of dumps) if (Math.abs(d - i) < Math.abs(best - i)) best = d;
+              if (r.items.length < 2) { r.meter++; if (r.meter >= RC.PU_EVERY) { r.meter = 0; giveItem(r); } }
+              if (r.me && r.lapDump === RC.QUOTA) { toast('✅ LAP QUOTA DONE! 30 PIECES DUMPED', 2); SFX.lap(); }
               const [dx, dz] = trackPos(best, 17.6);
               RA.pitFx.push({ sx: r.x, sz: r.z, tx: dx, tz: dz, t: 0, type: Math.floor(Math.random() * 10) });
-              if (r.me) { SFX.vacuum(); if (r.bag === 0) { SFX.dump(); toast(`🗑️ BAG EMPTY! ${r.dumped} DUMPED TOTAL`, 1.6); } }
+              if (r.me) { SFX.vacuum(); if (r.bag === 0) { SFX.dump(); if (r.lapDump < RC.QUOTA) toast(`🗑️ BAG EMPTY! LAP DUMP ${r.lapDump}/${RC.QUOTA}`, 1.8); } }
             }
           }
         }
@@ -1658,9 +1798,19 @@
           if (r.lapSeen === undefined) r.lapSeen = Math.max(0, lapNow);
           if (lapNow > r.lapSeen && r.prog > 0) {
             r.lapSeen = lapNow;
-            if (r.me && lapNow < RC.LAPS) { SFX.lap(); bigMsg(lapNow === RC.LAPS - 1 ? 'FINAL LAP!' : `LAP ${lapNow + 1}`, 1.4, 'small'); if (lapNow === RC.LAPS - 1 && r.bag > 0) toast('Dump your bag in the pit before the finish!', 2.6); }
+            const missed = r.lapDump < RC.QUOTA;
+            if (missed) r.pen++;
+            const got = r.lapDump; r.lapDump = 0;
+            const lapsDone = Math.floor(effProg(r) / TK.N);
+            if (r.me && missed) {
+              SFX.zap(); flash(); bigMsg('QUOTA MISSED!', 2, 'small');
+              toast(`❌ ONLY ${got}/${RC.QUOTA} DUMPED. THAT LAP DOESN'T COUNT!`, 3.2);
+              r.stun = 0.8;
+            } else if (r.me && lapsDone < RC.LAPS) { SFX.lap(); bigMsg(lapsDone === RC.LAPS - 1 ? 'FINAL LAP!' : `LAP ${lapsDone + 1}`, 1.4, 'small'); }
+            else if (missed && !r.me) toast(`❌ ${r.name} MISSED THE QUOTA! LAP DOESN'T COUNT`, 2);
           }
-          if (r.prog >= RC.LAPS * TK.N) {
+          if (r.me) quotaWarn(r, dt);
+          if (effProg(r) >= RC.LAPS * TK.N) {
             r.done = true; r.place = RA.finishOrder.length + 1; RA.finishOrder.push(r);
             if (r.me) { G.mode = 'finish'; RA.endT = 3.2; SFX.win(); bigMsg(`FINISH! ${ordinal(r.place).toUpperCase()}`, 3, 'small'); }
           }
@@ -1668,6 +1818,7 @@
         if (G.mode === 'finish') { RA.endT -= dt; if (RA.endT <= 0) raceResults(); }
         if (me.stunCd > 0) me.stunCd = Math.max(0, me.stunCd - dt);
         if (input.stunPressed && G.mode === 'play') raceStun();
+        if (input.itemPressed && G.mode === 'play' && !me.done) { if (me.items.length) useItem(me); else toast(`NO POWER-UP YET • DUMP ${RC.PU_EVERY - me.meter} MORE`, 1.2); }
         RA.hudT = (RA.hudT || 0) - dt;
         if (RA.hudT <= 0) { RA.hudT = 0.15; raceHud(); }
         SFX.engineSet(true, clamp(Math.abs(me.speed) / RC.MAXS, 0, 1.3));
@@ -1686,7 +1837,9 @@
       const lat = latOf(me.idx, me.x, me.z);
       const offRoad = Math.abs(lat) > RC.ROAD + 0.6 && !(lat > 9 && inPitZone(me.prog));
       const pitLane = lat > 9 && inPitZone(me.prog);
-      let maxS = RC.MAXS * (me.boost > 0 ? 1.22 : 1) * (offRoad ? 0.55 : 1);
+      if (me.clogT > 0) steer = clamp(steer + Math.sin(G.t * 9) * 0.7, -1, 1);
+      if (me.spin > 0) { steer = 0; gas = false; }
+      let maxS = RC.MAXS * (me.boost > 0 ? 1.22 : 1) * (offRoad ? 0.55 : 1) * effMul(me);
       if (pitLane && me.bag > 0) maxS = Math.min(maxS, 11);
       if (me.boost > 0) me.boost = Math.max(0, me.boost - dt);
       if (me.stun > 0) { me.stun -= dt; me.speed *= 1 - Math.min(1, dt * 5); }
@@ -1716,29 +1869,38 @@
       } else {
         if (b.stun > 0) { b.stun -= dt; b.speed *= 1 - Math.min(1, dt * 4); }
         b.think -= dt;
-        const m = ((b.prog % TK.N) + TK.N) % TK.N;
-        const lapsLeft = RC.LAPS - Math.floor(b.prog / TK.N);
-        if (m > TK.N - RC.PIT_A - 90 && m < TK.N - RC.PIT_A - 2 && !b.pit && b.prog > 0) {
-          b.pit = b.bag >= RC.BAG * 0.65 || (lapsLeft <= 1 && b.bag >= 3) || b.bag >= RC.BAG;
+        const cur = stationAt(b.prog), ns = nextStation(b.prog);
+        const lapsLeft = RC.LAPS - Math.floor(effProg(b) / TK.N);
+        if (!cur && ns.d > 6 && ns.d < 50 && !b.pit && b.prog > 0) {
+          const isPit = ns.s === PIT;
+          b.pit = b.bag >= b.bagMax * 0.55 || (isPit && b.bag > 0 && (b.lapDump < RC.QUOTA || lapsLeft <= 1));
         }
-        if (m < TK.N - RC.PIT_A - 95 && m > 10) b.pit = false;
+        if (!cur && ns.d > 60) b.pit = false;
+        const laneSoon = b.pit && (cur || ns.d < 14);
         if (b.think <= 0) {
           b.think = 0.25;
-          if (b.pit && m > TK.N - RC.PIT_A - 14) b.tLat = 13;
-          else if (b.bag < RC.BAG) {
+          // power-ups
+          b.useT -= 0.25;
+          if (b.items.length && b.useT <= 0 && b.spin <= 0) {
+            const k = b.items[0];
+            const go = k === 'bag' || k === 'magnet' || ((k === 'oil' || k === 'tacks') && racerBehind(b, 45)) || (k === 'gum' && racerAhead(b, 150)) || (k === 'hair' && leaderOther(b) && effProg(leaderOther(b)) > effProg(b));
+            if (go && Math.random() < 0.5) { useItem(b); b.useT = rand(2, 5); }
+          }
+          if (laneSoon) b.tLat = 13;
+          else if (b.bag < b.bagMax && b.clogT <= 0) {
             let best = null, bd = 1e9;
             for (const q of RA.trash) {
               if (q.y > 2) continue;
               let ahead = q.idx - wrapI(b.prog); if (ahead < -TK.N / 2) ahead += TK.N; if (ahead > TK.N / 2) ahead -= TK.N;
-              if (ahead < 4 || ahead > 34) continue;
+              if (ahead < 4 || ahead > (b.magT > 0 ? 20 : 34)) continue;
               const cost = ahead + Math.abs(q.lat - b.lat) * (2.6 - b.greed * 1.6);
               if (cost < bd) { bd = cost; best = q; }
             }
             b.tLat = best && Math.random() < 0.35 + b.greed * 0.6 ? best.lat : clamp(b.tLat * 0.9, -5, 5);
           } else b.tLat = clamp(b.tLat, -4, 4);
         }
-        if (b.pit && b.bag === 0 && inPitZone(b.prog) && b.lat > 9) b.pit = false;
-        const pitOK = b.pit && (inPitZone(b.prog) || m > TK.N - RC.PIT_A - 14);
+        if (b.pit && b.bag === 0 && cur && b.lat > 9) b.pit = false;
+        const pitOK = b.pit && (cur || ns.d < 14);
         if (!pitOK && b.tLat > 6.4) b.tLat = 4;
         b.lat += clamp(b.tLat - b.lat, -6 * dt, 6 * dt);
         const hi = pitOK ? 14 : 6.6;
@@ -1747,8 +1909,9 @@
         // speed: personality + corners + catch-up so the race stays close
         const i = wrapI(b.prog), j = (i + 14) % TK.N;
         const bend = Math.abs(angWrap(TK.YAW[j] - TK.YAW[i]));
-        const gap = b.prog - me.prog;
-        let target = b.base * (1 - Math.min(0.32, bend * 0.38)) * (gap > 60 ? 0.9 : gap < -60 ? 1.1 : 1) * (b.boost > 0 ? 1.15 : 1);
+        const gap = effProg(b) - effProg(me);
+        let target = b.base * (1 - Math.min(0.32, bend * 0.38)) * (gap > 60 ? 0.9 : gap < -60 ? 1.1 : 1) * (b.boost > 0 ? 1.15 : 1) * effMul(b);
+        if (b.spin > 0) target = 0;
         if (b.lat > 9 && inPitZone(b.prog) && b.bag > 0) target = Math.min(target, 10.5);
         if (b.stun <= 0) b.speed += clamp(target - b.speed, -25 * dt, 12 * dt);
         if (b.boost > 0) b.boost = Math.max(0, b.boost - dt);
@@ -1756,7 +1919,7 @@
       }
       const [x, z, yaw] = trackPos(b.prog, b.lat);
       const latYaw = Math.atan2(b.tLat - b.lat, 8) * 0.5;
-      b.x = x; b.z = z; b.yaw = yaw + latYaw;
+      b.x = x; b.z = z; b.yaw = yaw + latYaw + (b.clogT > 0 ? Math.sin(G.t * 11) * 0.25 : 0);
       b.idx = wrapI(b.prog);
     }
     function raceCamera(dt) {
@@ -1787,8 +1950,21 @@
       }
       for (const r of RA.racers) {
         const sparky = r.me && r.stun > 0;
-        drawBot(w, r.x, 0.12, r.z, r.yaw, r.shell, r.eye, now, { s: RC.SCALE, bag: r.bag, bagMax: RC.BAG, stunned: !r.me && r.stun > 0, sparky });
+        drawBot(w, r.x, 0.12, r.z, r.yaw + r.spinA, r.shell, r.eye, now, { s: RC.SCALE, bag: r.bag, bagMax: r.bagMax, stunned: (!r.me && r.stun > 0) || r.spin > 0, sparky: sparky || r.clogT > 0 });
+        if (r.slowT > 0) for (let k = 0; k < 4; k++) w.put(r.x + Math.cos(k * 1.6 + 1) * 0.8, 0.5 + (k % 2) * 0.4, r.z + Math.sin(k * 1.6 + 1) * 0.8, 0.45, 0.35, 0.45, '#f472b6', k, 0.3);
+        if (r.clogT > 0) for (let k = 0; k < 6; k++) { const a = now * 0.004 + k; w.put(r.x + Math.cos(a) * 0.6, 1.3 + Math.sin(a * 2) * 0.2, r.z + Math.sin(a) * 0.6, 0.35, 0.3, 0.35, k % 2 ? '#92400e' : '#78350f', a); }
+        if (r.flatT > 0 && Math.random() < 0.4) burst(r.x, 0.3, r.z, '#fde68a', 1, 3, 0.25, 0.1, 1, 6);
+        if (r.magT > 0) for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.28 + now * 0.004; w.put(r.x + Math.cos(a) * 5.4, 0.4, r.z + Math.sin(a) * 7.5, 0.4, 0.15, 0.4, k % 2 ? '#ef4444' : '#e5e7eb', a, 0.8); }
         if (r.boost > 0.2) burst(r.x + Math.sin(r.yaw) * 1.1, 0.5, r.z + Math.cos(r.yaw) * 1.1, [0.64, 0.9, 0.2], 1, 1, 0.25, 0.2, 0.8, 0);
+      }
+      for (const h of RA.haz) {
+        if (h.k === 'oil') { w.put(h.x, 0.14, h.z, 3.2, 0.04, 2.4, '#0c0a09', h.yaw, 0.15); w.put(h.x + 0.5, 0.16, h.z - 0.3, 1.2, 0.03, 0.8, '#7c3aed', h.yaw, 0.4); }
+        else if (h.k === 'tacks') { for (let k = 0; k < 9; k++) { const a = h.yaw + k * 2.4, rr = (k % 3) * 0.55 + 0.3; w.put(h.x + Math.cos(a) * rr, 0.22, h.z + Math.sin(a) * rr, 0.22, 0.2, 0.22, '#d1d5db', a, 0.6); } }
+        else { w.put(h.x, 0.16, h.z, 2.2, 0.12, 2.0, '#f472b6', 0.4, 0.3); w.put(h.x - 0.3, 0.25, h.z + 0.2, 1.0, 0.15, 0.9, '#f9a8d4', 0.8, 0.3); }
+      }
+      for (const sh of RA.shots) {
+        if (sh.k === 'gum') w.put(sh.x, sh.y, sh.z, 0.8, 0.8, 0.8, '#f472b6', now * 0.01, 0.5);
+        else for (let k = 0; k < 5; k++) w.put(sh.x + Math.cos(k * 1.3) * 0.3, sh.y + Math.sin(k * 2.1) * 0.3, sh.z + Math.sin(k * 1.3) * 0.3, 0.55, 0.55, 0.55, k % 2 ? '#92400e' : '#a16207', now * 0.01 + k);
       }
       // the boss on his podium by the start line
       const [bx, bz] = bossSpot();
@@ -1825,8 +2001,9 @@
       }
       for (const z2 of RA.zapFx) w.put(z2.x, z2.y, z2.z, 0.3, 0.3, 0.3, Math.random() < 0.5 ? '#67e8f9' : '#fef9c3', Math.random() * 6, 1);
       // a big arrow over the pit when your bag is full
-      if (me && me.bag >= RC.BAG) {
-        const [ax, az] = trackPos(TK.N - 41, 15);
+      if (me && (me.bag >= me.bagMax || (me.lapDump < RC.QUOTA && me.bag > 0 && nextStation(me.prog).s === PIT && nextStation(me.prog).d < 260))) {
+        const ns = stationAt(me.prog) || nextStation(me.prog).s;
+        const [ax, az] = trackPos(ns.dumps[1], 15);
         const bo = Math.abs(Math.sin(now * 0.006)) * 1.5;
         w.put(ax, 7 + bo, az, 1.2, 1.2, 1.2, '#facc15', now * 0.003, 1); w.put(ax, 6 + bo, az, 0.6, 1.0, 0.6, '#facc15', now * 0.003, 1);
       }
@@ -1834,7 +2011,7 @@
     function drawMinimap() {
       const mm = ui.minimap.getContext('2d');
       if (RC.mmBg) mm.putImageData(RC.mmBg, 0, 0);
-      const [px, py] = mmXY(...trackPos(TK.N - 36, 14)); mm.fillStyle = '#a3e635'; mm.font = 'bold 18px sans-serif'; mm.fillText('PIT', px - 16, py + 22);
+      const [px, py] = mmXY(...trackPos(TK.N - 36, 14)); mm.fillStyle = '#a3e635'; mm.font = 'bold 18px sans-serif'; mm.fillText('PIT', px - 16, py + 26);
       for (const r of RA.racers) {
         const [x, y] = mmXY(r.x, r.z);
         mm.fillStyle = r.color; mm.beginPath(); mm.arc(x, y, r.me ? 8 : 6, 0, 6.3); mm.fill();
@@ -1846,13 +2023,13 @@
       SFX.engineSet(false);
       setHud(false);
       const st = standings();
-      const rows = st.map((r, i) => ({ name: r.name, color: r.color, me: r.me, place: i + 1, dumped: r.dumped, bag: r.bag, pts: RC.PTS[i] + r.dumped }));
+      const rows = st.map((r, i) => ({ name: r.name, color: r.color, me: r.me, place: i + 1, dumped: r.dumped, bag: r.bag, pen: r.pen, pts: RC.PTS[i] + r.dumped }));
       const byPts = rows.slice().sort((a, b) => b.pts - a.pts || a.place - b.place);
       const champ = byPts[0], mine = rows.find((r) => r.me);
       RA.won = champ.me;
       if (RA.won) { save.raceWins++; }
       save.bestRacePoints = Math.max(save.bestRacePoints || 0, mine.pts); writeSave();
-      const table = resultsTable(byPts, [['BOT', (r) => `<span class="dot" style="background:${r.color}"></span>${r.name}`], ['FINISH', (r) => ordinal(r.place)], ['DUMPED', (r) => '🗑️' + r.dumped], ['POINTS', (r) => `<b>${r.pts}</b>`]]);
+      const table = resultsTable(byPts, [['BOT', (r) => `<span class="dot" style="background:${r.color}"></span>${r.name}`], ['FINISH', (r) => ordinal(r.place) + (r.pen ? ` <small style="color:#fca5a5">(${r.pen} lap${r.pen > 1 ? 's' : ''} not counted)</small>` : '')], ['DUMPED', (r) => '🗑️' + r.dumped], ['POINTS', (r) => `<b>${r.pts}</b>`]]);
       cutShot = 'result';
       (RA.won ? SFX.win : SFX.lose)();
       const again = [
@@ -1865,7 +2042,7 @@
         { who: 'boss', mood: 'gold', text: 'The next challenge is still being built. When it is ready... I will call you. Until then, keep racing!', choices: again }
       ] : [
         { who: 'announcer', mood: 'gold', text: `${champ.name} wins the Grand Prix with ${champ.pts} points! Garbage Bot scores ${mine.pts}.`, extra: table },
-        { who: 'boss', text: mine.bag > 0 ? `You still had ${mine.bag} pieces in your bag! Trash in your bag does not count. Use the PIT STOP!` : 'Remember: points come from your finish AND from every piece you dump in the pit.', choices: again }
+        { who: 'boss', text: mine.pen > 0 ? `You missed the 30-piece quota ${mine.pen} time${mine.pen > 1 ? 's' : ''}! Use the DUMP STATIONS every lap.` : mine.bag > 0 ? `You still had ${mine.bag} pieces in your bag! Trash in your bag does not count. Use the DUMP STATIONS!` : 'Remember: points come from your finish AND from every piece you dump. Use your power-ups!', choices: again }
       ]);
     }
 
@@ -1887,7 +2064,7 @@
       rc.classList.toggle('locked', !save.raceUnlocked);
       rc.classList.toggle('ready', !!save.raceUnlocked);
       $('race-desc').textContent = save.raceUnlocked
-        ? `Race 3 bots for 3 laps around a giant trash city. Follow the yellow line or get ZAPPED back to it! Bag holds 20 — dump it at the pit stop.${save.bestRacePoints ? ' Best: ' + save.bestRacePoints + ' pts.' : ''}`
+        ? `Race 3 bots for 3 laps around a giant trash city. Follow the yellow line or get ZAPPED back to it! Bag holds 20 — dump 30 per lap at the dump stations and earn power-ups.${save.bestRacePoints ? ' Best: ' + save.bestRacePoints + ' pts.' : ''}`
         : 'Win Board 1 to unlock. Race 3 bots around a giant trash city. Follow the yellow line or get ZAPPED back to it!';
     }
     const RULES = {
@@ -1902,8 +2079,10 @@
         <div>• Race <b>3 laps</b> around Trash City against 3 garbage bots.</div>
         <div>• Follow the <b>yellow line</b>. Go past the blue shock posts and you get <b>ZAPPED</b> back to it.</div>
         <div>• Vacuum trash as you drive. Your bag holds <b>20 pieces</b>. Each piece gives a little <b>TRASH TURBO</b>.</div>
-        <div>• Empty your bag at the <b>PIT STOP</b> (right side, just before the finish line).</div>
-        <div>• <b>Points:</b> 1st = 10, 2nd = 6, 3rd = 3, 4th = 1, <b>+1 per piece dumped</b>. Most points wins!</div>
+        <div>• Empty your bag at one of the <b>4 DUMP STATIONS</b> (right side of the track; the last one is the PIT by the finish).</div>
+        <div>• <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
+        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>. Most points wins!</div>
         <div>• Keys: <b>A/D</b> steer, <b>W</b> gas, <b>S</b> brake, <b>Space</b> STUN. On touch, gas is automatic.</div>` }
     };
     let rulesBoard = 'office';
@@ -1937,7 +2116,7 @@
       if (G.scene === 'title') titleUpdate(dt);
       else if (G.scene === 'office') officeUpdate(dt);
       else if (G.scene === 'race') raceUpdate(dt, now);
-      input.stunPressed = false;
+      input.stunPressed = false; input.itemPressed = false;
       partsTick(dt);
       D.reset();
       if (G.scene === 'title') titleDraw(D, now);
