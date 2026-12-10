@@ -241,22 +241,22 @@
       <button class="board-card locked" id="card-island">
         <div class="num">BOARD 3 · PROTOTYPE</div>
         <div class="name">ALOHA ISLAND GRAND PRIX</div>
-        <div class="desc" id="island-desc">Win Board 2 to unlock. Race around a giant tropical island with a volcano in the middle.</div>
+        <div class="desc" id="island-desc">Win Board 2 (or cross its finish line first) to unlock. Race around a giant tropical island with a volcano in the middle.</div>
       </button>
       <button class="board-card locked" id="card-sf">
         <div class="num">BOARD 4 · PROTOTYPE</div>
         <div class="name">SAN FRANTRASHCO GRAND PRIX</div>
-        <div class="desc" id="sf-desc">Win Board 3 to unlock. Race over the Golden Grime Bridge, through the airport, past the cable cars and down the crookedest street.</div>
+        <div class="desc" id="sf-desc">Win Board 3 (or cross its finish line first) to unlock. Race over the Golden Grime Bridge, through the airport, past the cable cars and down the crookedest street.</div>
       </button>
       <button class="board-card locked" id="card-grave">
         <div class="num">BOARD 5 · PROTOTYPE</div>
         <div class="name">HAUNTED GRAVEYARD GRAND PRIX</div>
-        <div class="desc" id="grave-desc">Win Board 4 to unlock. Race through a haunted junkyard graveyard at midnight: ghosts, a zombie hand, a secret crypt and a jump over an open grave.</div>
+        <div class="desc" id="grave-desc">Win Board 4 (or cross its finish line first) to unlock. Race through a haunted junkyard graveyard at midnight: ghosts, a zombie hand, a secret crypt and a jump over an open grave.</div>
       </button>
       <button class="board-card locked" id="card-space">
         <div class="num">BOARD 6 · PROTOTYPE</div>
         <div class="name">SPACE STATION SCRAPYARD GP</div>
-        <div class="desc" id="space-desc">Win Board 5 to unlock. Race around a space station in orbit: a boost tube, low-gravity jumps, an airlock and floating space junk.</div>
+        <div class="desc" id="space-desc">Win Board 5 (or cross its finish line first) to unlock. Race around a space station in orbit: a boost tube, low-gravity jumps, an airlock and floating space junk.</div>
       </button>
       <div class="menu-sep">🥊 BOT BRAWL · BATTLE BOARDS</div>
       <button class="board-card ready" id="card-bt-junk">
@@ -4006,6 +4006,7 @@
         if (r.me) { mm.strokeStyle = '#fff'; mm.lineWidth = 2; mm.stroke(); }
       }
     }
+    const NEXT_RACE = { city: ['island', 'BOARD 3', '🌺 ALOHA ISLAND GP'], island: ['sf', 'BOARD 4', '🌉 SAN FRANTRASHCO GP'], sf: ['grave', 'BOARD 5', '🎃 HAUNTED GRAVEYARD GP'], grave: ['space', 'BOARD 6', '🚀 SPACE STATION GP'] };
     function raceResults() {
       G.mode = 'result';
       SFX.engineSet(false);
@@ -4015,12 +4016,14 @@
       const byPts = rows.slice().sort((a, b) => b.pts - a.pts || a.place - b.place);
       const champ = byPts[0], mine = rows.find((r) => r.me);
       RA.won = champ.me;
+      // crossing the line first also unlocks the next board, even if a bot scored more points
+      const first = mine.place === 1, unlock = RA.won || first;
       const isl = COURSE.key === 'island', sfc = COURSE.key === 'sf', grv = COURSE.key === 'grave', spc = COURSE.key === 'space';
       if (spc) { if (RA.won) save.spaceWins = (save.spaceWins || 0) + 1; save.bestSpacePoints = Math.max(save.bestSpacePoints || 0, mine.pts); }
-      else if (grv) { if (RA.won) { save.graveWins = (save.graveWins || 0) + 1; save.spaceUnlocked = true; } save.bestGravePoints = Math.max(save.bestGravePoints || 0, mine.pts); }
-      else if (sfc) { if (RA.won) { save.sfWins = (save.sfWins || 0) + 1; save.graveUnlocked = true; } save.bestSfPoints = Math.max(save.bestSfPoints || 0, mine.pts); }
-      else if (isl) { if (RA.won) { save.islandWins = (save.islandWins || 0) + 1; save.sfUnlocked = true; } save.bestIslandPoints = Math.max(save.bestIslandPoints || 0, mine.pts); }
-      else { if (RA.won) { save.raceWins++; save.islandUnlocked = true; } save.bestRacePoints = Math.max(save.bestRacePoints || 0, mine.pts); }
+      else if (grv) { if (RA.won) save.graveWins = (save.graveWins || 0) + 1; if (unlock) save.spaceUnlocked = true; save.bestGravePoints = Math.max(save.bestGravePoints || 0, mine.pts); }
+      else if (sfc) { if (RA.won) save.sfWins = (save.sfWins || 0) + 1; if (unlock) save.graveUnlocked = true; save.bestSfPoints = Math.max(save.bestSfPoints || 0, mine.pts); }
+      else if (isl) { if (RA.won) save.islandWins = (save.islandWins || 0) + 1; if (unlock) save.sfUnlocked = true; save.bestIslandPoints = Math.max(save.bestIslandPoints || 0, mine.pts); }
+      else { if (RA.won) save.raceWins++; if (unlock) save.islandUnlocked = true; save.bestRacePoints = Math.max(save.bestRacePoints || 0, mine.pts); }
       writeSave();
       const table = resultsTable(byPts, [['BOT', (r) => `<span class="dot" style="background:${r.color}"></span>${r.name}`], ['FINISH', (r) => ordinal(r.place) + (r.pen ? ` <small style="color:#fca5a5">(${r.pen} lap${r.pen > 1 ? 's' : ''} not counted)</small>` : '')], ['DUMPED', (r) => '🗑️' + r.dumped], ['POINTS', (r) => `<b>${r.pts}</b>`]]);
       cutShot = 'result';
@@ -4065,6 +4068,11 @@
         ])
       ] : [
         { who: 'announcer', mood: 'gold', text: `${champ.name} wins the Grand Prix with ${champ.pts} points! Garbage Bot scores ${mine.pts}.`, extra: table },
+        ...(first && NEXT_RACE[COURSE.key] ? [{ who: 'boss', mood: 'gold', text: `You crossed the finish line FIRST, but ${champ.name} dumped more trash, so it got more points. First across the line still counts: ${NEXT_RACE[COURSE.key][1]} is UNLOCKED!`, choices: [
+          { label: NEXT_RACE[COURSE.key][2], fn: () => startRace(NEXT_RACE[COURSE.key][0]) },
+          { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace(COURSE.key) },
+          { label: 'MENU', alt: true, fn: () => goTitle(true) }
+        ] }] : []),
         { who: 'boss', text: mine.pen > 0 ? `You missed the 30-piece quota ${mine.pen} time${mine.pen > 1 ? 's' : ''}! Use the DUMP STATIONS every lap.` : mine.bag > 0 ? `You still had ${mine.bag} pieces in your bag! Trash in your bag does not count. Use the DUMP STATIONS!` : 'Remember: points come from your finish AND from every piece you dump. Use your power-ups!', choices: again }
       ]);
     }
@@ -4650,25 +4658,25 @@
       il.classList.toggle('ready', iOpen);
       $('island-desc').textContent = iOpen
         ? `Race 3 bots around a giant tropical island: beaches, palm trees, a smoking volcano in the middle, dolphins in the ocean and a huge rainbow. Same race rules as Trash City.${save.bestIslandPoints ? ' Best: ' + save.bestIslandPoints + ' pts.' : ''}`
-        : 'Win Board 2 to unlock. Race around a giant tropical island with a volcano in the middle, the ocean all around and a huge rainbow.';
+        : 'Win Board 2 (or cross its finish line first) to unlock. Race around a giant tropical island with a volcano in the middle, the ocean all around and a huge rainbow.';
       const sc = $('card-sf'), sOpen = sfOpen();
       sc.classList.toggle('locked', !sOpen);
       sc.classList.toggle('ready', sOpen);
       $('sf-desc').textContent = sOpen
         ? `Race 3 bots through a foggy city of hills: over the Golden Grime Bridge, through the airport while jets take off, past the cable cars and down the crookedest street in the world.${save.bestSfPoints ? ' Best: ' + save.bestSfPoints + ' pts.' : ''}`
-        : 'Win Board 3 to unlock. Race over the Golden Grime Bridge, through the airport, past the cable cars and down the crookedest street.';
+        : 'Win Board 3 (or cross its finish line first) to unlock. Race over the Golden Grime Bridge, through the airport, past the cable cars and down the crookedest street.';
       const gc = $('card-grave'), gOpen = graveOpen();
       gc.classList.toggle('locked', !gOpen);
       gc.classList.toggle('ready', gOpen);
       $('grave-desc').textContent = gOpen
         ? `Race 3 bots through a haunted junkyard graveyard at midnight. Ghosts steal from your bag, a zombie hand grabs bots, and two shortcuts: the CRYPT (when its gate is open) and the GRAVE JUMP.${save.bestGravePoints ? ' Best: ' + save.bestGravePoints + ' pts.' : ''}`
-        : 'Win Board 4 to unlock. Race through a haunted junkyard graveyard at midnight: ghosts, a zombie hand, a secret crypt and a jump over an open grave.';
+        : 'Win Board 4 (or cross its finish line first) to unlock. Race through a haunted junkyard graveyard at midnight: ghosts, a zombie hand, a secret crypt and a jump over an open grave.';
       const pc = $('card-space'), pOpen = spaceOpen();
       pc.classList.toggle('locked', !pOpen);
       pc.classList.toggle('ready', pOpen);
       $('space-desc').textContent = pOpen
         ? `Race 3 bots around a space station in orbit: take the BOOST TUBE, float off the low-gravity ramps, beat the airlock before it slams shut and dodge the cargo ship and space junk.${save.bestSpacePoints ? ' Best: ' + save.bestSpacePoints + ' pts.' : ''}`
-        : 'Win Board 5 to unlock. Race around a space station in orbit: a boost tube, low-gravity jumps, an airlock and floating space junk.';
+        : 'Win Board 5 (or cross its finish line first) to unlock. Race around a space station in orbit: a boost tube, low-gravity jumps, an airlock and floating space junk.';
     }
     const RULES = {
       office: { kicker: 'BOARD 1 · HOW TO PLAY', title: "THE BOSS'S OFFICE", body: `
