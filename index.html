@@ -258,6 +258,11 @@
         <div class="name">SPACE STATION SCRAPYARD GP</div>
         <div class="desc" id="space-desc">Win Board 5 (or cross its finish line first) to unlock. Race around a space station in orbit: a boost tube, low-gravity jumps, an airlock and floating space junk.</div>
       </button>
+      <button class="board-card locked" id="card-volcano">
+        <div class="num">BOARD 7 · PROTOTYPE</div>
+        <div class="name">VOLCANO MINE EXPRESS</div>
+        <div class="desc" id="volcano-desc">Win Board 6 (or cross its finish line first) to unlock. Race through a mine round a volcano: a runaway mine train, falling rocks, a rising lava river, a mine-cart shortcut and a cave behind a lava fall.</div>
+      </button>
       <div class="menu-sep">🥊 BOT BRAWL · BATTLE BOARDS</div>
       <button class="board-card ready" id="card-bt-junk">
         <div class="num">BATTLE 1 · PROTOTYPE</div>
@@ -804,7 +809,43 @@
           if (step === 240) riser(c, o, t);
         }
       };
-      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle, grave: ghoul, space: orbit };
+      // ---- Lava Lode Stomp (the volcano mine): a stomping mine-work rock song in E phrygian, 16 bars ----
+      // a stomp kick, big toms, anvil clinks, gravel shaker, a driving bass, organ stabs, steam hisses and a brassy lead
+      function anvil(c, o, t, v, hi) { for (const [f, k, d] of [[hi ? 1880 : 1560, 1, 0.22], [hi ? 2710 : 2250, 0.55, 0.16], [hi ? 3620 : 3010, 0.35, 0.1]]) osc(c, o, t, 'square', f, d, v * k * 0.35, 0.001, 6000); hit(c, o, t, 0.03, v * 0.6, 'highpass', 6500); }
+      function steam(c, o, t, d, v) { const s = c.createBufferSource(); s.buffer = nbuf(c); const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3500; const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(o); s.start(t, Math.random()); s.stop(t + d + 0.05); }
+      function steamWhistle(c, o, t, d = 0.9, v = 0.05) { for (const f of [523, 659, 784]) { const x = osc(c, o, t, 'sawtooth', f * 0.97, d, v, 0.05, 2200, 4); x.frequency.linearRampToValueAtTime(f, t + 0.12); } steam(c, o, t, d * 0.8, 0.05); }
+      function lodeStart(c, o, t) { steamWhistle(c, o, t, 0.8, 0.045); const x = osc(c, o, t + 0.1, 'sine', 55, 1.0, 0.3, 0.02); x.frequency.exponentialRampToValueAtTime(35, t + 1.1); }
+      const LODE_CH = [[40, 'm'], [40, 'm'], [41, 'M'], [40, 'm'], [43, 'M'], [41, 'M'], [40, 'm'], [40, 'm'], [45, 'm'], [43, 'M'], [41, 'M'], [40, 'm'], [45, 'm'], [43, 'M'], [41, 'M'], [40, 'm']];
+      const LODE_MEL = (() => {
+        const L = [];
+        [[[0, 76, 4], [4, 77, 4], [8, 76, 4], [12, 72, 4]], [[0, 74, 6], [6, 71, 2], [8, 74, 4], [12, 79, 4]], [[0, 77, 8], [8, 76, 4], [12, 74, 4]], [[0, 76, 12], [12, 71, 4]],
+          [[0, 72, 4], [4, 74, 4], [8, 76, 4], [12, 77, 4]], [[0, 79, 6], [6, 77, 2], [8, 76, 8]], [[0, 77, 4], [4, 76, 4], [8, 74, 4], [12, 72, 4]], [[0, 71, 8], [8, 76, 8]]].forEach((bar, b) => bar.forEach(([s, m, d]) => (L[(b + 8) * 16 + s] = [m, d])));
+        return L;
+      })();
+      const lode = {
+        bpm: 124, swing: 0.08, bars: 16, start: lodeStart, lead: 1.2,
+        play(c, o, step, t, d16) {
+          const bar = step >> 4, s = step & 15, [root, q] = LODE_CH[bar], third = q === 'm' ? 3 : 4;
+          // stomp: boom ... boom-boom
+          if (s === 0 || s === 6 || s === 8) DR.kick(c, o, t, s === 6 ? 0.38 : 0.55);
+          if (s === 4 || s === 12) { DR.snare(c, o, t, 0.2); anvil(c, o, t, 0.12, s === 12); }
+          if (bar % 2 === 1 && (s === 13 || s === 14 || s === 15)) { const x = osc(c, o, t, 'sine', [150, 120, 95][s - 13], 0.3, 0.3, 0.002); x.frequency.exponentialRampToValueAtTime(50, t + 0.28); }
+          hit(c, o, t, 0.05, s % 2 ? 0.014 : 0.026, 'bandpass', 5200, 1.5);
+          // driving bass in 8ths, with the phrygian half step at the end of the bar
+          if (s % 2 === 0) { const m = s === 14 ? root + 1 : root; osc(c, o, t, 'sawtooth', mf(m - 12), d16 * 1.6, 0.17, 0.004, 480, 5); osc(c, o, t, 'sine', mf(m - 12), d16 * 1.6, 0.12, 0.004); }
+          // organ stabs
+          if (s === 0 || s === 3 || s === 6 || s === 10) for (const iv of [0, third, 7]) osc(c, o, t, 'square', mf(root + 24 + iv), d16 * (s === 10 ? 3 : 1.4), 0.018, 0.004, 1900);
+          if (s === 13 && bar % 4 === 3) for (const iv of [1, 5, 8]) osc(c, o, t, 'square', mf(root + 24 + iv), d16 * 2.5, 0.02, 0.004, 1900);
+          // steam hiss every 4 bars, a rumble at the top of each half
+          if (s === 15 && bar % 4 === 3) steam(c, o, t, 0.45, 0.06);
+          if (s === 0 && bar % 8 === 0) { const x = osc(c, o, t, 'sine', 52, 1.4, 0.22, 0.05); x.frequency.exponentialRampToValueAtTime(34, t + 1.4); }
+          // the brassy lead in the second half
+          const n = LODE_MEL[step];
+          if (n) { const dur = n[1] * d16 * 0.9; osc(c, o, t, 'sawtooth', mf(n[0]), dur, 0.04, 0.025, 1700, 2); osc(c, o, t, 'square', mf(n[0] - 12), dur, 0.018, 0.025, 1200); }
+          if (step === 248) steamWhistle(c, o, t, 0.7, 0.035);
+        }
+      };
+      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle, grave: ghoul, space: orbit, volcano: lode };
       const M = { want: null, song: null, step: 0, next: 0, timer: 0, out: null };
       function musicStop() {
         if (M.timer) clearInterval(M.timer); M.timer = 0; M.song = null;
@@ -883,6 +924,10 @@
         rumble() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 1.0, 0.3, 'lowpass', 180); tone(c, 'sine', 45, 35, t, 1.0, 0.2); },
         airlock() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.7, 0.22, 'highpass', 2500); tone(c, 'square', 220, 220, t, 0.12, 0.06); tone(c, 'square', 220, 220, t + 0.25, 0.12, 0.06); },
         thrust() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.6, 0.18, 'lowpass', 900); tone(c, 'sawtooth', 120, 70, t, 0.5, 0.06); },
+        choo() { const c = ac(); if (!c) return; const t = c.currentTime; steamWhistle(c, c.destination, t, 0.5, 0.06); steamWhistle(c, c.destination, t + 0.6, 0.9, 0.06); },
+        ding() { const c = ac(); if (!c) return; const t = c.currentTime; osc(c, c.destination, t, 'sine', 1250, 0.25, 0.07, 0.002); osc(c, c.destination, t, 'sine', 2510, 0.12, 0.03, 0.002); },
+        sizzle() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.6, 0.2, 'highpass', 3000); tone(c, 'sawtooth', 300, 90, t, 0.4, 0.06); },
+        thud() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.25, 0.3, 'lowpass', 350); tone(c, 'sine', 90, 40, t, 0.3, 0.25); },
         engineSet(on, speed01) {
           const c = on ? ac() : ctx;
           if (!c) return;
@@ -2709,6 +2754,388 @@
         { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! 3... 2... 1... LIFTOFF!' }
       ];
     }
+    // ---------------------------------------------------------------------
+    // BOARD 7 (PROTOTYPE): VOLCANO MINE EXPRESS. A mining camp round the
+    // volcano Mount Magmore. Shortcuts: the MINE RAIL (ride a mine cart, fast,
+    // but the bumps shake trash out of your bag) and the LAVA CAVE behind a
+    // lava fall (only open while the lava stops). A runaway mine train
+    // crosses the road, rocks fall from the mine tunnel roof (watch for their
+    // shadows), and a lava river rises over one low section of road.
+    // ---------------------------------------------------------------------
+    const VOLC_PTS = [[40, 110], [-20, 112], [-80, 110], [-130, 96], [-160, 62], [-172, 20], [-170, -30], [-160, -80], [-140, -120], [-105, -148], [-60, -160], [-30, -185], [0, -222], [45, -235], [90, -218], [112, -182], [125, -150], [152, -125], [172, -90], [182, -45], [205, -10], [238, 28], [240, 70], [212, 100], [165, 112], [105, 112]];
+    const VM = {
+      C: [10, -30], R: 92, TOP: 93, rocks: [], rockT: 1, erupt: 0, eruptT: 12, blobs: [],
+      TUN: [250, 400], ROCK_I: [262, 392], LAVA: [430, 480], LEDGE: -3.2, CROSS: 830, RAIL: 72, GATE_J: 16,
+      LAVA_CYC: 13, TRAIN_CYC: 16, FALL_CYC: 18, FALL_OPEN: 10
+    };
+    const volFallOpen = () => (RA.t % VM.FALL_CYC) >= VM.FALL_OPEN;
+    const VOLC_SC = [
+      { a: 505, b: 775, mid: [[-10, -172], [40, -178], [92, -160]], name: 'LAVA CAVE', col: '#f97316', road: 5.5, w: 8.5, open: volFallOpen, closedMsg: '🌋 LAVA IS POURING OVER THE CAVE! WAIT UNTIL IT STOPS.' },
+      { a: 900, b: 1110, mid: [[196, 10], [196, 50], [184, 88]], name: 'MINE RAIL', col: '#eab308', road: 5.5, w: 8.5, boost: 1.4 }
+    ];
+    // the lava river's height over the low road: 0 down, 1 all the way up
+    function lavaLevel() { if (G.mode === 'intro' && cutShot === 'lava') return 1; const p = RA.t % VM.LAVA_CYC; return p < 6 ? 0 : p < 7 ? p - 6 : p < 10.5 ? 1 : p < 11.5 ? 11.5 - p : 0; }
+    const lavaSoon = () => { const p = RA.t % VM.LAVA_CYC; return p > 4 && p < 6; };
+    // the runaway mine train: its head moves along the rail (s, + toward the volcano)
+    function trainHead() { const p = G.mode === 'intro' && cutShot === 'train' ? 3.6 + ((G.t * 0.45) % 2.6) : RA.t % VM.TRAIN_CYC; return p < 2 || p > 8.6 ? null : 100 - 34 * (p - 2); }
+    const trainOnRoad = () => { const h = trainHead(); return h !== null && h < 10 && h + 31 > -10; };
+    function railFrame() { const i = VM.CROSS, [cx, cz] = trackPos(i, 0); return { cx, cz, nx: TK.NX[i], nz: TK.NZ[i], dx: TK.DX[i], dz: TK.DZ[i] }; }
+    const railPt = (F, s, q = 0) => [F.cx + F.nx * s + F.dx * q, F.cz + F.nz * s + F.dz * q];
+    function vDisc(B, cx, cz, y, h, rad, col, glow) {
+      const n = Math.max(3, Math.round(rad / 2)), w = (rad * 2) / n;
+      for (let k = 0; k < n; k++) { const z = -rad + (k + 0.5) * w, hw = Math.sqrt(Math.max(0, rad * rad - z * z)); B.put(cx, y, cz + z, hw * 2 + w * 0.4, h, w, col, 0, glow || 0); }
+    }
+    const vmR = (l) => VM.R * (1 - l / 34);
+    function volcGround(B, r) {
+      for (let x = -340; x < 340; x += 8) for (let z = -340; z < 340; z += 8) {
+        const cx = x + 4, cz = z + 4;
+        if (Math.hypot(cx - VM.C[0], cz - VM.C[1]) < VM.R - 6) continue;
+        const d = distToTrack(cx, cz), v = r();
+        let col = d < 15 ? (v < 0.5 ? '#3f3833' : '#3a332e') : v < 0.33 ? '#1c1917' : v < 0.66 ? '#231f1c' : '#292524';
+        let glow = 0;
+        if (d > 18 && r() < 0.035) { col = '#c2410c'; glow = 0.55; }
+        B.put(cx, -0.5, cz, 8, 1, 8, col, 0, glow);
+      }
+      // the lava river: from the volcano, under the low road and out to a lava lake
+      const [a0, a1] = VM.LAVA, im = (a0 + a1) / 2, [mx, mz] = trackPos(im, 0);
+      const ux = (mx - VM.C[0]) / Math.hypot(mx - VM.C[0], mz - VM.C[1]), uz = (mz - VM.C[1]) / Math.hypot(mx - VM.C[0], mz - VM.C[1]);
+      for (let s = VM.R - 4; s < Math.hypot(mx - VM.C[0], mz - VM.C[1]) + 120; s += 2) {
+        const w = 12 + Math.sin(s * 0.08) * 3, x = VM.C[0] + ux * s + Math.sin(s * 0.05) * 6 * uz, z = VM.C[1] + uz * s - Math.sin(s * 0.05) * 6 * ux;
+        B.put(x, 0.04, z, w, 0.1, 2.3, s % 6 < 3 ? '#f97316' : '#ea580c', Math.atan2(-ux, -uz), 1);
+        if (s % 4 === 0) for (const e of [-1, 1]) B.put(x + uz * e * (w / 2 + 0.6), 0.35, z - ux * e * (w / 2 + 0.6), 1.4, 0.8, 2.3, '#1c1917', Math.atan2(-ux, -uz));
+      }
+      VM.lavaDir = [ux, uz];
+      const lx = VM.C[0] + ux * (Math.hypot(mx - VM.C[0], mz - VM.C[1]) + 130), lz = VM.C[1] + uz * (Math.hypot(mx - VM.C[0], mz - VM.C[1]) + 130);
+      vDisc(B, lx, lz, 0.05, 0.1, 24, '#f97316', 1);
+    }
+    function minerLamp(B, x, z) { B.put(x, 2.4, z, 0.35, 4.8, 0.35, '#57381c'); B.put(x, 4.9, z, 1.4, 0.3, 0.3, '#57381c'); B.put(x + 0.6, 4.4, z, 0.5, 0.6, 0.5, '#fbbf24', 0, 1); }
+    function oreCart(B, x, z, yaw, r) {
+      B.put(x, 0.9, z, 1.8, 1.2, 2.6, '#78350f', yaw); B.put(x, 1.55, z, 1.9, 0.15, 2.7, '#52525b', yaw);
+      for (let k = 0; k < 3; k++) { const [ox, oz] = lw(x, z, yaw, (r() - 0.5) * 1, (r() - 0.5) * 1.6); B.put(ox, 1.7, oz, 0.6, 0.5, 0.6, r() < 0.5 ? '#facc15' : '#f97316', r() * 3, 0.6); }
+      for (const fz of [-0.9, 0.9]) for (const fx of [-1, 1]) { const [wx, wz] = lw(x, z, yaw, fx, fz); B.put(wx, 0.35, wz, 0.2, 0.7, 0.7, '#18181b', yaw); }
+    }
+    function crystal(B, x, z, h, col) { B.put(x, h / 2, z, 0.8, h, 0.8, col, 0.6, 0.85); B.put(x + 0.7, h * 0.3, z + 0.3, 0.5, h * 0.6, 0.5, col, 1.1, 0.85); B.put(x - 0.5, h * 0.25, z - 0.4, 0.45, h * 0.5, 0.45, col, -0.4, 0.85); }
+    function volcBuild(B, r) {
+      const N = TK.N, [vx, vz] = VM.C;
+      // Mount Magmore: a terraced cone of dark rock with lava streams and a glowing crater
+      for (let l = 0; l < 31; l++) {
+        const rad = vmR(l), y = l * 3 + 1.5, col = l < 8 ? (l % 2 ? '#3f3329' : '#44382d') : l < 20 ? (l % 2 ? '#292524' : '#302a26') : (l % 2 ? '#1c1917' : '#231f1c');
+        vDisc(B, vx, vz, y, 3, rad, col);
+      }
+      for (const a0 of [0.4, 1.9, 3.3, 4.6, 5.6]) for (let l = 1; l < 31; l++) {
+        const a = a0 + Math.sin(l * 0.6 + a0) * 0.07, rad = vmR(l) + 0.4, x = vx + Math.cos(a) * rad, z = vz + Math.sin(a) * rad;
+        B.put(x, l * 3 + 1.5, z, 2.6, 3.2, 1.6, l % 2 ? '#f97316' : '#fb923c', -a + Math.PI / 2, 1);
+      }
+      vDisc(B, vx, vz, VM.TOP + 0.3, 0.6, 9, '#f97316', 1);
+      for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.283; B.put(vx + Math.cos(a) * 10.5, VM.TOP + 1.6, vz + Math.sin(a) * 10.5, 4.4, 3, 2.2, '#1c1917', -a + Math.PI / 2); }
+      // the mountains all round the valley
+      for (let k = 0; k < 70; k++) {
+        const a = (k / 70) * 6.283 + r() * 0.05, d = 360 + r() * 60, h = 40 + r() * 70, x = Math.cos(a) * d, z = Math.sin(a) * d - 30;
+        for (let q = 0; q < 4; q++) B.put(x, h * (q + 0.5) / 4, z, (36 - q * 8) * (0.8 + r() * 0.4), h / 4 + 0.5, (36 - q * 8) * (0.8 + r() * 0.4), q < 3 ? (q % 2 ? '#292524' : '#1f1b18') : '#44403c', a);
+      }
+      // the mine train's rail: from a portal in the volcano, across the road, into a rock hill
+      const F = railFrame(), ryaw = Math.atan2(-F.nx, -F.nz);
+      for (let s = -VM.RAIL; s <= VM.RAIL; s += 1.5) {
+        const [x, z] = railPt(F, s);
+        if (Math.abs(s) > 8.5) B.put(x, 0.12, z, 3.4, 0.24, 0.5, '#57381c', ryaw);
+        for (const q of [-0.9, 0.9]) { const [rx, rz] = railPt(F, s, q); B.put(rx, 0.3, rz, 0.2, 0.2, 1.6, '#a1a1aa', ryaw); }
+      }
+      for (const e of [-1, 1]) {
+        const [px, pz] = railPt(F, e * (VM.RAIL + 1));
+        B.put(px, 7, pz, 24, 14, 6, '#292524', ryaw); B.put(px, 13, pz, 30, 4, 8, '#1f1b18', ryaw);
+        const [hx, hz] = railPt(F, e * (VM.RAIL - 2.2)); B.put(hx, 2.8, hz, 6, 5.6, 0.2, '#0c0a09', ryaw);
+        for (const q of [-3.2, 3.2]) { const [tx, tz] = railPt(F, e * (VM.RAIL - 2.4), q); B.put(tx, 3, tz, 0.6, 6, 0.6, '#78350f', ryaw); }
+        const [lx, lz] = railPt(F, e * (VM.RAIL - 2.4)); B.put(lx, 6.2, lz, 7.4, 0.6, 0.6, '#78350f', ryaw);
+      }
+      { const [hx, hz] = railPt(F, -(VM.RAIL + 14)); for (let q = 0; q < 4; q++) B.put(hx, 5 + q * 7, hz, 40 - q * 9, 10, 36 - q * 8, q % 2 ? '#292524' : '#1f1b18', ryaw + q * 0.2); }
+      // crossbuck signs at the crossing
+      for (const e of [-1, 1]) {
+        const [x, z] = railPt(F, e * 10, -4.5), face = Math.atan2(F.dx, F.dz);
+        B.put(x, 2.6, z, 0.3, 5.2, 0.3, '#e5e7eb'); for (const t of [0.7, -0.7]) B.put(x, 5, z, 4, 0.5, 0.15, '#f8fafc', face + t);
+        if (e < 0) { const [sx, sz] = railPt(F, e * 12, -22); B.put(sx, 2.4, sz, 0.3, 4.8, 0.3, '#3f3f46'); B.put(sx, 4.6, sz, 7.4, 1.5, 0.3, '#facc15', face); voxText(B, 'TRAIN', sx - F.dx * 0.2, 4.15, sz - F.dz * 0.2, face, 0.22, '#111', 0); }
+      }
+      // the mine tunnel over the main road
+      for (let i = VM.TUN[0]; i <= VM.TUN[1]; i++) {
+        const yaw = TK.YAW[i];
+        for (const s of [-1, 1]) { const [wx, wz] = trackPos(i, s * 16.4); B.put(wx, 6, wz, 2, 12, 1.1, i % 5 ? '#3b302a' : '#332a24', yaw); }
+        if (i % 9 === 0) {
+          for (const s of [-1, 1]) { const [px, pz] = trackPos(i, s * 15.1); B.put(px, 5.4, pz, 0.8, 10.8, 0.8, '#78350f', yaw); }
+          const [bx, bz] = trackPos(i, 0); B.put(bx, 11, bz, 31, 0.9, 0.9, '#78350f', yaw);
+          if (i % 18 === 0) { const [lx, lz] = trackPos(i, 0); B.put(lx, 10.2, lz, 0.1, 0.9, 0.1, '#111'); B.put(lx, 9.6, lz, 0.6, 0.6, 0.6, '#fbbf24', 0, 1); }
+        }
+        if (i % 4 < 3) { const [rx, rz] = trackPos(i, 0); B.put(rx, 12.1, rz, 34, 1.4, 1.1, i % 3 ? '#292524' : '#231f1c', yaw); }
+      }
+      for (const i of VM.TUN) {
+        const yaw = TK.YAW[i], [x, z] = trackPos(i, 0), face = Math.atan2(TK.DX[i], TK.DZ[i]);
+        B.put(x, 14.5, z, 40, 6, 3, '#292524', yaw); for (const s of [-1, 1]) { const [px, pz] = trackPos(i, s * 19); B.put(px, 7, pz, 6, 14, 3, '#292524', yaw); }
+        if (i === VM.TUN[0]) { B.put(x - TK.DX[i] * 1.6, 13.2, z - TK.DZ[i] * 1.6, 9, 2, 0.3, '#78350f', face); voxText(B, 'MINE', x - TK.DX[i] * 1.8, 12.7, z - TK.DZ[i] * 1.8, face, 0.34, '#fde68a', 0.9); }
+      }
+      // the lava river's low road: a raised stone ledge on the left, warning signs
+      for (let i = VM.LAVA[0]; i <= VM.LAVA[1]; i++) {
+        const yaw = TK.YAW[i], [x, z] = trackPos(i, (VM.LEDGE - RC.ROAD) / 2);
+        B.put(x, 0.06, z, RC.ROAD + VM.LEDGE, 0.14, 1.05, '#57534e', yaw);
+        const [ex, ez] = trackPos(i, VM.LEDGE - 0.2); B.put(ex, 0.08, ez, 0.4, 0.16, 1.05, i % 2 ? '#facc15' : '#111', yaw);
+      }
+      { const i = VM.LAVA[0] - 24, [x, z] = trackPos(i, -10.5), face = Math.atan2(TK.DX[i], TK.DZ[i]);
+        B.put(x, 2.6, z, 0.3, 5.2, 0.3, '#3f3f46'); B.put(x, 5, z, 9.5, 1.5, 0.3, '#7c2d12', face); voxText(B, 'LAVA RIVER', x - TK.DX[i] * 0.2, 4.55, z - TK.DZ[i] * 0.2, face, 0.17, '#fed7aa', 1);
+        const [x2, z2] = trackPos(i, -14); B.put(x2, 2.6, z2, 0.3, 5.2, 0.3, '#3f3f46'); B.put(x2, 4.4, z2, 2.4, 2.4, 0.3, '#facc15', face + 0.785); }
+      // the lava cave: a rock ridge with a tunnel, the lava fall over its mouth
+      {
+        const sc = VOLC_SC[0], j0 = VM.GATE_J, j1 = sc.L - 14;
+        for (let j = j0; j <= j1; j++) {
+          const [x, z, yaw] = scPos(sc, j, 0);
+          for (const s of [-1, 1]) { const [wx, wz] = scPos(sc, j, s * (sc.w + 1.2)); B.put(wx, 5, wz, 1.8, 10, 1.1, j % 4 ? '#3b302a' : '#2f2620', yaw); if (j % 11 === 0) { const [tx, tz] = scPos(sc, j, s * (sc.w + 0.25)); B.put(tx, 3 + (j % 3), tz, 0.3, 2.4, 0.3, '#f97316', 0.4, 1); } }
+          B.put(x, 10.4, z, sc.w * 2 + 4, 0.9, 1.1, j % 6 < 3 ? '#292524' : '#231f1c', yaw);
+          const room = 2 * (distToTrack(x, z) - 10);
+          if (j % 5 === 0 && room > sc.w * 2 + 4) B.put(x, 13 + (j % 3), z, Math.min(room, sc.w * 2 + 14 + (j % 7)), 5 + (j % 4), 6, j % 2 ? '#292524' : '#1f1b18', yaw + (j % 3) * 0.1);
+        }
+        for (const j of [j0, j1]) {
+          const [x, z, yaw] = scPos(sc, j, 0);
+          B.put(x, 13.5, z, sc.w * 2 + 6, 7, 3, '#292524', yaw);
+          for (const s of [-1, 1]) { const [px, pz] = scPos(sc, j, s * (sc.w + 2.5)); if (distToTrack(px, pz) > 10) B.put(px, 6, pz, 3, 12, 3, '#292524', yaw); }
+        }
+        const [x, z, yaw] = scPos(sc, j0 - 1, 0);
+        B.put(x, 18.4, z, sc.w * 2 + 2, 1, 2, '#c2410c', yaw, 1);
+      }
+      // the mine rail: two steel rails on wooden sleepers, timber arches
+      {
+        const sc = VOLC_SC[1];
+        for (let j = 0; j <= sc.L; j++) {
+          const [x, z, yaw] = scPos(sc, j, 0);
+          if (j % 2 === 0) B.put(x, 0.1, z, 3.6, 0.12, 0.5, '#57381c', yaw);
+          for (const q of [-1, 1]) { const [rx, rz] = scPos(sc, j, q); B.put(rx, 0.24, rz, 0.22, 0.2, 1.1, '#a1a1aa', yaw); }
+          if (j % 26 === 13) { for (const s of [-1, 1]) { const [px, pz] = scPos(sc, j, s * (sc.w + 0.5)); B.put(px, 4, pz, 0.7, 8, 0.7, '#78350f', yaw); } B.put(x, 8.2, z, sc.w * 2 + 2.4, 0.7, 0.7, '#78350f', yaw); B.put(x, 7.4, z, 0.5, 0.5, 0.5, '#fbbf24', 0, 1); }
+        }
+      }
+      // mining camp: lamps along the road, ore carts, crystals, ore piles, shacks
+      const nearSc = (x, z, m) => VOLC_SC.some((sc) => { for (let i = 0; i <= sc.L; i += 3) if ((sc.X[i] - x) ** 2 + (sc.Z[i] - z) ** 2 < m * m) return true; return false; });
+      const stPts = []; for (const st of STATIONS) for (let i = st.a; i <= st.b; i += 8) stPts.push(trackPos(i, 17.6));
+      const nearRail = (x, z, m) => { const s = (x - F.cx) * F.nx + (z - F.cz) * F.nz, q = (x - F.cx) * F.dx + (z - F.cz) * F.dz; return Math.abs(q) < m && s > -VM.RAIL - 30 && s < VM.RAIL + 4; };
+      const free = (x, z, m) => distToTrack(x, z) > m && !nearSc(x, z, m - 3) && !nearRail(x, z, 10) && !stPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < 12) && Math.hypot(x - vx, z - vz) > VM.R + 6;
+      for (let i = 0; i < N; i += 19) {
+        if (i > VM.TUN[0] - 6 && i < VM.TUN[1] + 6) continue;
+        const s = (i / 19) % 2 ? 1 : -1;
+        if (s > 0 && nearPitArea(i)) continue;
+        const [x, z] = trackPos(i, s * 15.5); if (nearSc(x, z, 10) || nearRail(x, z, 6)) continue;
+        minerLamp(B, x, z);
+      }
+      for (let k = 0; k < 900; k++) {
+        const x = (r() - 0.5) * 640, z = (r() - 0.5) * 640;
+        if (!free(x, z, 16)) continue;
+        const v = r();
+        if (v < 0.35) { const s = 1 + r() * 2.5; B.put(x, s * 0.4, z, s * 1.6, s * 0.8, s * 1.4, r() < 0.5 ? '#292524' : '#3f3833', r() * 3); }
+        else if (v < 0.5) crystal(B, x, z, 1.5 + r() * 3, ['#f97316', '#facc15', '#ef4444'][Math.floor(r() * 3)]);
+        else if (v < 0.6) oreCart(B, x, z, r() * 6, r);
+        else if (v < 0.7) { for (let q = 0; q < 3; q++) B.put(x, 0.4 + q * 0.6, z, 3 - q * 0.9, 0.7, 3 - q * 0.9, '#78716c', q); B.put(x, 2, z, 0.6, 0.4, 0.6, '#facc15', 0, 0.6); }
+        else if (v < 0.74 && free(x, z, 22)) { B.put(x, 2.2, z, 7, 4.4, 6, '#57381c', r() * 3); B.put(x, 4.8, z, 7.6, 0.8, 6.6, '#3f3f46', 0); B.put(x, 1.6, z + 3.05, 1.6, 3, 0.1, '#0c0a09'); }
+        else if (v < 0.78) { B.put(x, 0.5 + 0.05, z, 0.25, 1.2, 0.25, '#78350f', 0.5); B.put(x, 1.2, z, 1.6, 0.25, 0.25, '#a1a1aa', 0.5); }
+      }
+    }
+    function volcMinimap(mm) {
+      mm.fillStyle = 'rgba(28,25,23,0.88)'; mm.fillRect(0, 0, 260, 260);
+      const [x, y] = mmXY(...VM.C), rr = (VM.R / COURSE.mm) * 120; mm.fillStyle = '#44382d'; mm.beginPath(); mm.arc(x, y, rr, 0, 6.3); mm.fill(); mm.fillStyle = '#f97316'; mm.beginPath(); mm.arc(x, y, rr * 0.15, 0, 6.3); mm.fill();
+      const F = railFrame(), [ax, ay] = mmXY(...railPt(F, -VM.RAIL)), [bx, by] = mmXY(...railPt(F, VM.RAIL)); mm.strokeStyle = '#a1a1aa'; mm.lineWidth = 2; mm.beginPath(); mm.moveTo(ax, ay); mm.lineTo(bx, by); mm.stroke();
+    }
+    function volcMmDraw(mm) {
+      const h = trainHead();
+      if (h !== null) { const F = railFrame(), [x, y] = mmXY(...railPt(F, h + 15)); mm.fillStyle = '#facc15'; mm.fillRect(x - 5, y - 5, 10, 10); }
+      if (lavaLevel() > 0.3) { const [x, y] = mmXY(...trackPos((VM.LAVA[0] + VM.LAVA[1]) / 2, 0)); mm.fillStyle = '#f97316'; mm.beginPath(); mm.arc(x, y, 7, 0, 6.3); mm.fill(); }
+      const sc = VOLC_SC[0], [gx, gy] = mmXY(sc.X[VM.GATE_J], sc.Z[VM.GATE_J]); mm.fillStyle = volFallOpen() ? '#22c55e' : '#dc2626'; mm.fillRect(gx - 4, gy - 4, 8, 8);
+    }
+    function volcSetup() {
+      VM.rocks = []; VM.rockT = 1; VM.erupt = 0; VM.eruptT = 10; VM.blobs = [];
+      for (const r of RA.racers) { r.lavaT = 0; r.railT = 0.6; r.trainT = 0; }
+      RA.gulls.forEach((g, i) => { g.r = 6 + i * 2.5; g.h = VM.TOP + 6 + (i % 4) * 5; g.sp = 0.3 + (i % 3) * 0.1; });
+    }
+    // bots stop for the train and keep to the ledge when the lava rises
+    function volcBotSpeed(b, target) {
+      const d = VM.CROSS - modN(b.prog);
+      if (d > 0 && d < 50 && !b.sc) {
+        const eta = d / Math.max(4, b.speed), p = (RA.t + eta) % VM.TRAIN_CYC;
+        if (trainOnRoad() || (p > 4.2 && p < 6.6)) target = Math.min(target, Math.max(0, (d - 6) * 0.7));
+      }
+      return target;
+    }
+    function volcAvoid(b, t) {
+      const m = modN(b.prog), p = RA.t % VM.LAVA_CYC;
+      if (m > VM.LAVA[0] - 45 && m < VM.LAVA[1] && p > 3.5 && p < 11.6 && t < 9) t = Math.min(t, -5.2);
+      for (const k of VM.rocks) { if (k.t > k.T) continue; let ah = k.i - m; if (ah > 0 && ah < 26 && Math.abs(t - k.lat) < 2.8) t = clamp(k.lat + (t > k.lat ? 3.4 : -3.4), -6.5, 6.5); }
+      return t;
+    }
+    function volcScorch(r, why) {
+      if (r.lavaT > 0 || r.done) return;
+      r.lavaT = 1.2;
+      burst(r.x, 0.6, r.z, '#f97316', 16, 5, 0.6, 0.22, 1, 6);
+      if (r.shield) { hitRacer(r, 'oil'); return; }
+      r.slowT = 2.4; r.speed *= 0.55;
+      const n = Math.min(2, r.bag); r.bag -= n;
+      if (r.me) { bigMsg(n ? `SCORCHED! -${n} TRASH` : 'SCORCHED!', 1.3, 'small'); SFX.sizzle(); toast(why, 1.8); }
+    }
+    function volcTick(dt) {
+      const me = RA.me, F = railFrame();
+      for (const r of RA.racers) { r.lavaT = (r.lavaT || 0) - dt; r.trainT = (r.trainT || 0) - dt; }
+      // the runaway mine train
+      const h = trainHead(), p = RA.t % VM.TRAIN_CYC;
+      if (me && Math.abs(modN(me.prog) - VM.CROSS) < 110) {
+        if (p >= 2.6 && p - dt < 2.6) SFX.choo();
+        if (p > 3 && p < 6.4 && Math.floor(p * 2.5) !== Math.floor((p - dt) * 2.5)) SFX.ding();
+      }
+      if (h !== null) for (const r of RA.racers) {
+        if (r.done || r.trainT > 0 || r.air > 3) continue;
+        const s = (r.x - F.cx) * F.nx + (r.z - F.cz) * F.nz, q = (r.x - F.cx) * F.dx + (r.z - F.cz) * F.dz;
+        if (Math.abs(q) > 2.6 || s < h - 1.2 || s > h + 31) continue;
+        r.trainT = 2;
+        const blocked = hitRacer(r, 'oil') === 'blocked';
+        if (!r.sc) spacePushBack(r, VM.CROSS - 4.5);
+        if (r.me && !blocked) { toast('🚂 HIT BY THE RUNAWAY MINE TRAIN! WAIT FOR THE FLASHING LIGHTS TO STOP.', 2); SFX.slam(); }
+      }
+      // rocks falling from the mine tunnel roof: a shadow first, then the rock
+      VM.rockT -= dt;
+      if (VM.rockT <= 0) {
+        VM.rockT = rand(0.45, 0.95);
+        const inTun = RA.racers.filter((r) => !r.done && !r.sc && modN(r.prog) > VM.TUN[0] - 30 && modN(r.prog) < VM.ROCK_I[1] - 8);
+        let i, lat;
+        if (inTun.length && Math.random() < 0.75) { const r = inTun.includes(me) && Math.random() < 0.55 ? me : inTun[Math.floor(Math.random() * inTun.length)]; i = modN(r.prog) + Math.max(8, r.speed * 1.3) + rand(-3, 6); lat = clamp(r.lat + rand(-3, 3), -6.5, 6.5); }
+        else { i = rand(VM.ROCK_I[0], VM.ROCK_I[1]); lat = rand(-6.5, 6.5); }
+        if (i >= VM.ROCK_I[0] && i <= VM.ROCK_I[1]) { const [x, z] = trackPos(i, lat); VM.rocks.push({ i, lat, x, z, t: 0, T: 1.4, s: rand(1.2, 2), yaw: rand(0, 3) }); }
+      }
+      for (let k = VM.rocks.length - 1; k >= 0; k--) {
+        const R = VM.rocks[k], was = R.t; R.t += dt;
+        if (was < R.T && R.t >= R.T) {
+          burst(R.x, 0.5, R.z, '#78716c', 12, 5, 0.6, 0.25, 0, 10);
+          if (me && Math.hypot(me.x - R.x, me.z - R.z) < 40) SFX.thud();
+          for (const r of RA.racers) {
+            if (r.done || r.air > 1.5 || Math.hypot(r.x - R.x, r.z - R.z) > 2.3 + R.s * 0.3) continue;
+            const blocked = hitRacer(r, 'oil') === 'blocked';
+            if (r.me && !blocked) toast('🪨 FALLING ROCK! WATCH FOR THE SHADOWS ON THE ROAD.', 1.6);
+          }
+        }
+        if (R.t > R.T + 1.3) VM.rocks.splice(k, 1);
+      }
+      // the lava river rising over the low road (stay on the stone ledge on the left)
+      const lv = lavaLevel();
+      if (me && Math.abs(modN(me.prog) - VM.LAVA[0]) < 120 && (RA.t % VM.LAVA_CYC) >= 6 && (RA.t % VM.LAVA_CYC) - dt < 6) SFX.rumble();
+      if (lv > 0.5) for (const r of RA.racers) {
+        const m = modN(r.prog);
+        if (r.sc || r.air > 0.8 || m < VM.LAVA[0] || m > VM.LAVA[1] || r.lat < VM.LEDGE) continue;
+        volcScorch(r, '🌋 THE LAVA RIVER IS UP! DRIVE ON THE STONE LEDGE ON THE LEFT.');
+      }
+      // the lava fall over the cave mouth
+      const cave = VOLC_SC[0];
+      if (!volFallOpen()) for (const r of RA.racers) if (r.sc === cave && Math.abs(r.scj - VM.GATE_J) < 1.6) volcScorch(r, '🌋 THE LAVA FALL CAUGHT YOU! GO IN WHILE IT IS STOPPED.');
+      // the mine rail's bumps shake trash out of your bag
+      const rail = VOLC_SC[1];
+      for (const r of RA.racers) {
+        if (r.sc !== rail) { r.railT = 0.6; continue; }
+        r.railT -= dt;
+        if (r.railT > 0) continue;
+        r.railT = rand(0.8, 1.1);
+        if (!(r.air > 0)) { r.vy = 4.2; r.air = 0.05; }
+        if (r.bag > 0) {
+          r.bag--;
+          const j = Math.max(2, r.scj - 5), [x, z] = scPos(rail, j, rand(-2, 2));
+          RA.trash.push({ x, z, idx: wrapI(scProg(rail, j)), lat: 0, sc: rail, type: Math.floor(Math.random() * 10), yaw: rand(0, 6), y: 2.5, vy: 4 });
+          if (r.me) { SFX.clunk(); if ((RA.bumpMsgT || 0) <= 0) { RA.bumpMsgT = 3; toast('🛒 BUMP! A PIECE BOUNCED OUT OF YOUR BAG!', 1.4); } }
+        }
+      }
+      RA.bumpMsgT = (RA.bumpMsgT || 0) - dt;
+      // Mount Magmore erupts now and then
+      VM.eruptT -= dt;
+      if (VM.eruptT <= 0) { VM.eruptT = rand(16, 26); VM.erupt = 3; if (me) SFX.boom(); }
+      if (VM.erupt > 0) {
+        VM.erupt -= dt;
+        if (Math.random() < 0.6) VM.blobs.push({ x: VM.C[0], y: VM.TOP + 2, z: VM.C[1], vx: rand(-14, 14), vy: rand(22, 38), vz: rand(-14, 14), t: 0 });
+      }
+      for (let k = VM.blobs.length - 1; k >= 0; k--) { const b = VM.blobs[k]; b.t += dt; b.vy -= 22 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < 0 || b.t > 6) VM.blobs.splice(k, 1); }
+    }
+    function volcShot(shot, k, dt) {
+      if (shot === 'volcano') { const [cx, cz] = VM.C; return camTo([cx + 150, 60, cz + 170], [cx, 55, cz], k) || true; }
+      if (shot === 'cave') { const sc = VOLC_SC[0], [x, z] = trackPos(sc.a - 34, -4), [tx, tz] = scPos(sc, VM.GATE_J, 0); return camTo([x, 9, z], [tx, 7, tz], k) || true; }
+      if (shot === 'rail') { const sc = VOLC_SC[1], [x, z] = scPos(sc, 16, -2.5), [tx, tz] = scPos(sc, 60, 0); return camTo([x, 4, z], [tx, 2, tz], k) || true; }
+      if (shot === 'train') { const F = railFrame(), [ex, ez] = trackPos(VM.CROSS - 42, 3), [tx, tz] = railPt(F, 0); return camTo([ex, 7, ez], [tx, 2, tz], k) || true; }
+      if (shot === 'rocks') { const [ex, ez] = trackPos(VM.ROCK_I[0] + 10, 2), [tx, tz] = trackPos(VM.ROCK_I[0] + 45, 0); return camTo([ex, 5, ez], [tx, 2, tz], k) || true; }
+      if (shot === 'lava') { const [ex, ez] = trackPos(VM.LAVA[0] - 30, -4), [tx, tz] = trackPos(VM.LAVA[0] + 15, 0); return camTo([ex, 7, ez], [tx, 0, tz], k) || true; }
+      return false;
+    }
+    function volcDraw(w, now) {
+      const T = RA.t, F = railFrame(), ryaw = Math.atan2(-F.nx, -F.nz);
+      // the runaway mine train: a locomotive pushing three ore cars, then the crossing lights
+      const h = trainHead();
+      if (h !== null && h < VM.RAIL + 32) {
+        const parts = [[h + 4, 'loco'], [h + 12.2, 'car'], [h + 19.4, 'car'], [h + 26.6, 'car']];
+        for (const [s, kind] of parts) {
+          if (s > VM.RAIL - 1 || s < -VM.RAIL + 1) continue;
+          const [x, z] = railPt(F, s);
+          if (kind === 'loco') {
+            w.put(x, 1.9, z, 3.2, 2.6, 7.4, '#7f1d1d', ryaw); w.put(x, 3.9, z, 3, 1.6, 2.6, '#18181b', ryaw);
+            const [cx, cz] = railPt(F, s + 2); w.put(cx, 3.9, cz, 3.2, 2.8, 3, '#991b1b', ryaw); w.put(cx, 5.4, cz, 3.6, 0.3, 3.4, '#18181b', ryaw);
+            const [fx, fz] = railPt(F, s - 2.6); w.put(fx, 4.4, fz, 0.9, 2.2, 0.9, '#18181b'); if (Math.random() < 0.5) burst(fx, 5.8, fz, '#a8a29e', 1, 2, 0.8, 0.4, 0, -3);
+            const [lx, lz] = railPt(F, s - 3.75); w.put(lx, 2.6, lz, 1, 1, 0.2, '#fef08a', ryaw, 1);
+            const [gx, gz] = railPt(F, s - 4.1); w.put(gx, 0.7, gz, 3, 1, 0.6, '#facc15', ryaw + 0.6);
+          } else {
+            w.put(x, 1.5, z, 2.8, 2, 6, '#57381c', ryaw); w.put(x, 2.55, z, 2.9, 0.2, 6.1, '#52525b', ryaw);
+            for (let q = -2; q <= 2; q++) { const [ox, oz] = railPt(F, s + q * 1.1, (q % 2) * 0.5); w.put(ox, 2.9, oz, 0.9, 0.8, 0.9, q % 2 ? '#facc15' : '#f97316', q, 0.7); }
+          }
+          for (const e of [-2.2, 2.2]) for (const q of [-1.2, 1.2]) { const [wx, wz] = railPt(F, s + e, q); w.put(wx, 0.6, wz, 0.3, 1, 1, '#18181b', ryaw); }
+        }
+      }
+      { const p = T % VM.TRAIN_CYC, warn = p > 2.8 && p < 6.6, blink = Math.floor(now / 260) % 2;
+        for (const e of [-1, 1]) { const [x, z] = railPt(F, e * 10, -4.5); for (const q of [-0.5, 0.5]) { const [lx, lz] = [x + F.nx * q, z + F.nz * q]; w.put(lx, 4.2, lz, 0.6, 0.6, 0.6, warn && (q > 0) === !!blink ? '#ef4444' : '#3f0d0d', 0, warn ? 1 : 0); } }
+        if (warn) for (let q = -7; q <= 7; q += 2) { const [bx, bz] = railPt(F, q, -3.4); w.put(bx, 0.15, bz, 1.6, 0.05, 0.4, blink ? '#ef4444' : '#7f1d1d', ryaw + Math.PI / 2, 0.8); }
+      }
+      // falling rocks and their shadows
+      for (const R of VM.rocks) {
+        if (R.t < R.T) {
+          const u = R.t / R.T, sh = 0.6 + u * R.s * 1.2;
+          w.put(R.x, 0.15, R.z, sh + 0.5, 0.02, sh + 0.5, Math.floor(R.t * 8) % 2 ? '#f97316' : '#9a3412', R.yaw, 0.7);
+          w.put(R.x, 0.17, R.z, sh, 0.02, sh, '#0c0a09', R.yaw);
+          if (u > 0.55) { const y = 11.5 - ((u - 0.55) / 0.45) ** 2 * 11; w.put(R.x, y + R.s * 0.5, R.z, R.s, R.s * 0.9, R.s * 1.1, '#57534e', R.yaw + T * 3); }
+        } else { const f = 1 - (R.t - R.T) / 1.3; for (let q = 0; q < 4; q++) w.put(R.x + Math.cos(q * 1.7) * 0.9, 0.2, R.z + Math.sin(q * 1.7) * 0.9, 0.6 * f + 0.05, 0.4 * f + 0.05, 0.6 * f + 0.05, '#57534e', q); }
+      }
+      // the lava river over the low road
+      { const lv = lavaLevel(), soon = lavaSoon();
+        if (lv > 0.02) for (let i = VM.LAVA[0] - 2; i <= VM.LAVA[1] + 2; i += 1.5) {
+          const [x, z, yaw] = trackPos(i, (VM.LEDGE + 22) / 2), wid = 22 - VM.LEDGE;
+          w.put(x, 0.05 + lv * 0.18, z, wid, 0.12, 1.6, Math.floor(i + T * 3) % 3 ? '#f97316' : '#fb923c', yaw, 1);
+        }
+        if (soon || lv > 0) for (let q = 0; q < 6; q++) { const i = VM.LAVA[0] + ((q * 13 + Math.floor(T * 2) * 7) % (VM.LAVA[1] - VM.LAVA[0])), [x, z] = trackPos(i, 1 + (q * 2.3) % 6); w.put(x, 0.25 + lv * 0.2 + Math.abs(Math.sin(T * 5 + q)) * 0.4, z, 0.5, 0.5, 0.5, '#fdba74', 0, 1); }
+      }
+      // the lava fall over the cave mouth, with its lights
+      { const sc = VOLC_SC[0], open = volFallOpen(), left = VM.FALL_CYC - (T % VM.FALL_CYC), toClose = VM.FALL_CYC - left;
+        const [x, z, yaw] = scPos(sc, VM.GATE_J - 0.5, 0);
+        if (!open) for (let k = -6; k <= 6; k++) { const [bx, bz] = scPos(sc, VM.GATE_J - 0.5, k * 1.3); const wob = Math.sin(T * 9 + k) * 0.6; w.put(bx, 9 + wob * 0.3, bz, 1.4, 18, 0.9, (k + Math.floor(T * 8)) % 3 ? '#f97316' : '#fdba74', yaw, 1); if (Math.random() < 0.08) burst(bx, 0.4, bz, '#fb923c', 2, 4, 0.5, 0.2, 1, 10); }
+        else if (Math.random() < 0.3) { const [bx, bz] = scPos(sc, VM.GATE_J - 0.5, rand(-7, 7)); burst(bx, 17, bz, '#fb923c', 1, 1, 1, 0.25, 1, 20); }
+        const warn = open ? left < 2 : (VM.FALL_OPEN - toClose) < 2;
+        for (const s of [-1, 1]) { const [lx, lz] = scPos(sc, VM.GATE_J - 1.5, s * (sc.w + 2.5)); w.put(lx, 9, lz, 1, 1, 1, open ? (warn && Math.floor(now / 200) % 2 ? '#facc15' : '#22c55e') : '#dc2626', 0, 1); }
+        void x; void z;
+      }
+      // mine carts under the bots riding the mine rail
+      for (const r of RA.racers) {
+        if (r.sc !== VOLC_SC[1]) continue;
+        const y = r.air || 0, yaw = r.yaw;
+        w.put(r.x, y + 0.45, r.z, 2.9, 0.7, 3.4, '#78350f', yaw); w.put(r.x, y + 0.85, r.z, 3.0, 0.12, 3.5, '#52525b', yaw);
+        for (const s2 of [-1, 1]) { const [bx, bz] = lw(r.x, r.z, yaw, s2 * 1.45, 0); w.put(bx, y + 1.05, bz, 0.12, 0.5, 3.4, '#78350f', yaw); }
+        for (const fz of [-1.1, 1.1]) for (const fx of [-1.05, 1.05]) { const [wx, wz] = lw(r.x, r.z, yaw, fx, fz); w.put(wx, y + 0.3, wz, 0.25, 0.6, 0.6, '#18181b', yaw); }
+        if (Math.random() < 0.2) { const [sx, sz] = lw(r.x, r.z, yaw, (Math.random() < 0.5 ? -1 : 1), 1.4); burst(sx, 0.3, sz, '#fde047', 1, 3, 0.3, 0.12, 1, 10); }
+      }
+      // lava bombs from the eruption, and embers drifting over the crater
+      for (const b of VM.blobs) w.put(b.x, b.y, b.z, 2.2, 2.2, 2.2, '#f97316', b.t * 3, 1);
+      if (VM.erupt > 0) w.put(VM.C[0], VM.TOP + 8 + Math.random() * 4, VM.C[1], 10, 14, 10, '#fb923c', T, 0.9);
+      const [cx, cz] = VM.C;
+      for (const s of RA.gulls) { const x = cx + Math.cos(s.a) * s.r, z = cz + Math.sin(s.a) * s.r, y = s.h + Math.sin(s.a * 3 + T) * 3; w.put(x, y, z, 0.5, 0.5, 0.5, s.r % 2 < 1 ? '#fdba74' : '#f97316', 0, 1); }
+    }
+    function volcIntro() {
+      return [
+        { who: 'announcer', mood: 'gold', shot: 'volcano', text: 'Welcome to MOUNT MAGMORE, the hottest garbage dump on the planet! Lava, mine carts and a whole lot of trash. Welcome to the VOLCANO MINE EXPRESS!' },
+        { who: 'boss', shot: 'cave', text: 'That is the LAVA CAVE: a SHORTCUT through the ridge. Lava pours over the mouth most of the time. When it stops and the light is green: GO.' },
+        { who: 'circuits', mood: 'good', shot: 'rail', text: 'The MINE RAIL is the other shortcut. You ride a mine cart, and it is FAST! But every bump shakes a piece of trash out of your bag.' },
+        { who: 'boss', shot: 'train', text: 'A RUNAWAY MINE TRAIN comes out of the volcano and crosses the road. It does NOT stop. When the red lights flash, YOU stop.' },
+        { who: 'circuits', mood: 'good', shot: 'rocks', text: 'In the old mine tunnel, rocks fall from the roof. Watch for their SHADOWS on the road and steer around them!' },
+        { who: 'boss', shot: 'lava', text: 'And the LAVA RIVER rises over the low road every few seconds. Keep to the stone ledge on the LEFT, or you get SCORCHED and lose trash.' },
+        ...raceRuleLines(),
+        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! And try not to melt.' }
+      ];
+    }
     // Each course: its track, dump stations, look, and the hooks that build and animate its world.
     const COURSES = {
       city: { key: 'city', pts: TRACK_PTS, stations: [255, 535, 805], trash: 340, seed: 2026, far: 520, mm: 160, orbit: [150, 95, 0], gantry: 'GARBAGE GP',
@@ -2722,7 +3149,9 @@
         look0: { sky: ['#0b0820', '#3b1d4a'], fog: '#1a1027', fogD: 0.0075 }, look: { sky: ['#0b0820', '#3b1d4a'], fog: '#1a1027', fogD: 0.0075 },
         ground: graveGround, build: graveBuild, tick: graveTick, draw: graveDraw, shot: graveShot, setup: graveSetup, minimap: graveMinimap, mmDraw: graveMmDraw, intro: graveIntro, landCol: '#3b342c' },
       space: { key: 'space', pts: SPACE_PTS, stations: [40, 540, 940], sc: SPACE_SC, ramps: SPACE_RAMPS, grav: 7, rampV: (s) => 3 + s * 0.25, rampMsg: 'LOW GRAVITY!', landCol: '#67e8f9', trash: 420, seed: 2489, far: 1000, mm: 210, mmC: [-48, -6], orbit: [300, 130, 0], gantry: 'ORBITAL GP',
-        look: { sky: ['#02010a', '#0b1030'], fog: '#05060f', fogD: 0.0018 }, ground: spaceGround, build: spaceBuild, tick: spaceTick, draw: spaceDraw, shot: spaceShot, setup: spaceSetup, minimap: spaceMinimap, mmDraw: spaceMmDraw, avoid: spaceAvoid, botSpeed: spaceBotSpeed, intro: spaceIntro }
+        look: { sky: ['#02010a', '#0b1030'], fog: '#05060f', fogD: 0.0018 }, ground: spaceGround, build: spaceBuild, tick: spaceTick, draw: spaceDraw, shot: spaceShot, setup: spaceSetup, minimap: spaceMinimap, mmDraw: spaceMmDraw, avoid: spaceAvoid, botSpeed: spaceBotSpeed, intro: spaceIntro },
+      volcano: { key: 'volcano', pts: VOLC_PTS, stations: [130, 560, 960], sc: VOLC_SC, trash: 380, seed: 777, far: 760, mm: 215, mmC: [34, -62], orbit: [280, 120, 0], gantry: 'VOLCANO GP', landCol: '#57534e',
+        look: { sky: ['#1c0a0a', '#9a3412'], fog: '#3b1a12', fogD: 0.0048 }, ground: volcGround, build: volcBuild, tick: volcTick, draw: volcDraw, shot: volcShot, setup: volcSetup, minimap: volcMinimap, mmDraw: volcMmDraw, avoid: volcAvoid, botSpeed: volcBotSpeed, intro: volcIntro }
     };
     let COURSE = COURSES.city;
     function setCourse(key) {
@@ -3062,7 +3491,11 @@
     function scBotMaybeEnter(b) {
       for (const sc of COURSE.sc || []) {
         const m = modN(b.prog), k = COURSE.sc.indexOf(sc);
-        if (m > sc.a - 70 && m < sc.a - 50) { b.scWant = b.scWant || []; if (b.scWant[k] === undefined || b.scWant[k] === null) b.scWant[k] = Math.random() < 0.55 + b.greed * 0.3; }
+        if (m > sc.a - 70 && m < sc.a - 50) { b.scWant = b.scWant || []; if (b.scWant[k] === undefined || b.scWant[k] === null) {
+            // a shortcut that skips a dump station is only worth it once half the lap's quota is dumped
+            const skipsStation = STATIONS.some((st) => st.a > sc.a && st.b < sc.b);
+            b.scWant[k] = Math.random() < 0.55 + b.greed * 0.3 && !(skipsStation && b.lapDump < RC.QUOTA * 0.5);
+          } }
         if (m >= sc.a && m < sc.a + 3 && b.scWant && b.scWant[k] && !b.pit && scOpen(sc)) {
           b.scWant[k] = null; b.sc = sc; b.scj = 0; b.scBase = b.prog - m; b.lat = clamp(b.lat, -sc.road + 1, sc.road - 1); b.tLat = 0;
           return;
@@ -4006,7 +4439,7 @@
         if (r.me) { mm.strokeStyle = '#fff'; mm.lineWidth = 2; mm.stroke(); }
       }
     }
-    const NEXT_RACE = { city: ['island', 'BOARD 3', '🌺 ALOHA ISLAND GP'], island: ['sf', 'BOARD 4', '🌉 SAN FRANTRASHCO GP'], sf: ['grave', 'BOARD 5', '🎃 HAUNTED GRAVEYARD GP'], grave: ['space', 'BOARD 6', '🚀 SPACE STATION GP'] };
+    const NEXT_RACE = { city: ['island', 'BOARD 3', '🌺 ALOHA ISLAND GP'], island: ['sf', 'BOARD 4', '🌉 SAN FRANTRASHCO GP'], sf: ['grave', 'BOARD 5', '🎃 HAUNTED GRAVEYARD GP'], grave: ['space', 'BOARD 6', '🚀 SPACE STATION GP'], space: ['volcano', 'BOARD 7', '🌋 VOLCANO MINE EXPRESS'] };
     function raceResults() {
       G.mode = 'result';
       SFX.engineSet(false);
@@ -4018,8 +4451,9 @@
       RA.won = champ.me;
       // crossing the line first also unlocks the next board, even if a bot scored more points
       const first = mine.place === 1, unlock = RA.won || first;
-      const isl = COURSE.key === 'island', sfc = COURSE.key === 'sf', grv = COURSE.key === 'grave', spc = COURSE.key === 'space';
-      if (spc) { if (RA.won) save.spaceWins = (save.spaceWins || 0) + 1; save.bestSpacePoints = Math.max(save.bestSpacePoints || 0, mine.pts); }
+      const isl = COURSE.key === 'island', sfc = COURSE.key === 'sf', grv = COURSE.key === 'grave', spc = COURSE.key === 'space', vol = COURSE.key === 'volcano';
+      if (vol) { if (RA.won) save.volcanoWins = (save.volcanoWins || 0) + 1; save.bestVolcanoPoints = Math.max(save.bestVolcanoPoints || 0, mine.pts); }
+      else if (spc) { if (RA.won) save.spaceWins = (save.spaceWins || 0) + 1; if (unlock) save.volcanoUnlocked = true; save.bestSpacePoints = Math.max(save.bestSpacePoints || 0, mine.pts); }
       else if (grv) { if (RA.won) save.graveWins = (save.graveWins || 0) + 1; if (unlock) save.spaceUnlocked = true; save.bestGravePoints = Math.max(save.bestGravePoints || 0, mine.pts); }
       else if (sfc) { if (RA.won) save.sfWins = (save.sfWins || 0) + 1; if (unlock) save.graveUnlocked = true; save.bestSfPoints = Math.max(save.bestSfPoints || 0, mine.pts); }
       else if (isl) { if (RA.won) save.islandWins = (save.islandWins || 0) + 1; if (unlock) save.sfUnlocked = true; save.bestIslandPoints = Math.max(save.bestIslandPoints || 0, mine.pts); }
@@ -4034,9 +4468,16 @@
       ];
       runDialog(RA.won ? [
         { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: table },
-        ...(spc ? [
+        ...(vol ? [
+          { who: 'boss', mood: 'gold', text: 'You dodged the train, the rocks AND the lava. Mount Magmore has never seen a vacuum that fast.' },
+          { who: 'boss', mood: 'gold', text: 'More tracks are still being built: a frozen tundra and a jungle temple. When they are ready... I will call you. Bring a sweater.', choices: again }
+        ] : spc ? [
           { who: 'boss', mood: 'gold', text: 'You won a race IN SPACE. Through the airlock, past the cargo ship and over the junk. The whole galaxy is a little cleaner now.' },
-          { who: 'boss', mood: 'gold', text: 'More tracks are still being built: a volcano mine, a frozen tundra and a jungle temple. When they are ready... I will call you.', choices: again }
+          { who: 'boss', mood: 'gold', text: 'Back down to the ground, and down INTO it: the VOLCANO MINE EXPRESS. A runaway mine train, falling rocks, a lava river, and a mine cart you can ride!', choices: [
+            { label: '🌋 VOLCANO MINE EXPRESS', fn: () => startRace('volcano') },
+            { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('space') },
+            { label: 'MENU', alt: true, fn: () => goTitle(true) }
+          ] }
         ] : grv ? [
           { who: 'boss', mood: 'gold', text: 'You beat the ghosts, dodged the zombie hand AND flew over the open grave. Not bad for a vacuum.' },
           { who: 'boss', mood: 'gold', text: 'Now for the big one: a race in SPACE. The Space Station Scrapyard has a boost tube, low-gravity jumps, an airlock that slams shut and a cargo ship that docks right on the track.', choices: [
@@ -4645,6 +5086,7 @@
     const sfOpen = () => !!(save.sfUnlocked || save.islandWins > 0);
     const graveOpen = () => !!(save.graveUnlocked || save.sfWins > 0);
     const spaceOpen = () => !!(save.spaceUnlocked || save.graveWins > 0);
+    const volcanoOpen = () => !!(save.volcanoUnlocked || save.spaceWins > 0);
     function openMenu() {
       showOnly(ui.menu);
       const rc = $('card-race');
@@ -4677,6 +5119,12 @@
       $('space-desc').textContent = pOpen
         ? `Race 3 bots around a space station in orbit: take the BOOST TUBE, float off the low-gravity ramps, beat the airlock before it slams shut and dodge the cargo ship and space junk.${save.bestSpacePoints ? ' Best: ' + save.bestSpacePoints + ' pts.' : ''}`
         : 'Win Board 5 (or cross its finish line first) to unlock. Race around a space station in orbit: a boost tube, low-gravity jumps, an airlock and floating space junk.';
+      const vc = $('card-volcano'), vOpen = volcanoOpen();
+      vc.classList.toggle('locked', !vOpen);
+      vc.classList.toggle('ready', vOpen);
+      $('volcano-desc').textContent = vOpen
+        ? `Race 3 bots through a mine round a volcano. Stop for the runaway mine train, dodge the falling rocks, keep to the ledge when the lava river rises, ride the MINE RAIL or sneak through the LAVA CAVE.${save.bestVolcanoPoints ? ' Best: ' + save.bestVolcanoPoints + ' pts.' : ''}`
+        : 'Win Board 6 (or cross its finish line first) to unlock. Race through a mine round a volcano: a runaway mine train, falling rocks, a rising lava river, a mine-cart shortcut and a cave behind a lava fall.';
     }
     const RULES = {
       office: { kicker: 'BOARD 1 · HOW TO PLAY', title: "THE BOSS'S OFFICE", body: `
@@ -4726,6 +5174,14 @@
         <div>• 🚪 <b>AIRLOCK</b>: its doors slam shut every few seconds. Get stuck and you're pushed back. 📦 A <b>CARGO SHIP</b> docks on one side of the road: pass it on the open side.</div>
         <div>• 🛰️ <b>SPACE JUNK</b> drifts across the road and spins you out if you hit it.</div>
         <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS. Power-ups every <b>8 pieces dumped</b>.</div>
+        <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` },
+      volcano: { kicker: 'BOARD 7 · PROTOTYPE', title: 'VOLCANO MINE EXPRESS', body: `
+        <div>• Race <b>3 laps</b> through a mining camp round the volcano <b>Mount Magmore</b> against 3 garbage bots.</div>
+        <div>• 🟠 <b>LAVA CAVE</b>: a shortcut through the ridge. Lava pours over its mouth: go in only while it has stopped (green light), or you get <b>SCORCHED</b>.</div>
+        <div>• 🟡 <b>MINE RAIL</b>: ride a mine cart down a fast shortcut. But every bump shakes a piece of trash out of your bag!</div>
+        <div>• 🚂 A <b>RUNAWAY MINE TRAIN</b> crosses the road. When the red lights flash and the bell rings, stop and wait.</div>
+        <div>• 🪨 In the <b>mine tunnel</b>, rocks fall from the roof: steer away from their <b>shadows</b>. 🌋 The <b>LAVA RIVER</b> rises over the low road every few seconds: keep to the <b>stone ledge on the left</b>.</div>
+        <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS. Power-ups every <b>8 pieces dumped</b>; a shield blocks the train, a rock or the lava once.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` }
     };
     let rulesBoard = 'office';
@@ -4744,8 +5200,9 @@
     $('card-sf').addEventListener('click', () => { if (sfOpen()) openRules('sf'); else toast('🔒 WIN BOARD 3 FIRST!', 1.5); });
     $('card-grave').addEventListener('click', () => { if (graveOpen()) openRules('grave'); else toast('🔒 WIN BOARD 4 FIRST!', 1.5); });
     $('card-space').addEventListener('click', () => { if (spaceOpen()) openRules('space'); else toast('🔒 WIN BOARD 5 FIRST!', 1.5); });
+    $('card-volcano').addEventListener('click', () => { if (volcanoOpen()) openRules('volcano'); else toast('🔒 WIN BOARD 6 FIRST!', 1.5); });
     $('btn-rules-back').addEventListener('click', () => openMenu());
-    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
+    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space', 'volcano'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
     ui.pause.addEventListener('click', () => goTitle(true));
 
     // =====================================================================
@@ -4776,7 +5233,7 @@
       render(G.scene === 'race' ? COURSE.far : G.scene === 'battle' ? 320 : 200);
     }
     goTitle(false);
-    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
+    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
     requestAnimationFrame(frame);
     } catch (err) { showFatalError(err && err.stack ? err.stack : err); }
   })();
