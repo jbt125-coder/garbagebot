@@ -4,6 +4,7 @@ The whole game is one file: `index.html`. It is a spin-off of the Garbage Bot ch
 
 - Rendering is a small WebGL voxel renderer (instanced cubes, same look as Lumberbots). `S` holds the current board's scenery (rebuilt when a board starts), `D` holds everything that moves (rebuilt every frame). `put(x, y, z, sx, sy, sz, color, yaw, glow)`; glow 0–1 makes a box shine through the fog.
 - Models: `drawBot` (garbage bot, `s` = scale), `drawBoss` (the Boss Bot from Lumberbots), `drawTrash` (10 kinds), `dumpster`, `voxText` (3x5 voxel letters for signs).
+- Music is synthesized live in `SFX` (no files): `SFX.music('city' | 'island' | null)`. Songs are in `SONGS` (`funk`: Trash City Funk; `hula`: Aloha Island Hula with ukulele, steel guitar, ipu gourd drum, ʻulīʻulī rattles and a conch call). Each song is a 16-bar step sequencer: `play(c, out, step, t, d16)` is called for every 16th note, with `swing`. `startRace` starts the course's song, `goTitle` / `startOffice` stop it, mute stops and resumes it. `SFX.musicRender(name, secs)` renders a song offline to a WAV for previewing.
 - Story lines use `runDialog([{ who, text, shot, mood, extra, choices }], done)`. `shot` sets `cutShot`, which each board's camera reads.
 - Progress is saved in localStorage `garbagebot_progress` (`raceUnlocked` after winning Board 1).
 

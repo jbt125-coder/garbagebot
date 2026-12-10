@@ -330,6 +330,222 @@
         const g = c.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
         s.connect(f); f.connect(g); g.connect(c.destination); s.start(t0); s.stop(t0 + dur + 0.02);
       }
+      // ---------------------------------------------------------------
+      // MUSIC: two looping soundtracks, played live by a step sequencer.
+      //   city:   "Trash City Funk" — slap bass, clav scratch, horn stabs, funky drums
+      //   island: "Aloha Island Hula" — ukulele strums, steel guitar slides, ipu gourd
+      //           drum, ʻulīʻulī rattles, a soft bass, ocean swells and a conch call (pū)
+      // ---------------------------------------------------------------
+      const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
+      const nbCache = new WeakMap();
+      function nbuf(c) { let b = nbCache.get(c); if (!b) { b = noiseBuf(c, 2); nbCache.set(c, b); } return b; }
+      function env(c, g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+      function hit(c, out, t, dur, vol, type, freq, q) { // a short burst of filtered noise
+        const s = c.createBufferSource(); s.buffer = nbuf(c);
+        const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q;
+        const g = c.createGain(); env(c, g, t, 0.002, vol, dur);
+        s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+      }
+      function osc(c, out, t, type, f, dur, vol, a, fil, fq) {
+        const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+        let last = o;
+        if (fil) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = fil; if (fq) lp.Q.value = fq; o.connect(lp); last = lp; }
+        env(c, g, t, a || 0.005, vol, dur); last.connect(g); g.connect(out); o.start(t); o.stop(t + (a || 0.005) + dur + 0.05);
+        return o;
+      }
+      const DR = {
+        kick(c, o, t, v = 0.5) { const x = c.createOscillator(), g = c.createGain(); x.type = 'sine'; x.frequency.setValueAtTime(150, t); x.frequency.exponentialRampToValueAtTime(42, t + 0.14); env(c, g, t, 0.002, v, 0.3); x.connect(g); g.connect(o); x.start(t); x.stop(t + 0.35); },
+        snare(c, o, t, v = 0.22) { hit(c, o, t, 0.16, v, 'bandpass', 1900, 0.7); osc(c, o, t, 'triangle', 185, 0.08, v * 0.6); },
+        hat(c, o, t, v = 0.05, open) { hit(c, o, t, open ? 0.22 : 0.035, v, 'highpass', 7500); },
+        clap(c, o, t, v = 0.16) { for (let k = 0; k < 3; k++) hit(c, o, t + k * 0.011, 0.05 + (k === 2 ? 0.08 : 0), v, 'bandpass', 1300, 1.2); }
+      };
+      // ---- Trash City Funk: E dorian, 16 bars ----
+      const FUNK_CH = [[40, 'm'], [40, 'm'], [40, 'm'], [40, 'm'], [45, '7'], [45, '7'], [40, 'm'], [40, 'm'], [48, 'M'], [48, 'M'], [47, '7'], [47, '7'], [40, 'm'], [40, 'm'], [45, '7'], [47, '7']];
+      const FUNK_BASS = [0, null, 12, 0, null, null, 'T', 7, 0, null, 7, 10, 12, null, 10, 7];
+      const FUNK_TONES = { m: [3, 7, 10, 14], '7': [4, 7, 10, 14], M: [4, 7, 11, 14] };
+      const FUNK_LEAD = (() => {
+        const L = [];
+        const ph = (bar, notes) => notes.forEach(([s, m, d]) => (L[bar * 16 + s] = [m, d]));
+        ph(8, [[0, 71, 2], [3, 74, 1], [4, 76, 3], [8, 79, 2], [10, 76, 1], [12, 74, 2], [14, 71, 2], [16, 72, 4], [22, 71, 2], [24, 69, 3], [28, 67, 2], [30, 64, 2]]);
+        ph(10, [[0, 75, 2], [2, 76, 1], [4, 78, 4], [10, 75, 2], [12, 71, 4], [16, 78, 2], [18, 81, 2], [20, 78, 2], [22, 75, 2], [24, 71, 6]]);
+        ph(12, [[0, 76, 2], [3, 79, 1], [4, 81, 2], [6, 79, 1], [8, 76, 3], [12, 74, 2], [14, 71, 2], [16, 76, 8], [26, 79, 2], [28, 83, 4]]);
+        ph(2, [[8, 76, 1], [9, 76, 1], [10, 79, 2], [12, 76, 1], [14, 74, 2], [24, 71, 1], [25, 71, 1], [26, 74, 2], [28, 71, 2], [30, 69, 2]]);
+        return L;
+      })();
+      const funk = {
+        bpm: 106, swing: 0.16, bars: 16,
+        play(c, o, step, t, d16) {
+          const bar = step >> 4, s = step & 15, [root, q] = FUNK_CH[bar], tones = FUNK_TONES[q];
+          // drums
+          const fill = bar === 15 && s >= 12;
+          if (s === 0 || s === 10 || (bar % 2 === 1 && s === 7) || (bar % 4 === 3 && s === 14 && !fill)) DR.kick(c, o, t, s === 0 ? 0.55 : 0.45);
+          if (s === 4 || s === 12) { DR.snare(c, o, t); DR.clap(c, o, t, 0.08); }
+          else if (fill) DR.snare(c, o, t, 0.1 + (s - 12) * 0.04);
+          else if (s === 15 || s === 7) DR.snare(c, o, t, 0.05);
+          if (!fill) DR.hat(c, o, t, s % 2 ? 0.025 : 0.05, s === 14 && bar % 2 === 1);
+          // slap bass
+          const b = FUNK_BASS[s];
+          if (b !== null) {
+            const iv = b === 'T' ? tones[0] : b, pop = iv >= 12;
+            const f = mf(root + iv), x = c.createOscillator(), x2 = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+            x.type = 'sawtooth'; x2.type = 'square'; x.frequency.value = f; x2.frequency.value = f * 0.5;
+            lp.type = 'lowpass'; lp.Q.value = 6; lp.frequency.setValueAtTime(pop ? 3200 : 2000, t); lp.frequency.exponentialRampToValueAtTime(260, t + 0.16);
+            env(c, g, t, 0.004, pop ? 0.2 : 0.24, d16 * 1.6);
+            x.connect(lp); x2.connect(lp); lp.connect(g); g.connect(o); x.start(t); x2.start(t); x.stop(t + d16 * 2); x2.stop(t + d16 * 2);
+          }
+          // clav "chicken scratch" with a wah filter
+          if ([2, 3, 6, 10, 11, 14].includes(s) && bar !== 15) {
+            const wah = 900 + 1500 * (0.5 + 0.5 * Math.sin(step * 0.55)), muted = s === 3 || s === 11;
+            const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = wah; bp.Q.value = 4; bp.connect(o);
+            for (const iv of tones.slice(0, 3)) osc(c, bp, t, 'square', mf(root + 24 + iv), muted ? 0.025 : 0.07, muted ? 0.05 : 0.11);
+          }
+          // horn stabs (bars 6-7 and 14-15)
+          if ((bar === 6 || bar === 7 || bar === 14 || bar === 15) && (s === 0 || s === 3 || s === 6)) {
+            const len = s === 6 ? 0.28 : 0.09;
+            for (const iv of [0, ...tones.slice(0, 3)]) {
+              const x = osc(c, o, t, 'sawtooth', mf(root + 24 + iv), len, 0.035, 0.015, 2600, 1);
+              if (s === 6) x.frequency.exponentialRampToValueAtTime(mf(root + 24 + iv) * 0.9, t + 0.32);
+            }
+          }
+          // lead synth
+          const n = FUNK_LEAD[step];
+          if (n) {
+            const [m, dd] = n, dur = dd * d16;
+            const x = osc(c, o, t, 'square', mf(m), dur * 0.9, 0.05, 0.01, 2400, 2);
+            const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6; lg.gain.value = mf(m) * 0.012;
+            lfo.connect(lg); lg.connect(x.frequency); lfo.start(t + 0.08); lfo.stop(t + dur + 0.1);
+            osc(c, o, t, 'triangle', mf(m + 12), dur * 0.7, 0.02, 0.01);
+          }
+        }
+      };
+      // ---- Aloha Island Hula: C major, swung, 16 bars (with the Hawaiian vamp D7 - G7 - C) ----
+      const UKE = { C: [67, 60, 64, 72], F: [69, 60, 65, 69], G7: [67, 62, 65, 71], D7: [69, 62, 66, 72], A7: [67, 61, 64, 69] };
+      const HULA_CH = ['C', 'C', 'F', 'C', 'D7', 'G7', 'C', 'C', 'F', 'F', 'C', 'A7', 'D7', 'G7', 'C', 'G7'];
+      const HULA_ROOT = { C: 48, F: 41, G7: 43, D7: 50, A7: 45 };
+      const HULA_MEL = (() => {
+        const L = [];
+        [[0, 76, 6], [6, 79, 2], [8, 81, 4], [12, 79, 4], [16, 76, 8], [24, 72, 4], [28, 74, 4],
+          [32, 77, 6], [38, 76, 2], [40, 74, 4], [44, 72, 4], [48, 76, 12], [60, 79, 4],
+          [64, 78, 6], [70, 76, 2], [72, 74, 4], [76, 72, 2], [78, 74, 2], [80, 77, 8], [88, 76, 4], [92, 74, 4],
+          [96, 72, 12], [108, 67, 2], [110, 69, 2], [112, 72, 8], [120, 76, 4], [124, 79, 4],
+          [128, 81, 6], [134, 79, 2], [136, 77, 4], [140, 76, 4], [144, 77, 8], [152, 81, 4], [156, 84, 4],
+          [160, 84, 6], [166, 81, 2], [168, 79, 4], [172, 76, 4], [176, 73, 6], [182, 76, 2], [184, 79, 4], [188, 81, 4],
+          [192, 78, 6], [198, 81, 2], [200, 78, 4], [204, 74, 4], [208, 77, 6], [214, 74, 2], [216, 71, 4], [220, 74, 4],
+          [224, 72, 8], [232, 76, 4], [236, 79, 4], [240, 84, 6], [246, 83, 2], [248, 79, 8]].forEach(([s, m, d]) => (L[s] = [m, d]));
+        return L;
+      })();
+      let steelLast = 76;
+      function pluck(c, o, t, m, vol) { // ukulele string: bright attack, quick decay
+        osc(c, o, t, 'triangle', mf(m), 0.45, vol, 0.002, 3200);
+        osc(c, o, t, 'sawtooth', mf(m), 0.12, vol * 0.35, 0.002, 2400);
+      }
+      function steel(c, o, t, m, dur) { // lap steel guitar: slides into each note, then a slow vibrato
+        const f = mf(m), from = mf(steelLast); steelLast = m;
+        const mk = (type, vol, mult) => {
+          const x = c.createOscillator(), g = c.createGain(), lp = c.createBiquadFilter();
+          x.type = type; lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 1.5;
+          x.frequency.setValueAtTime(from * mult, t); x.frequency.exponentialRampToValueAtTime(f * mult, t + Math.min(0.11, dur * 0.4));
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.setTargetAtTime(vol * 0.6, t + 0.05, dur * 0.5); g.gain.setTargetAtTime(0.0001, t + dur * 0.92, 0.05);
+          const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * mult * 0.014, t + Math.min(0.5, dur));
+          lfo.connect(lg); lg.connect(x.frequency);
+          x.connect(lp); lp.connect(g); g.connect(o); x.start(t); lfo.start(t); x.stop(t + dur + 0.3); lfo.stop(t + dur + 0.3);
+        };
+        mk('sawtooth', 0.035, 1); mk('triangle', 0.05, 1); mk('sine', 0.02, 2);
+      }
+      function ipu(c, o, t, low) { // gourd drum: a deep hollow "TUM" or a dry slap "te"
+        if (low) { const x = c.createOscillator(), g = c.createGain(); x.type = 'sine'; x.frequency.setValueAtTime(120, t); x.frequency.exponentialRampToValueAtTime(68, t + 0.18); env(c, g, t, 0.003, 0.42, 0.26); x.connect(g); g.connect(o); x.start(t); x.stop(t + 0.3); hit(c, o, t, 0.05, 0.08, 'lowpass', 600); }
+        else { hit(c, o, t, 0.06, 0.16, 'bandpass', 520, 3); osc(c, o, t, 'sine', 240, 0.06, 0.08); }
+      }
+      function swell(c, o, t, dur) { // an ocean wave washing in
+        const s = c.createBufferSource(); s.buffer = nbuf(c); s.loop = true;
+        const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.5); f.frequency.linearRampToValueAtTime(250, t + dur);
+        const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.07, t + dur * 0.45); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+        s.connect(f); f.connect(g); g.connect(o); s.start(t); s.stop(t + dur + 0.1);
+      }
+      function conch(c, o, t) { // the pū (conch shell) call that opens the race
+        const f = mf(53);
+        const x = c.createOscillator(), x2 = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+        x.type = 'sawtooth'; x2.type = 'sine'; lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 3;
+        x.frequency.setValueAtTime(f * 0.93, t); x.frequency.exponentialRampToValueAtTime(f, t + 0.25); x.frequency.setValueAtTime(f, t + 1.6); x.frequency.exponentialRampToValueAtTime(f * 1.06, t + 2.1);
+        x2.frequency.setValueAtTime(f * 2 * 0.93, t); x2.frequency.exponentialRampToValueAtTime(f * 2, t + 0.25);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.3); g.gain.setValueAtTime(0.12, t + 1.7); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.3);
+        x.connect(lp); x2.connect(lp); lp.connect(g); g.connect(o); x.start(t); x2.start(t); x.stop(t + 2.4); x2.stop(t + 2.4);
+        hit(c, o, t, 2.2, 0.03, 'bandpass', 1400, 1);
+      }
+      const hula = {
+        bpm: 112, swing: 0.32, bars: 16, start: conch, lead: 2.1,
+        play(c, o, step, t, d16) {
+          const bar = step >> 4, s = step & 15, ch = HULA_CH[bar], root = HULA_ROOT[ch];
+          // ipu: TUM . te te | TUM . te te
+          if (s === 0 || s === 8) ipu(c, o, t, true);
+          if (s === 4 || s === 6 || s === 12 || s === 14) ipu(c, o, t, false);
+          // ʻulīʻulī rattles on every eighth, leaning on the off-beats
+          if (s % 2 === 0) hit(c, o, t, s % 4 === 2 ? 0.09 : 0.05, s % 4 === 2 ? 0.05 : 0.025, 'highpass', 5200);
+          // ukulele strum: D . D U . U D U
+          const strum = { 0: 1, 4: 1, 6: -1, 10: -1, 12: 1, 14: -1 }[s];
+          if (strum) {
+            const v = UKE[ch], order = strum > 0 ? v : v.slice().reverse();
+            order.forEach((m, k) => pluck(c, o, t + k * 0.011, m, strum > 0 ? 0.045 : 0.03));
+          }
+          // bass: root and fifth, with a walk-up into the next chord
+          if (s === 0) osc(c, o, t, 'triangle', mf(root - 12), d16 * 6, 0.26, 0.01, 700);
+          if (s === 8) osc(c, o, t, 'triangle', mf(root - 5), d16 * 5, 0.22, 0.01, 700);
+          if (s === 14 && bar % 2 === 1) osc(c, o, t, 'triangle', mf(root - 10), d16 * 2, 0.16, 0.01, 700);
+          // steel guitar melody
+          const n = HULA_MEL[step];
+          if (n) steel(c, o, t, n[0], n[1] * d16);
+          // ocean swells every 8 bars
+          if (step % 128 === 0) swell(c, o, t, d16 * 40);
+        }
+      };
+      const SONGS = { city: funk, island: hula };
+      const M = { want: null, song: null, step: 0, next: 0, timer: 0, out: null };
+      function musicStop() {
+        if (M.timer) clearInterval(M.timer); M.timer = 0; M.song = null;
+        if (M.out && ctx) { const o = M.out; o.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15); setTimeout(() => o.disconnect(), 1200); }
+        M.out = null;
+      }
+      function schedule(c, s, out, from, until) { // play every step that starts before `until`
+        const d16 = 60 / s.bpm / 4;
+        while (M.next < until) {
+          const t = M.next + (M.step % 2 ? s.swing * d16 : 0);
+          s.play(c, out, M.step, t, d16);
+          M.next += d16; M.step = (M.step + 1) % (s.bars * 16);
+        }
+      }
+      function musicStart(name) {
+        musicStop(); M.want = name || null;
+        if (!name || muted) return;
+        const c = ac(); if (!c) return;
+        const s = SONGS[name];
+        M.song = s; M.step = 0; steelLast = 76;
+        M.out = c.createGain(); M.out.gain.value = 0.5; M.out.connect(c.destination);
+        M.next = c.currentTime + 0.15;
+        if (s.start) { s.start(c, M.out, M.next); M.next += s.lead || 0; }
+        const out = M.out;
+        M.timer = setInterval(() => {
+          if (M.out !== out) return;
+          if (M.next < c.currentTime - 0.2) M.next = c.currentTime + 0.05; // the tab was asleep: skip ahead
+          schedule(c, s, out, M.next, c.currentTime + 0.3);
+        }, 60);
+      }
+      // render a song offline into a 16-bit WAV (used to preview the music outside the game)
+      async function musicRender(name, secs) {
+        const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const c = new OAC(1, Math.floor(44100 * secs), 44100), s = SONGS[name], out = c.createGain();
+        out.gain.value = 0.5; out.connect(c.destination);
+        const keep = [M.step, M.next]; M.step = 0; M.next = 0.1; steelLast = 76;
+        if (s.start) { s.start(c, out, M.next); M.next += s.lead || 0; }
+        schedule(c, s, out, M.next, secs - 0.5);
+        [M.step, M.next] = keep;
+        const buf = await c.startRendering(), d = buf.getChannelData(0);
+        let peak = 0, sum = 0; for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += d[i] * d[i]; }
+        const wav = new DataView(new ArrayBuffer(44 + d.length * 2)), str = (o, s2) => { for (let i = 0; i < s2.length; i++) wav.setUint8(o + i, s2.charCodeAt(i)); };
+        str(0, 'RIFF'); wav.setUint32(4, 36 + d.length * 2, true); str(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+        wav.setUint32(24, 44100, true); wav.setUint32(28, 88200, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); str(36, 'data'); wav.setUint32(40, d.length * 2, true);
+        for (let i = 0; i < d.length; i++) wav.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i])) * 32767, true);
+        return { peak, rms: Math.sqrt(sum / d.length), wav: new Uint8Array(wav.buffer) };
+      }
       let lastVac = 0;
       const api = {
         unlock: ac,
@@ -360,7 +576,14 @@
           engine.o2.frequency.setTargetAtTime(24 + speed01 * 47, t, 0.08);
           engine.g.gain.setTargetAtTime(0.025 + speed01 * 0.03, t, 0.1);
         },
-        toggleMute() { muted = !muted; if (muted && engine && ctx) engine.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.02); return muted; },
+        music(name) { if (name !== M.want || !M.song) musicStart(name); },
+        musicRender,
+        toggleMute() {
+          muted = !muted;
+          if (muted && engine && ctx) engine.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.02);
+          const want = M.want; if (muted) { musicStop(); M.want = want; } else if (want) musicStart(want);
+          return muted;
+        },
         isMuted: () => muted
       };
       return api;
@@ -1072,6 +1295,7 @@
     function officeSpot() { return [(Math.random() - 0.5) * 2 * (OFFICE_HALF - 1.2), -7.8 + Math.random() * 17.5]; }
     function officeAddPiece(s) { OF.pieces.push({ x: s[0], z: s[1], type: Math.floor(Math.random() * 6), yaw: rand(0, 6) }); }
     function startOffice() {
+      SFX.music(null);
       buildOffice();
       showOnly(); setHud(false);
       OF.pieces.length = 0; OF.flying.length = 0; OF.rings.length = 0; parts.length = 0;
@@ -1869,6 +2093,7 @@
     }
     function startRace(key) {
       setCourse(key || 'city');
+      SFX.music(COURSE.key);
       buildCourse();
       showOnly(); setHud(false); parts.length = 0;
       RA.trash.length = 0; RA.finishOrder.length = 0; RA.zapFx.length = 0; RA.pitFx.length = 0; RA.haz.length = 0; RA.shots.length = 0;
@@ -2437,6 +2662,7 @@
     function goTitle(toMenu) {
       dialog.active = false; ui.dialog.classList.add('hidden');
       SFX.engineSet(false);
+      SFX.music(null);
       setHud(false);
       buildTitleScene();
       parts.length = 0;
@@ -2528,7 +2754,7 @@
       render(G.scene === 'race' ? COURSE.far : 200);
     }
     goTitle(false);
-    window.__gb = { raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
+    window.__gb = { SFX, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
     requestAnimationFrame(frame);
     } catch (err) { showFatalError(err && err.stack ? err.stack : err); }
   })();
