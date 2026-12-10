@@ -263,6 +263,11 @@
         <div class="name">VOLCANO MINE EXPRESS</div>
         <div class="desc" id="volcano-desc">Win Board 6 (or cross its finish line first) to unlock. Race through a mine round a volcano: a runaway mine train, falling rocks, a rising lava river, a mine-cart shortcut and a cave behind a lava fall.</div>
       </button>
+      <button class="board-card locked" id="card-tundra">
+        <div class="num">BOARD 8 · PROTOTYPE</div>
+        <div class="name">FROZEN TRASH TUNDRA</div>
+        <div class="desc" id="tundra-desc">Win Board 7 (or cross its finish line first) to unlock. Race through snow and ice under the northern lights: slippery ice, snowplows, penguins, an avalanche, a frozen lake and a ski jump.</div>
+      </button>
       <div class="menu-sep">🥊 BOT BRAWL · BATTLE BOARDS</div>
       <button class="board-card ready" id="card-bt-junk">
         <div class="num">BATTLE 1 · PROTOTYPE</div>
@@ -845,7 +850,40 @@
           if (step === 248) steamWhistle(c, o, t, 0.7, 0.035);
         }
       };
-      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle, grave: ghoul, space: orbit, volcano: lode };
+      // ---- Snowplow Polka (the frozen tundra): a fast polka in G major, 16 bars ----
+      // an oom-pah tuba, accordion chords on the off-beats, sleigh bells, a glockenspiel tune, a slide whistle and a penguin squeak
+      function sleigh(c, o, t, v) { for (let k = 0; k < 3; k++) hit(c, o, t + k * 0.012, 0.09, v, 'bandpass', 6800 + k * 900, 3); }
+      function glock(c, o, t, m, v, d = 0.6) { osc(c, o, t, 'sine', mf(m), d, v, 0.002); osc(c, o, t, 'sine', mf(m) * 2.76, d * 0.35, v * 0.4, 0.002); osc(c, o, t, 'sine', mf(m) * 5.4, d * 0.15, v * 0.15, 0.002); }
+      function accordion(c, o, t, notes, d, v) { for (const m of notes) for (const dt of [-6, 6]) { const x = osc(c, o, t, 'sawtooth', mf(m), d, v, 0.01, 2400, 1); x.detune.value = dt; } }
+      function slideWhistle(c, o, t, up) { const x = osc(c, o, t, 'sine', up ? 700 : 1500, 0.45, 0.06, 0.02); x.frequency.exponentialRampToValueAtTime(up ? 1500 : 650, t + 0.42); }
+      const POLKA_CH = [[43, 'M'], [43, 'M'], [38, '7'], [38, '7'], [38, '7'], [38, '7'], [43, 'M'], [43, 'M'], [48, 'M'], [48, 'M'], [43, 'M'], [40, 'm'], [45, 'm'], [38, '7'], [43, 'M'], [43, 'M']];
+      const POLKA_T = { M: [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 10] };
+      const POLKA_MEL = (() => {
+        const L = [];
+        [[[0, 71, 2], [2, 74, 2], [4, 79, 4], [8, 79, 2], [10, 78, 2], [12, 79, 4]], [[0, 81, 2], [2, 79, 2], [4, 76, 4], [8, 74, 8]], [[0, 72, 2], [2, 74, 2], [4, 78, 4], [8, 81, 2], [10, 79, 2], [12, 78, 4]], [[0, 76, 4], [4, 72, 4], [8, 74, 8]],
+          [[0, 74, 2], [2, 78, 2], [4, 81, 4], [8, 84, 2], [10, 83, 2], [12, 81, 4]], [[0, 79, 2], [2, 78, 2], [4, 76, 4], [8, 74, 4], [12, 72, 4]], [[0, 71, 2], [2, 74, 2], [4, 79, 4], [8, 83, 4], [12, 81, 4]], [[0, 79, 8], [8, 79, 4], [12, 74, 4]],
+          [[0, 76, 2], [2, 79, 2], [4, 84, 4], [8, 84, 2], [10, 83, 2], [12, 81, 4]], [[0, 79, 4], [4, 76, 4], [8, 72, 8]], [[0, 71, 2], [2, 74, 2], [4, 79, 4], [8, 79, 2], [10, 81, 2], [12, 83, 4]], [[0, 79, 4], [4, 76, 4], [8, 71, 8]],
+          [[0, 72, 2], [2, 76, 2], [4, 81, 4], [8, 84, 4], [12, 81, 4]], [[0, 78, 2], [2, 79, 2], [4, 81, 4], [8, 74, 4], [12, 78, 4]], [[0, 79, 4], [4, 83, 4], [8, 86, 4], [12, 83, 4]], [[0, 79, 8], [12, 67, 4]]].forEach((bar, b) => bar.forEach(([s, m, d]) => (L[b * 16 + s] = [m, d])));
+        return L;
+      })();
+      const polka = {
+        bpm: 118, swing: 0, bars: 16, start: (c, o, t) => slideWhistle(c, o, t, true), lead: 0.5,
+        play(c, o, step, t, d16) {
+          const bar = step >> 4, s = step & 15, [root, q] = POLKA_CH[bar], tones = POLKA_T[q];
+          // oom-pah: tuba on the beats (root, then fifth), accordion on the off-beats
+          if (s % 4 === 0) { const iv = (s >> 2) % 2 ? 7 : 0; osc(c, o, t, 'triangle', mf(root - 12 + iv), d16 * 1.8, 0.3, 0.006, 900); osc(c, o, t, 'square', mf(root - 12 + iv), d16 * 1.2, 0.04, 0.006, 500); DR.kick(c, o, t, 0.28); }
+          if (s % 4 === 2) { accordion(c, o, t, tones.map((x) => root + 12 + x), d16 * 1.4, 0.011); DR.snare(c, o, t, 0.06); }
+          // sleigh bells on every 8th, louder on the off-beats
+          if (s % 2 === 0) sleigh(c, o, t, s % 4 === 2 ? 0.05 : 0.025);
+          // the glockenspiel sings the tune, doubled by a clarinet-ish square an octave down in the second half
+          const n = POLKA_MEL[step];
+          if (n) { glock(c, o, t, n[0], 0.075, Math.min(0.9, n[1] * d16 * 1.3)); if (bar >= 8) osc(c, o, t, 'square', mf(n[0] - 12), n[1] * d16 * 0.85, 0.022, 0.01, 1500); }
+          // a slide whistle every 4 bars and a penguin squeak
+          if (s === 12 && bar % 4 === 3) slideWhistle(c, o, t, bar % 8 === 3);
+          if (s === 14 && bar === 11) { const x = osc(c, o, t, 'square', 900, 0.12, 0.03, 0.003, 2500); x.frequency.exponentialRampToValueAtTime(1400, t + 0.1); }
+        }
+      };
+      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle, grave: ghoul, space: orbit, volcano: lode, tundra: polka };
       const M = { want: null, song: null, step: 0, next: 0, timer: 0, out: null };
       function musicStop() {
         if (M.timer) clearInterval(M.timer); M.timer = 0; M.song = null;
@@ -928,6 +966,10 @@
         ding() { const c = ac(); if (!c) return; const t = c.currentTime; osc(c, c.destination, t, 'sine', 1250, 0.25, 0.07, 0.002); osc(c, c.destination, t, 'sine', 2510, 0.12, 0.03, 0.002); },
         sizzle() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.6, 0.2, 'highpass', 3000); tone(c, 'sawtooth', 300, 90, t, 0.4, 0.06); },
         thud() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.25, 0.3, 'lowpass', 350); tone(c, 'sine', 90, 40, t, 0.3, 0.25); },
+        splash() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.7, 0.3, 'lowpass', 1400); noise(c, t + 0.05, 0.4, 0.15, 'highpass', 2500); tone(c, 'sine', 400, 120, t, 0.3, 0.1); },
+        crack() { const c = ac(); if (!c) return; const t = c.currentTime; for (let k = 0; k < 4; k++) noise(c, t + k * 0.05, 0.05, 0.25, 'highpass', 2500 + k * 700); tone(c, 'square', 1800, 900, t, 0.15, 0.04); },
+        squawk() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.16]) { const x = osc(c, c.destination, t + d, 'sawtooth', 620, 0.12, 0.06, 0.004, 1800, 3); x.frequency.exponentialRampToValueAtTime(880, t + d + 0.06); x.frequency.exponentialRampToValueAtTime(500, t + d + 0.12); } },
+        plow() { const c = ac(); if (!c) return; const t = c.currentTime; for (const f of [233, 294]) osc(c, c.destination, t, 'sawtooth', f, 0.45, 0.04, 0.02, 1200); },
         engineSet(on, speed01) {
           const c = on ? ac() : ctx;
           if (!c) return;
@@ -3136,6 +3178,293 @@
         { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! And try not to melt.' }
       ];
     }
+    // ---------------------------------------------------------------------
+    // BOARD 8 (PROTOTYPE): FROZEN TRASH TUNDRA. Snow, ice and the northern
+    // lights. Shortcuts: across the FROZEN LAKE (slippery, and the ice cracks
+    // under anyone who goes slow) and the SKI JUMP over a snowy ridge (needs
+    // speed). Ice patches make you slide, snowplows push walls of snow down a
+    // lane, an avalanche covers half the west road on lap 2, and penguins
+    // waddle across the road.
+    // ---------------------------------------------------------------------
+    const TUNDRA_PTS = [[40, 110], [-30, 112], [-95, 108], [-150, 95], [-195, 62], [-214, 12], [-208, -40], [-180, -82], [-135, -108], [-90, -122], [-50, -150], [-20, -190], [25, -208], [75, -210], [120, -196], [148, -162], [160, -118], [178, -80], [205, -48], [220, -5], [214, 40], [190, 78], [150, 104], [100, 112]];
+    const TN = {
+      LAKE: [45, -150, 78, 31], ICE: [[70, 135], [640, 720], [955, 1025]], AVAL: [285, 365], PENG: [770, 1080], snow: [], plows: [], pens: [], aval: null,
+      MTN: [-330, -40], RIDGE_H: 2.6
+    };
+    const TUNDRA_SC = [
+      { a: 190, b: 445, mid: [[-168, 50], [-172, 0], [-160, -55]], name: 'SKI JUMP', col: '#38bdf8', road: 5.5, w: 8.5, jump: { at: 0, gap: [0, 0], min: 14, vy: 12.5, fallMsg: 'WIPEOUT!', tip: '⛷️ Too slow! Hit the SKI JUMP at full speed to fly over the ridge.' } },
+      { a: 530, b: 845, mid: [[-10, -140], [45, -146], [110, -132]], name: 'FROZEN LAKE', col: '#a5f3fc', road: 5.5, w: 8.5, roadCol: '#9cc3dd' }
+    ];
+    function tundraSetJump() { const sc = TUNDRA_SC[0], at = Math.round(sc.L * 0.5); sc.jump.at = at; sc.jump.gap = [at + 1, at + 12]; }
+    const onIce = (m) => TN.ICE.some(([a, b]) => m >= a && m <= b);
+    const inLake = (x, z) => { const [cx, cz, rx, rz] = TN.LAKE; return ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 < 1; };
+    // how well a racer grips the road: low on ice patches and the frozen lake
+    function tundraGrip(r) { if (r.sc === TUNDRA_SC[1]) return 0.45; if (!r.sc && onIce(modN(r.prog))) return 0.3; return 1; }
+    function tundraGround(B, r) {
+      const [lx, lz, rx, rz] = TN.LAKE;
+      for (let x = -340; x < 340; x += 8) for (let z = -340; z < 340; z += 8) {
+        const cx = x + 4, cz = z + 4, d = distToTrack(cx, cz), v = r();
+        if (inLake(cx, cz) && d > 9) continue;
+        let col = d < 15 ? (v < 0.5 ? '#c7d2dc' : '#cbd5df') : v < 0.4 ? '#e2e8f0' : v < 0.75 ? '#e8eef4' : '#dbe4ee';
+        if (d > 18 && r() < 0.04) col = '#bfdbfe';
+        B.put(cx, -0.5, cz, 8, 1, 8, col);
+      }
+      // the frozen lake: blue ice with lighter streaks
+      for (let z = -rz; z <= rz; z += 2) {
+        const hw = rx * Math.sqrt(Math.max(0, 1 - (z / rz) ** 2));
+        if (hw < 1) continue;
+        B.put(lx, -0.02, lz + z, hw * 2 + 2, 0.1, 2.05, Math.abs(z) % 6 < 2 ? '#7fb2d6' : '#8cbbe0', 0, 0.12);
+      }
+      for (let k = 0; k < 30; k++) { const a = r() * 6.28, d = r() * 0.85, x = lx + Math.cos(a) * rx * d, z = lz + Math.sin(a) * rz * d; B.put(x, 0.05, z, 0.25, 0.02, 3 + r() * 6, '#e0f2fe', r() * 3, 0.3); }
+      // the northern lights, far away over the north
+      for (let k = 0; k < 3; k++) for (let q = 0; q < 46; q++) {
+        const x = -620 + q * 28, y = 170 + k * 45 + Math.sin(q * 0.35 + k) * 24, z = -700 - k * 40 + Math.sin(q * 0.2 + k * 2) * 60;
+        B.put(x, y, z, 30, 40 + Math.sin(q * 0.5) * 12, 6, ['#34d399', '#2dd4bf', '#a78bfa'][k], 0, 0.75);
+      }
+    }
+    function pine(B, x, z, h, r) {
+      B.put(x, h * 0.15, z, 0.7, h * 0.3, 0.7, '#3f2a1d');
+      for (let k = 0; k < 4; k++) { const w = h * (0.55 - k * 0.12), y = h * (0.3 + k * 0.17); B.put(x, y, z, w, h * 0.18, w, '#14532d', k * 0.4); B.put(x, y + h * 0.1, z, w * 0.8, h * 0.05, w * 0.8, '#f1f5f9', k * 0.4); }
+      B.put(x, h * 0.98, z, 0.5, 0.5, 0.5, '#f8fafc');
+      void r;
+    }
+    function igloo(B, x, z, yaw) {
+      for (let k = 0; k < 5; k++) { const w = 6 - k * 1.1; B.put(x, 0.5 + k * 0.9, z, w, 0.95, w, k % 2 ? '#f1f5f9' : '#e2e8f0', yaw); }
+      const [ex, ez] = lw(x, z, yaw, 0, -3); B.put(ex, 0.8, ez, 1.8, 1.6, 1.8, '#e2e8f0', yaw); const [dx, dz] = lw(x, z, yaw, 0, -3.95); B.put(dx, 0.7, dz, 1, 1.2, 0.1, '#1e293b', yaw);
+    }
+    function snowman(B, x, z, yaw) {
+      B.put(x, 0.9, z, 1.8, 1.8, 1.8, '#f8fafc', yaw); B.put(x, 2.3, z, 1.3, 1.2, 1.3, '#f8fafc', yaw); B.put(x, 3.3, z, 0.9, 0.9, 0.9, '#f8fafc', yaw);
+      B.put(x, 3.95, z, 1.1, 0.1, 1.1, '#111', yaw); B.put(x, 4.3, z, 0.7, 0.6, 0.7, '#111', yaw);
+      const [nx, nz] = lw(x, z, yaw, 0, -0.6); B.put(nx, 3.3, nz, 0.15, 0.15, 0.6, '#f97316', yaw);
+      const [sx, sz] = lw(x, z, yaw, 0, -0.1); B.put(sx, 2.85, sz, 1.4, 0.25, 1.4, '#dc2626', yaw);
+    }
+    function tundraBuild(B, r) {
+      const N = TK.N;
+      // snowy mountains all round, the big ones to the west (the avalanche comes from there)
+      for (let k = 0; k < 64; k++) {
+        const a = (k / 64) * 6.283 + r() * 0.05, west = Math.cos(a) < -0.6, d = (west ? 300 : 360) + r() * 60, h = (west ? 90 : 45) + r() * 60, x = Math.cos(a) * d, z = Math.sin(a) * d - 40;
+        for (let q = 0; q < 5; q++) B.put(x, h * (q + 0.5) / 5, z, (40 - q * 7.5) * (0.8 + r() * 0.4), h / 5 + 0.5, (40 - q * 7.5) * (0.8 + r() * 0.4), q < 2 ? '#64748b' : '#f1f5f9', a);
+      }
+      // the avalanche slope west of the west road
+      for (let i = TN.AVAL[0] - 20; i <= TN.AVAL[1] + 20; i += 4) for (let q = 0; q < 6; q++) { const [x, z, yaw] = trackPos(i, -24 - q * 12); B.put(x, 1.5 + q * 4.5, z, 12, 3 + q * 9, 4.4, q % 2 ? '#e2e8f0' : '#f1f5f9', yaw); }
+      { const i = TN.AVAL[0] - 30, [x, z] = trackPos(i, 10.5), face = Math.atan2(TK.DX[i], TK.DZ[i]); B.put(x, 2.6, z, 0.3, 5.2, 0.3, '#3f3f46'); B.put(x, 5, z, 10, 1.5, 0.3, '#b91c1c', face); voxText(B, 'AVALANCHE', x - TK.DX[i] * 0.2, 4.55, z - TK.DZ[i] * 0.2, face, 0.17, '#fef2f2', 1); }
+      // ice patches: shiny pale ice on the road, with ICE signs
+      for (const [a, b] of TN.ICE) {
+        for (let i = a; i <= b; i++) { const [x, z, yaw] = trackPos(i, 0); B.put(x, 0.135, z, RC.ROAD * 2 - 0.4, 0.03, 1.05, i % 3 ? '#cfe8f7' : '#e0f2fe', yaw, 0.35); }
+        const i = a - 22, [x, z] = trackPos(i, -10.5), face = Math.atan2(TK.DX[i], TK.DZ[i]);
+        B.put(x, 2.6, z, 0.3, 5.2, 0.3, '#3f3f46'); B.put(x, 4.9, z, 3.6, 2.4, 0.3, '#facc15', face + 0.785); voxText(B, 'ICE', x - TK.DX[i] * 0.25, 4.6, z - TK.DZ[i] * 0.25, face, 0.2, '#111', 0);
+      }
+      // the ski jump: a ramp, a snowy ridge over the gap, a landing slope
+      {
+        const sc = TUNDRA_SC[0], J = sc.jump;
+        for (let j = J.at - 10; j <= J.at; j++) { const [x, z, yaw] = scPos(sc, j, 0), h = (j - J.at + 10) * 0.14; B.put(x, h / 2 + 0.1, z, sc.road * 2, h + 0.1, 1.2, j % 2 ? '#a16207' : '#854d0e', yaw); B.put(x, h + 0.16, z, sc.road * 2 - 1, 0.04, 1.2, '#f8fafc', yaw); }
+        for (const s of [-1, 1]) { const [px, pz, yaw] = scPos(sc, J.at, s * (sc.road + 0.4)); B.put(px, 1.6, pz, 0.4, 3.2, 0.4, '#dc2626', yaw); }
+        for (let j = J.gap[0]; j <= J.gap[1]; j++) {
+          const u = (j - J.gap[0]) / (J.gap[1] - J.gap[0]), h = Math.sin(u * Math.PI) * TN.RIDGE_H + 0.3;
+          for (let q = -3; q <= 3; q++) { const [x, z, yaw] = scPos(sc, j, q * 4.5); const hq = Math.max(0.3, h - Math.abs(q) * 0.15); B.put(x, hq / 2, z, 4.6, hq, 1.2, q % 2 ? '#f1f5f9' : '#e2e8f0', yaw); }
+        }
+        for (let j = J.gap[1] + 1; j <= J.gap[1] + 8; j++) { const [x, z, yaw] = scPos(sc, j, 0); B.put(x, 0.1, z, sc.road * 2 + 6, 0.12, 1.2, '#f8fafc', yaw); }
+        const [sx, sz] = scPos(sc, J.at - 22, sc.road + 3), face = Math.atan2(-Math.sin(sc.YAW[J.at - 22]), -Math.cos(sc.YAW[J.at - 22]));
+        B.put(sx, 2.4, sz, 0.3, 4.8, 0.3, '#3f3f46'); B.put(sx, 4.7, sz, 7.4, 1.5, 0.3, '#0c4a6e', face); voxText(B, 'FULL SPEED', sx + Math.sin(sc.YAW[J.at - 22]) * 0.2, 4.25, sz + Math.cos(sc.YAW[J.at - 22]) * 0.2, face, 0.15, '#e0f2fe', 1);
+        // flags along the ski shortcut
+        for (let j = 12; j < sc.L - 12; j += 14) for (const s of [-1, 1]) { const [fx, fz] = scPos(sc, j, s * (sc.w + 1.6)); B.put(fx, 1.5, fz, 0.15, 3, 0.15, '#334155'); B.put(fx + 0.4, 2.6, fz, 0.8, 0.6, 0.06, s > 0 ? '#ef4444' : '#2563eb', 0); }
+      }
+      // the frozen lake shortcut: snow banks along its sides, and a fishing hut
+      {
+        const sc = TUNDRA_SC[1];
+        for (let j = 8; j < sc.L - 8; j += 3) for (const s of [-1, 1]) { const [x, z, yaw] = scPos(sc, j, s * (sc.w + 1.4)); if (distToTrack(x, z) > 10) B.put(x, 0.4, z, 1.6, 0.8, 3.2, '#f1f5f9', yaw); }
+        const [hx, hz] = [TN.LAKE[0] + 30, TN.LAKE[1] + 18]; B.put(hx, 1.6, hz, 4, 3.2, 4, '#b91c1c', 0.3); B.put(hx, 3.5, hz, 4.6, 0.6, 4.6, '#f8fafc', 0.3);
+      }
+      // camp life: pines, igloos, snowmen, frozen trash piles, a research station with a radar dome
+      const nearSc = (x, z, m) => TUNDRA_SC.some((sc) => { for (let i = 0; i <= sc.L; i += 3) if ((sc.X[i] - x) ** 2 + (sc.Z[i] - z) ** 2 < m * m) return true; return false; });
+      const stPts = []; for (const st of STATIONS) for (let i = st.a; i <= st.b; i += 8) stPts.push(trackPos(i, 17.6));
+      const free = (x, z, m) => distToTrack(x, z) > m && !nearSc(x, z, m - 3) && !stPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < 12) && !inLake(x, z) && !(((x - TN.LAKE[0]) / (TN.LAKE[2] + 8)) ** 2 + ((z - TN.LAKE[1]) / (TN.LAKE[3] + 8)) ** 2 < 1);
+      for (let k = 0; k < 700; k++) {
+        const x = (r() - 0.5) * 620, z = (r() - 0.5) * 620;
+        if (!free(x, z, 16)) continue;
+        const v = r();
+        if (v < 0.55) pine(B, x, z, 6 + r() * 9, r);
+        else if (v < 0.62) { if (free(x, z, 20)) igloo(B, x, z, r() * 6); }
+        else if (v < 0.7) snowman(B, x, z, r() * 6);
+        else if (v < 0.82) { for (let q = 0; q < 4; q++) B.put(x + (r() - 0.5) * 2, 0.4 + q * 0.55, z + (r() - 0.5) * 2, 2.6 - q * 0.5, 0.6, 2.6 - q * 0.5, ['#7c2d12', '#1e3a8a', '#365314', '#a16207'][q], r()); B.put(x, 2.6, z, 2.4, 0.5, 2.4, '#f8fafc', r()); }
+        else if (v < 0.9) { const s = 1 + r() * 2; B.put(x, s * 0.4, z, s * 1.6, s * 0.8, s * 1.4, '#f1f5f9', r() * 3); }
+        else crystalIce(B, x, z, 1.5 + r() * 3);
+      }
+      { let x = 0, z = 40; B.put(x, 2.5, z, 14, 5, 8, '#cbd5e1'); B.put(x, 5.4, z, 14.6, 0.8, 8.6, '#f8fafc'); B.put(x + 4, 7.5, z, 4, 4, 4, '#f1f5f9'); B.put(x + 4, 9.8, z, 0.3, 2, 0.3, '#64748b'); B.put(x - 3, 2, z + 4.05, 1.6, 3, 0.1, '#1e293b'); B.put(x, 4, z + 4.05, 10, 1, 0.1, '#0ea5e9', 0, 0.7); }
+      // mile posts with blue lamps along the road
+      for (let i = 0; i < N; i += 21) {
+        const s = (i / 21) % 2 ? 1 : -1;
+        if (s > 0 && nearPitArea(i)) continue;
+        const [x, z] = trackPos(i, s * 15.5); if (nearSc(x, z, 10)) continue;
+        B.put(x, 2.4, z, 0.3, 4.8, 0.3, '#334155'); B.put(x, 4.9, z, 0.7, 0.5, 0.7, '#7dd3fc', 0, 1); B.put(x, 5.3, z, 0.9, 0.2, 0.9, '#f8fafc');
+      }
+    }
+    function crystalIce(B, x, z, h) { B.put(x, h / 2, z, 0.8, h, 0.8, '#bae6fd', 0.6, 0.5); B.put(x + 0.7, h * 0.3, z + 0.3, 0.5, h * 0.6, 0.5, '#e0f2fe', 1.1, 0.5); }
+    function tundraMinimap(mm) {
+      mm.fillStyle = 'rgba(15,23,42,0.85)'; mm.fillRect(0, 0, 260, 260);
+      const [cx, cz, rx, rz] = TN.LAKE, [x, y] = mmXY(cx, cz); mm.fillStyle = '#7fb2d6'; mm.beginPath(); mm.ellipse(x, y, (rx / COURSE.mm) * 120, (rz / COURSE.mm) * 120, 0, 0, 6.3); mm.fill();
+      mm.strokeStyle = '#bae6fd'; mm.lineWidth = 5; for (const [a, b] of TN.ICE) { mm.beginPath(); for (let i = a; i <= b; i += 4) { const [px, py] = mmXY(TK.X[i], TK.Z[i]); i === a ? mm.moveTo(px, py) : mm.lineTo(px, py); } mm.stroke(); }
+    }
+    function tundraMmDraw(mm) {
+      for (const P of TN.plows) { const [x, y] = mmXY(...trackPos(P.p, P.lat)); mm.fillStyle = '#f97316'; mm.fillRect(x - 4, y - 4, 8, 8); }
+      if (TN.aval && TN.aval.t > 0) { const [x, y] = mmXY(...trackPos((TN.AVAL[0] + TN.AVAL[1]) / 2, -4)); mm.fillStyle = '#f8fafc'; mm.beginPath(); mm.arc(x, y, 7, 0, 6.3); mm.fill(); }
+    }
+    function tundraSetup() {
+      TN.plows = [{ p: 330, lat: -3.6, tl: -3.6, sp: 8.5, sw: 12 }, { p: 930, lat: 3.6, tl: 3.6, sp: 9, sw: 19 }];
+      TN.pens = []; for (const i of TN.PENG) for (let k = 0; k < 5; k++) TN.pens.push({ i, k, lat: -17 - k * 1.6, dir: 1, wait: 2 + k * 0.4 + (i % 3), fly: 0, vy: 0, y: 0, spin: 0, x: 0, z: 0 });
+      TN.aval = null;
+      TN.snow = Array.from({ length: 160 }, () => ({ x: rand(-40, 40), y: rand(0, 30), z: rand(-40, 40), s: rand(2, 4) }));
+      for (const r of RA.racers) { r.iceT = 0; r.mvYaw = undefined; }
+      RA.gulls.forEach((g, i) => { g.r = 30 + i * 5; g.h = 22 + (i % 3) * 4; g.sp = 0.25 + (i % 3) * 0.06; });
+    }
+    // bots: pass plows, keep clear of the avalanche pile, wait for penguins, slide on ice
+    function tundraAvoid(b, t) {
+      const m = modN(b.prog);
+      if (t < 9) {
+        for (const P of TN.plows) { let ah = P.p - m; if (ah < -TK.N / 2) ah += TK.N; if (ah > -4 && ah < 40 && Math.abs(t - P.lat) < 3.6) t = clamp(P.lat + (t > P.lat ? 4.4 : -4.4), -6.5, 6.5); }
+        if (TN.aval && m > TN.AVAL[0] - 40 && m < TN.AVAL[1] + 2) t = Math.max(t, 3.2);
+      }
+      for (const pg of TN.pens) { const ah = pg.i - m; if (ah > 0 && ah < 34 && !pg.fly && Math.abs(pg.lat) < 9 && Math.abs(t - pg.lat) < 2.4 && t < 9) t = clamp(pg.lat - pg.dir * 3, -6.5, 6.5); }
+      if (onIce(m)) t = clamp(t + Math.sin(RA.t * 2.1 + b.prog * 0.05) * 2.2, -6.8, t > 9 ? 16 : 6.8);
+      return t;
+    }
+    function tundraBotSpeed(b, target) {
+      const m = modN(b.prog);
+      for (const i of TN.PENG) { const d = i - m; if (d > 0 && d < 30 && TN.pens.some((p) => p.i === i && !p.fly && Math.abs(p.lat) < 8.5 && Math.abs(p.lat - b.lat) < 2.4)) target = Math.min(target, Math.max(4, (d - 4) * 0.8)); }
+      return target;
+    }
+    function tundraSplash(r) {
+      const sc = TUNDRA_SC[1];
+      r.iceT = 0; r.fallT = 1.4; r.stun = 1.8; r.speed = 0;
+      burst(r.x, 0.4, r.z, '#7dd3fc', 22, 6, 0.8, 0.25, 0, 12);
+      const n = Math.min(3, r.bag); r.bag -= n;
+      const j = Math.max(4, r.scj - 25), [x, z, yaw] = scPos(sc, j, 0); r.x = x; r.z = z; r.yaw = yaw; r.scj = j; r.mvYaw = yaw;
+      if (r.me) { bigMsg('SPLASH!', 1.4, 'small'); SFX.splash(); toast(`🧊 THE ICE BROKE! KEEP MOVING FAST ON THE LAKE.${n ? ` (-${n} SOGGY TRASH)` : ''}`, 2); }
+    }
+    function tundraTick(dt) {
+      const me = RA.me;
+      // the frozen lake cracks under anyone who goes slow
+      const lake = TUNDRA_SC[1];
+      for (const r of RA.racers) {
+        if (r.sc === lake && r.scj > 10 && r.scj < lake.L - 10 && !(r.fallT > 0)) {
+          const was = r.iceT; r.iceT += Math.abs(r.speed) < 10 && !(r.stun > 0) ? dt : -dt * 0.6; r.iceT = Math.max(0, r.iceT);
+          if (r.me && was < 0.35 && r.iceT >= 0.35) { SFX.crack(); toast('🧊 CRACK! THE ICE IS BREAKING! SPEED UP!', 1.3); }
+          if (r.iceT > 1.8) tundraSplash(r);
+        } else r.iceT = 0;
+      }
+      // snowplows push a wall of snow down one lane
+      for (const P of TN.plows) {
+        P.p = modN(P.p + P.sp * dt); P.sw -= dt;
+        if (P.sw <= 0) { P.sw = rand(14, 22); P.tl = -P.tl; }
+        if (nearPitArea(P.p)) P.tl = Math.min(P.tl, 3.6);
+        P.lat += clamp(P.tl - P.lat, -1.6 * dt, 1.6 * dt);
+        if (me && Math.abs(modN(me.prog) - P.p) < 60 && Math.random() < dt * 0.15) SFX.plow();
+        for (const r of RA.racers) {
+          if (r.done || r.sc || r.air > 1.5 || (r.plowT || 0) > 0) continue;
+          let d = modN(r.prog) - P.p; if (d > TK.N / 2) d -= TK.N; if (d < -TK.N / 2) d += TK.N;
+          if (d < -3 || d > 4.6 || Math.abs(r.lat - P.lat) > 3.4) continue;
+          r.plowT = 1.5;
+          const blocked = hitRacer(r, 'oil') === 'blocked', nl = P.lat + (r.lat > P.lat ? 4.2 : -4.2);
+          if (r.me) { r.x += TK.NX[r.idx] * (nl - r.lat); r.z += TK.NZ[r.idx] * (nl - r.lat); if (!blocked) { toast('❄️ YOU HIT THE SNOWPLOW! PASS IT IN THE OTHER LANE.', 1.6); SFX.thud(); } }
+          r.lat = nl; r.tLat = nl;
+        }
+      }
+      for (const r of RA.racers) r.plowT = (r.plowT || 0) - dt;
+      // penguins cross the road in a line, wait on the far side, then come back
+      for (const pg of TN.pens) {
+        if (pg.fly > 0) { pg.fly -= dt; pg.vy -= 25 * dt; pg.y = Math.max(0, pg.y + pg.vy * dt); pg.lat += pg.dir * 9 * dt; pg.spin += dt * 12; if (pg.fly <= 0) { pg.y = 0; pg.lat = pg.dir * 18; pg.dir = -pg.dir; pg.wait = rand(3, 6); } }
+        else if (pg.wait > 0) pg.wait -= dt;
+        else { pg.lat += pg.dir * 3.4 * dt; if (Math.abs(pg.lat) > 17 && Math.sign(pg.lat) === pg.dir) { pg.dir = -pg.dir; pg.wait = rand(8, 13) + pg.k * 0.4; } }
+        const [x, z] = trackPos(pg.i + pg.k * 0.6, pg.lat); pg.x = x; pg.z = z;
+        if (pg.fly > 0) continue;
+        for (const r of RA.racers) {
+          if (r.done || r.sc || r.air > 1 || Math.hypot(r.x - pg.x, r.z - pg.z) > 1.7) continue;
+          pg.fly = 1.2; pg.vy = 9; pg.dir = r.lat > pg.lat ? -1 : 1; r.speed *= 0.55;
+          if (r.me) { SFX.squawk(); toast('🐧 SORRY, PENGUIN! WAIT FOR THEM TO CROSS.', 1.4); } else if (me && Math.hypot(me.x - pg.x, me.z - pg.z) < 50) SFX.squawk();
+          break;
+        }
+      }
+      // the avalanche on lap 2: half the west road gets buried
+      if (!TN.aval) { const lead = Math.max(...RA.racers.map((r) => effProg(r))); if (lead > TK.N + TN.AVAL[0] - 200) { TN.aval = { t: 0 }; if (me) { SFX.rumble(); setTimeout(() => SFX.rumble(), 600); bigMsg('AVALANCHE!', 1.6, 'small'); toast('🏔️ AN AVALANCHE BURIED THE LEFT SIDE OF THE WEST ROAD! KEEP RIGHT.', 2.6); } } }
+      if (TN.aval) {
+        const A = TN.aval; A.t += dt;
+        if (A.t > 2.4 && !A.landed) { A.landed = true; for (let i = RA.trash.length - 1; i >= 0; i--) { const q = RA.trash[i], mi = q.idx; if (!q.sc && mi >= TN.AVAL[0] && mi <= TN.AVAL[1] && q.lat < 1) RA.trash.splice(i, 1); } }
+        if (A.landed) for (const r of RA.racers) {
+          const m = modN(r.prog);
+          if (r.sc || r.air > 2 || m < TN.AVAL[0] || m > TN.AVAL[1] || r.lat > 1.2) continue;
+          const nl = 2;
+          if (r.me) { r.x += TK.NX[r.idx] * (nl - r.lat); r.z += TK.NZ[r.idx] * (nl - r.lat); if ((RA.avT || 0) <= 0) { RA.avT = 1.5; SFX.thud(); toast('🏔️ DEEP SNOW! KEEP RIGHT PAST THE AVALANCHE.', 1.4); } }
+          r.lat = nl; r.tLat = Math.max(r.tLat, nl); r.speed *= 0.7;
+        }
+        RA.avT = (RA.avT || 0) - dt;
+      }
+    }
+    function tundraShot(shot, k, dt) {
+      if (shot === 'lake') { const sc = TUNDRA_SC[1], [x, z] = scPos(sc, 30, -4), [tx, tz] = scPos(sc, 90, 0); return camTo([x, 6, z], [tx, 1, tz], k) || true; }
+      if (shot === 'ski') { const sc = TUNDRA_SC[0], J = sc.jump, [x, z] = scPos(sc, J.at - 30, -6), [tx, tz] = scPos(sc, J.at + 6, 0); return camTo([x, 5, z], [tx, 2, tz], k) || true; }
+      if (shot === 'plow') { const P = TN.plows[0], [ex, ez] = trackPos(P.p - 22, P.lat + 5), [tx, tz] = trackPos(P.p + 4, P.lat); return camTo([ex, 5, ez], [tx, 1.5, tz], Math.min(1, dt * 4)) || true; }
+      if (shot === 'avalanche') { const [ex, ez] = trackPos(TN.AVAL[0] - 50, 6), [tx, tz] = trackPos(TN.AVAL[0] + 30, -14); return camTo([ex, 8, ez], [tx, 8, tz], k) || true; }
+      if (shot === 'penguin') { const i = TN.PENG[0], [ex, ez] = trackPos(i - 15, 5), [tx, tz] = trackPos(i, 0); return camTo([ex, 4, ez], [tx, 0.6, tz], k) || true; }
+      if (shot === 'ice') { const [a] = TN.ICE[1], [ex, ez] = trackPos(a - 25, 3), [tx, tz] = trackPos(a + 20, 0); return camTo([ex, 4, ez], [tx, 0, tz], k) || true; }
+      return false;
+    }
+    function tundraDraw(w, now) {
+      const T = RA.t, intro = G.mode === 'intro';
+      // snowplows with their blades and walls of snow
+      for (const P of TN.plows) {
+        const [x, z, yaw] = trackPos(P.p, P.lat), [fx, fz] = trackPos(P.p + 3.4, P.lat), [sx, sz] = trackPos(P.p + 4.6, P.lat);
+        w.put(x, 1.4, z, 3, 1.8, 5, '#f97316', yaw); w.put(x, 2.9, z + 0, 2.6, 1.4, 2.2, '#ea580c', yaw);
+        const [cx, cz] = trackPos(P.p + 0.6, P.lat); w.put(cx, 3, cz, 2.5, 1.1, 0.1, '#bae6fd', yaw, 0.3);
+        w.put(fx, 0.9, fz, 4.2, 1.6, 0.3, '#facc15', yaw + 0.15);
+        w.put(sx, 0.8, sz, 4.6, 1.6, 1.8, '#f8fafc', yaw); w.put(sx, 1.7, sz, 3.4, 0.6, 1.2, '#f1f5f9', yaw);
+        const blink = Math.floor(now / 300) % 2; const [lx, lz] = trackPos(P.p - 0.2, P.lat); w.put(lx, 3.8, lz, 0.6, 0.4, 0.6, blink ? '#f59e0b' : '#78350f', 0, blink);
+        for (const e of [-1.9, 1.9]) for (const q of [-1.4, 1.4]) { const [wx, wz] = trackPos(P.p + e, P.lat + q); w.put(wx, 0.5, wz, 0.7, 1, 1, '#18181b', yaw); }
+        if (Math.random() < 0.3) burst(sx + (Math.random() - 0.5) * 3, 1.5, sz, '#f8fafc', 1, 3, 0.5, 0.2, 0, 10);
+      }
+      // penguins
+      for (const pg of TN.pens) {
+        // in the intro's penguin shot the first group is always mid-crossing
+        if (intro && cutShot === 'penguin' && pg.i === TN.PENG[0]) { const L = -7 + ((G.t * 2.2 + pg.k * 1.3) % 14); [pg.x, pg.z] = trackPos(pg.i + pg.k * 0.6, L); pg.dir = 1; pg.wait = 0; }
+        const y = pg.y, yaw = Math.atan2(-TK.NX[wrapI(pg.i)] * pg.dir, -TK.NZ[wrapI(pg.i)] * pg.dir) + pg.spin, wob = pg.wait > 0 || pg.fly > 0 ? 0 : Math.sin(now * 0.02 + pg.k) * 0.25;
+        w.put(pg.x, y + 0.75, pg.z, 0.9, 1.4, 0.8, '#111827', yaw + wob); w.put(pg.x - Math.sin(yaw) * 0.25, y + 0.7, pg.z - Math.cos(yaw) * 0.25, 0.6, 1.1, 0.4, '#f8fafc', yaw + wob);
+        w.put(pg.x, y + 1.6, pg.z, 0.7, 0.6, 0.7, '#111827', yaw); w.put(pg.x - Math.sin(yaw) * 0.45, y + 1.5, pg.z - Math.cos(yaw) * 0.45, 0.25, 0.15, 0.3, '#f59e0b', yaw);
+        w.put(pg.x, y + 0.08, pg.z, 0.7, 0.15, 0.5, '#f59e0b', yaw);
+      }
+      // cracks under racers going slow on the lake
+      for (const r of RA.racers) if (r.iceT > 0.1) for (let q = 0; q < 6; q++) { const a = q * 1.05 + r.prog * 0.01, l = 0.6 + r.iceT * 2.2; w.put(r.x + Math.cos(a) * l * 0.5, 0.17, r.z + Math.sin(a) * l * 0.5, l, 0.02, 0.15, '#f8fafc', -a, 0.5); }
+      // the avalanche: a wall of snow rolling down the slope, then the pile on the left of the road
+      const A = TN.aval || (intro && cutShot === 'avalanche' ? { t: 2.5 + (G.t % 3), landed: true } : null);
+      if (A) {
+        const f = Math.min(1, A.t / 2.4);
+        for (let i = TN.AVAL[0]; i <= TN.AVAL[1]; i += 3) {
+          if (f < 1) { const lat = -60 + f * 56, [x, z, yaw] = trackPos(i, lat); w.put(x, 2 + (1 - f) * 20, z, 6, 4, 3.4, '#f8fafc', yaw); if (Math.random() < 0.2) burst(x, 3 + (1 - f) * 20, z, '#f1f5f9', 1, 4, 0.6, 0.4, 0, 6); }
+          else { const edge = Math.min(1, Math.min(i - TN.AVAL[0], TN.AVAL[1] - i) / 14), [x, z, yaw] = trackPos(i, -8 + 4.5 * edge); w.put(x, 1.2 * edge + 0.3, z, 9 * edge + 2, 2.4 * edge + 0.6, 3.2, i % 2 ? '#f8fafc' : '#e2e8f0', yaw); }
+        }
+      }
+      // snowfall round the camera
+      const [ex, , ez] = cam.eye;
+      for (const s of TN.snow) {
+        const y = ((s.y - (now / 1000) * s.s) % 30 + 30) % 30, x = ex + (((s.x + Math.sin(now / 1500 + s.y) * 2) % 80) + 120) % 80 - 40, z = ez + ((s.z % 80) + 120) % 80 - 40;
+        w.put(x, y, z, 0.18, 0.18, 0.18, '#f8fafc', 0, 0.6);
+      }
+      // snow geese flying over the lake
+      const [lx, lz] = TN.LAKE;
+      for (const s of RA.gulls) { const x = lx + Math.cos(s.a) * s.r * 1.6, z = lz + Math.sin(s.a) * s.r * 0.6, y = s.h, yaw = -s.a, flap = Math.sin(now * 0.012 + s.r) * 0.5, rx2 = Math.cos(yaw), rz2 = -Math.sin(yaw); w.put(x, y, z, 0.6, 0.5, 1.4, '#f8fafc', yaw); w.put(x + rx2, y + flap * 0.5, z + rz2, 1.6, 0.1, 0.6, '#e2e8f0', yaw); w.put(x - rx2, y + flap * 0.5, z - rz2, 1.6, 0.1, 0.6, '#e2e8f0', yaw); }
+      void T;
+    }
+    function tundraIntro() {
+      return [
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Brrr! Welcome to the FROZEN TRASH TUNDRA, where the trash never melts and the northern lights never stop. Welcome to the TUNDRA GRAND PRIX!' },
+        { who: 'boss', shot: 'ice', text: 'See the shiny ICE patches? You SLIDE on them. Steer early and gently, or you will spin into a snowbank.' },
+        { who: 'circuits', mood: 'good', shot: 'lake', text: 'The FROZEN LAKE is a SHORTCUT, and it is slippery. Keep moving FAST: if you go slow out there, the ice CRACKS and you go SPLASH!' },
+        { who: 'boss', shot: 'ski', text: 'The SKI JUMP is the other shortcut. Hit the ramp at full speed and you fly over the ridge. Too slow, and... WIPEOUT.' },
+        { who: 'circuits', mood: 'good', shot: 'plow', text: 'SNOWPLOWS push a wall of snow down one lane. Do not bump them! Pass them in the other lane.' },
+        { who: 'boss', shot: 'penguin', text: 'PENGUINS cross the road. Slow down and let them waddle. They have the right of way. Seriously.' },
+        { who: 'circuits', mood: 'good', shot: 'avalanche', text: 'And on lap 2, an AVALANCHE comes down on the west road and buries the left side. Keep RIGHT when you get there!' },
+        ...raceRuleLines(),
+        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! And keep your bolts warm.' }
+      ];
+    }
     // Each course: its track, dump stations, look, and the hooks that build and animate its world.
     const COURSES = {
       city: { key: 'city', pts: TRACK_PTS, stations: [255, 535, 805], trash: 340, seed: 2026, far: 520, mm: 160, orbit: [150, 95, 0], gantry: 'GARBAGE GP',
@@ -3151,7 +3480,9 @@
       space: { key: 'space', pts: SPACE_PTS, stations: [40, 540, 940], sc: SPACE_SC, ramps: SPACE_RAMPS, grav: 7, rampV: (s) => 3 + s * 0.25, rampMsg: 'LOW GRAVITY!', landCol: '#67e8f9', trash: 420, seed: 2489, far: 1000, mm: 210, mmC: [-48, -6], orbit: [300, 130, 0], gantry: 'ORBITAL GP',
         look: { sky: ['#02010a', '#0b1030'], fog: '#05060f', fogD: 0.0018 }, ground: spaceGround, build: spaceBuild, tick: spaceTick, draw: spaceDraw, shot: spaceShot, setup: spaceSetup, minimap: spaceMinimap, mmDraw: spaceMmDraw, avoid: spaceAvoid, botSpeed: spaceBotSpeed, intro: spaceIntro },
       volcano: { key: 'volcano', pts: VOLC_PTS, stations: [130, 560, 960], sc: VOLC_SC, trash: 380, seed: 777, far: 760, mm: 215, mmC: [34, -62], orbit: [280, 120, 0], gantry: 'VOLCANO GP', landCol: '#57534e',
-        look: { sky: ['#1c0a0a', '#9a3412'], fog: '#3b1a12', fogD: 0.0048 }, ground: volcGround, build: volcBuild, tick: volcTick, draw: volcDraw, shot: volcShot, setup: volcSetup, minimap: volcMinimap, mmDraw: volcMmDraw, avoid: volcAvoid, botSpeed: volcBotSpeed, intro: volcIntro }
+        look: { sky: ['#1c0a0a', '#9a3412'], fog: '#3b1a12', fogD: 0.0048 }, ground: volcGround, build: volcBuild, tick: volcTick, draw: volcDraw, shot: volcShot, setup: volcSetup, minimap: volcMinimap, mmDraw: volcMmDraw, avoid: volcAvoid, botSpeed: volcBotSpeed, intro: volcIntro },
+      tundra: { key: 'tundra', pts: TUNDRA_PTS, stations: [95, 680, 990], sc: TUNDRA_SC, afterSc: tundraSetJump, trash: 380, seed: 4242, far: 760, mm: 215, mmC: [3, -50], orbit: [280, 120, 0], gantry: 'TUNDRA GP', landCol: '#f8fafc',
+        look: { sky: ['#0b1a33', '#4b6f96'], fog: '#5f7c9a', fogD: 0.004 }, ground: tundraGround, build: tundraBuild, tick: tundraTick, draw: tundraDraw, shot: tundraShot, setup: tundraSetup, minimap: tundraMinimap, mmDraw: tundraMmDraw, avoid: tundraAvoid, botSpeed: tundraBotSpeed, grip: tundraGrip, intro: tundraIntro }
     };
     let COURSE = COURSES.city;
     function setCourse(key) {
@@ -3492,9 +3823,9 @@
       for (const sc of COURSE.sc || []) {
         const m = modN(b.prog), k = COURSE.sc.indexOf(sc);
         if (m > sc.a - 70 && m < sc.a - 50) { b.scWant = b.scWant || []; if (b.scWant[k] === undefined || b.scWant[k] === null) {
-            // a shortcut that skips a dump station is only worth it once half the lap's quota is dumped
-            const skipsStation = STATIONS.some((st) => st.a > sc.a && st.b < sc.b);
-            b.scWant[k] = Math.random() < 0.55 + b.greed * 0.3 && !(skipsStation && b.lapDump < RC.QUOTA * 0.5);
+            // a shortcut that skips a dump station is only worth it if the stations still ahead this lap can make up the quota
+            const skipsStation = STATIONS.some((st) => st.a > sc.a && st.b < sc.b), ahead = STATIONS.filter((st) => st.a > sc.b).length;
+            b.scWant[k] = Math.random() < 0.55 + b.greed * 0.3 && !(skipsStation && b.lapDump + ahead * b.bagMax * 0.7 < RC.QUOTA);
           } }
         if (m >= sc.a && m < sc.a + 3 && b.scWant && b.scWant[k] && !b.pit && scOpen(sc)) {
           b.scWant[k] = null; b.sc = sc; b.scj = 0; b.scBase = b.prog - m; b.lat = clamp(b.lat, -sc.road + 1, sc.road - 1); b.tLat = 0;
@@ -4238,7 +4569,11 @@
       if (me.speed > maxS) me.speed = Math.max(maxS, me.speed - 30 * dt);
       me.speed = Math.max(-8, me.speed);
       if (me.stun <= 0) me.yaw -= steer * 2.35 * clamp(Math.abs(me.speed) / 6, 0, 1) * Math.sign(me.speed || 1) * dt;
-      me.x += -Math.sin(me.yaw) * me.speed * dt; me.z += -Math.cos(me.yaw) * me.speed * dt;
+      // COURSE.grip: below 1 the bot slides (it keeps moving the way it was going while it turns)
+      const grip = COURSE.grip ? COURSE.grip(me) : 1;
+      if (grip >= 1 || me.mvYaw === undefined || Math.abs(me.speed) < 3 || me.stun > 0) me.mvYaw = me.yaw;
+      else me.mvYaw += angWrap(me.yaw - me.mvYaw) * Math.min(1, dt * grip * 10);
+      me.x += -Math.sin(me.mvYaw) * me.speed * dt; me.z += -Math.cos(me.mvYaw) * me.speed * dt;
       if (me.sc && scPlayerTick(me, dt)) return;
       const old = me.idx;
       me.idx = trackNearest(me.x, me.z, old);
@@ -4439,7 +4774,7 @@
         if (r.me) { mm.strokeStyle = '#fff'; mm.lineWidth = 2; mm.stroke(); }
       }
     }
-    const NEXT_RACE = { city: ['island', 'BOARD 3', '🌺 ALOHA ISLAND GP'], island: ['sf', 'BOARD 4', '🌉 SAN FRANTRASHCO GP'], sf: ['grave', 'BOARD 5', '🎃 HAUNTED GRAVEYARD GP'], grave: ['space', 'BOARD 6', '🚀 SPACE STATION GP'], space: ['volcano', 'BOARD 7', '🌋 VOLCANO MINE EXPRESS'] };
+    const NEXT_RACE = { city: ['island', 'BOARD 3', '🌺 ALOHA ISLAND GP'], island: ['sf', 'BOARD 4', '🌉 SAN FRANTRASHCO GP'], sf: ['grave', 'BOARD 5', '🎃 HAUNTED GRAVEYARD GP'], grave: ['space', 'BOARD 6', '🚀 SPACE STATION GP'], space: ['volcano', 'BOARD 7', '🌋 VOLCANO MINE EXPRESS'], volcano: ['tundra', 'BOARD 8', '❄️ FROZEN TRASH TUNDRA'] };
     function raceResults() {
       G.mode = 'result';
       SFX.engineSet(false);
@@ -4452,7 +4787,9 @@
       // crossing the line first also unlocks the next board, even if a bot scored more points
       const first = mine.place === 1, unlock = RA.won || first;
       const isl = COURSE.key === 'island', sfc = COURSE.key === 'sf', grv = COURSE.key === 'grave', spc = COURSE.key === 'space', vol = COURSE.key === 'volcano';
-      if (vol) { if (RA.won) save.volcanoWins = (save.volcanoWins || 0) + 1; save.bestVolcanoPoints = Math.max(save.bestVolcanoPoints || 0, mine.pts); }
+      const tun = COURSE.key === 'tundra';
+      if (tun) { if (RA.won) save.tundraWins = (save.tundraWins || 0) + 1; save.bestTundraPoints = Math.max(save.bestTundraPoints || 0, mine.pts); }
+      else if (vol) { if (RA.won) save.volcanoWins = (save.volcanoWins || 0) + 1; if (unlock) save.tundraUnlocked = true; save.bestVolcanoPoints = Math.max(save.bestVolcanoPoints || 0, mine.pts); }
       else if (spc) { if (RA.won) save.spaceWins = (save.spaceWins || 0) + 1; if (unlock) save.volcanoUnlocked = true; save.bestSpacePoints = Math.max(save.bestSpacePoints || 0, mine.pts); }
       else if (grv) { if (RA.won) save.graveWins = (save.graveWins || 0) + 1; if (unlock) save.spaceUnlocked = true; save.bestGravePoints = Math.max(save.bestGravePoints || 0, mine.pts); }
       else if (sfc) { if (RA.won) save.sfWins = (save.sfWins || 0) + 1; if (unlock) save.graveUnlocked = true; save.bestSfPoints = Math.max(save.bestSfPoints || 0, mine.pts); }
@@ -4468,9 +4805,16 @@
       ];
       runDialog(RA.won ? [
         { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: table },
-        ...(vol ? [
+        ...(tun ? [
+          { who: 'boss', mood: 'gold', text: 'Ice, snowplows, penguins AND an avalanche, and you still won. You are one cool vacuum, Garbage Bot.' },
+          { who: 'boss', mood: 'gold', text: 'One more track is still being built: the JUNGLE TEMPLE. When it is ready... I will call you. Bring bug spray.', choices: again }
+        ] : vol ? [
           { who: 'boss', mood: 'gold', text: 'You dodged the train, the rocks AND the lava. Mount Magmore has never seen a vacuum that fast.' },
-          { who: 'boss', mood: 'gold', text: 'More tracks are still being built: a frozen tundra and a jungle temple. When they are ready... I will call you. Bring a sweater.', choices: again }
+          { who: 'boss', mood: 'gold', text: 'Now cool off at the FROZEN TRASH TUNDRA: slippery ice, snowplows, penguins, an avalanche, a frozen lake and a SKI JUMP. Bring a sweater.', choices: [
+            { label: '❄️ FROZEN TRASH TUNDRA', fn: () => startRace('tundra') },
+            { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('volcano') },
+            { label: 'MENU', alt: true, fn: () => goTitle(true) }
+          ] }
         ] : spc ? [
           { who: 'boss', mood: 'gold', text: 'You won a race IN SPACE. Through the airlock, past the cargo ship and over the junk. The whole galaxy is a little cleaner now.' },
           { who: 'boss', mood: 'gold', text: 'Back down to the ground, and down INTO it: the VOLCANO MINE EXPRESS. A runaway mine train, falling rocks, a lava river, and a mine cart you can ride!', choices: [
@@ -5087,6 +5431,7 @@
     const graveOpen = () => !!(save.graveUnlocked || save.sfWins > 0);
     const spaceOpen = () => !!(save.spaceUnlocked || save.graveWins > 0);
     const volcanoOpen = () => !!(save.volcanoUnlocked || save.spaceWins > 0);
+    const tundraOpen = () => !!(save.tundraUnlocked || save.volcanoWins > 0);
     function openMenu() {
       showOnly(ui.menu);
       const rc = $('card-race');
@@ -5125,6 +5470,12 @@
       $('volcano-desc').textContent = vOpen
         ? `Race 3 bots through a mine round a volcano. Stop for the runaway mine train, dodge the falling rocks, keep to the ledge when the lava river rises, ride the MINE RAIL or sneak through the LAVA CAVE.${save.bestVolcanoPoints ? ' Best: ' + save.bestVolcanoPoints + ' pts.' : ''}`
         : 'Win Board 6 (or cross its finish line first) to unlock. Race through a mine round a volcano: a runaway mine train, falling rocks, a rising lava river, a mine-cart shortcut and a cave behind a lava fall.';
+      const tc = $('card-tundra'), tOpen = tundraOpen();
+      tc.classList.toggle('locked', !tOpen);
+      tc.classList.toggle('ready', tOpen);
+      $('tundra-desc').textContent = tOpen
+        ? `Race 3 bots through snow and ice under the northern lights. Slide on the ice, pass the snowplows, stop for penguins, keep right after the avalanche, and take the FROZEN LAKE or the SKI JUMP.${save.bestTundraPoints ? ' Best: ' + save.bestTundraPoints + ' pts.' : ''}`
+        : 'Win Board 7 (or cross its finish line first) to unlock. Race through snow and ice under the northern lights: slippery ice, snowplows, penguins, an avalanche, a frozen lake and a ski jump.';
     }
     const RULES = {
       office: { kicker: 'BOARD 1 · HOW TO PLAY', title: "THE BOSS'S OFFICE", body: `
@@ -5182,6 +5533,14 @@
         <div>• 🚂 A <b>RUNAWAY MINE TRAIN</b> crosses the road. When the red lights flash and the bell rings, stop and wait.</div>
         <div>• 🪨 In the <b>mine tunnel</b>, rocks fall from the roof: steer away from their <b>shadows</b>. 🌋 The <b>LAVA RIVER</b> rises over the low road every few seconds: keep to the <b>stone ledge on the left</b>.</div>
         <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS. Power-ups every <b>8 pieces dumped</b>; a shield blocks the train, a rock or the lava once.</div>
+        <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` },
+      tundra: { kicker: 'BOARD 8 · PROTOTYPE', title: 'FROZEN TRASH TUNDRA', body: `
+        <div>• Race <b>3 laps</b> through snow and ice under the northern lights against 3 garbage bots.</div>
+        <div>• 🧊 <b>ICE PATCHES</b> (shiny pale road, ICE signs): you <b>slide</b>. Steer early and gently.</div>
+        <div>• 🩵 <b>FROZEN LAKE</b>: a slippery shortcut. Keep moving <b>fast</b>: go slow out there and the ice <b>cracks</b>, then <b>SPLASH</b>, and you lose time and trash.</div>
+        <div>• ⛷️ <b>SKI JUMP</b>: a shortcut over a snowy ridge. Hit the ramp at <b>full speed</b> or wipe out.</div>
+        <div>• 🚜 <b>SNOWPLOWS</b> push a wall of snow down one lane: pass in the other lane. 🐧 <b>PENGUINS</b> cross the road: slow down! 🏔️ On <b>lap 2</b> an <b>AVALANCHE</b> buries the left side of the west road: keep <b>right</b>.</div>
+        <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS. Power-ups every <b>8 pieces dumped</b>; a shield blocks a snowplow once.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` }
     };
     let rulesBoard = 'office';
@@ -5201,8 +5560,9 @@
     $('card-grave').addEventListener('click', () => { if (graveOpen()) openRules('grave'); else toast('🔒 WIN BOARD 4 FIRST!', 1.5); });
     $('card-space').addEventListener('click', () => { if (spaceOpen()) openRules('space'); else toast('🔒 WIN BOARD 5 FIRST!', 1.5); });
     $('card-volcano').addEventListener('click', () => { if (volcanoOpen()) openRules('volcano'); else toast('🔒 WIN BOARD 6 FIRST!', 1.5); });
+    $('card-tundra').addEventListener('click', () => { if (tundraOpen()) openRules('tundra'); else toast('🔒 WIN BOARD 7 FIRST!', 1.5); });
     $('btn-rules-back').addEventListener('click', () => openMenu());
-    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space', 'volcano'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
+    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space', 'volcano', 'tundra'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
     ui.pause.addEventListener('click', () => goTitle(true));
 
     // =====================================================================
@@ -5233,7 +5593,7 @@
       render(G.scene === 'race' ? COURSE.far : G.scene === 'battle' ? 320 : 200);
     }
     goTitle(false);
-    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
+    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, TN, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
     requestAnimationFrame(frame);
     } catch (err) { showFatalError(err && err.stack ? err.stack : err); }
   })();
