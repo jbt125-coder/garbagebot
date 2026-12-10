@@ -341,9 +341,17 @@
     function showFatalError(msg) {
       const b = document.getElementById('error-banner');
       b.style.display = 'block';
-      b.innerHTML = '<b>Garbage Bot hit a snag (' + stage + '):</b><br>' + String(msg).replace(/</g, '&lt;');
+      b.innerHTML = '<b>Garbage Bot hit a snag (' + stage + '):</b><br>' + String(msg).replace(/</g, '&lt;') + '<br><small>(tap to close)</small>';
     }
-    window.addEventListener('error', (e) => showFatalError(e.message + (e.lineno ? ' @' + e.lineno : '')));
+    // Only report errors from the game's own code. A browser extension, content blocker or the page host can throw
+    // in its own script; the browser then reports a bare "Script error." with no line number. Ignore those.
+    window.addEventListener('error', (e) => {
+      const own = !e.filename || e.filename.split('#')[0] === location.href.split('#')[0];
+      if (!own || (!e.lineno && /^script error\.?$/i.test(String(e.message || '').trim()))) return;
+      showFatalError(e.message + (e.lineno ? ' @' + e.lineno : ''));
+    });
+    // tap the banner to close it
+    document.getElementById('error-banner').addEventListener('click', (e) => { e.currentTarget.style.display = 'none'; });
     // Never let the page zoom (iPhone Safari ignores user-scalable=no): block double-tap zoom and pinch zoom.
     (function noZoom() {
       let lastTap = 0;
