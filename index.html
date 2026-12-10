@@ -228,8 +228,13 @@
         <div class="name">TRASH CITY GRAND PRIX</div>
         <div class="desc" id="race-desc">Win Board 1 to unlock. Race 3 bots around a giant trash city. Follow the yellow line or get ZAPPED back to it!</div>
       </button>
+      <button class="board-card locked" id="card-island">
+        <div class="num">BOARD 3 · PROTOTYPE</div>
+        <div class="name">ALOHA ISLAND GRAND PRIX</div>
+        <div class="desc" id="island-desc">Win Board 2 to unlock. Race around a giant tropical island with a volcano in the middle.</div>
+      </button>
       <div class="board-card soon">
-        <div class="num">BOARD 3+</div>
+        <div class="num">BOARD 4+</div>
         <div class="name">COMING SOON…</div>
         <div class="desc">More boards are on the way.</div>
       </div>
@@ -606,7 +611,7 @@
     // 5. SAVE
     // =====================================================================
     const SAVE_KEY = 'garbagebot_progress';
-    let save = { officeWins: 0, raceUnlocked: false, bestRacePoints: 0, raceWins: 0 };
+    let save = { officeWins: 0, raceUnlocked: false, bestRacePoints: 0, raceWins: 0, islandUnlocked: false, bestIslandPoints: 0, islandWins: 0 };
     try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
     function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} }
 
@@ -1270,8 +1275,9 @@
     // =====================================================================
     const RC = { LAPS: 3, ROAD: 7, SHOCK: 12, PIT_SHOCK: 19, BAG: 20, BAG_MAX: 50, MAXS: 23, SCALE: 1.5, TRASH: 340, PIT_A: 64, PIT_B: 4, PTS: [30, 20, 10, 5], QUOTA: 30, PU_EVERY: 8 };
     const TRACK_PTS = [[-20, 130], [60, 130], [115, 110], [135, 60], [110, 20], [60, 10], [40, -30], [85, -68], [122, -92], [112, -132], [70, -142], [20, -138], [-30, -114], [-65, -124], [-115, -110], [-135, -60], [-100, -25], [-50, -8], [-45, 25], [-100, 48], [-130, 90], [-90, 130]];
-    const TK = (() => {
-      const P = TRACK_PTS, n = P.length, dense = [];
+    const ISLAND_PTS = [[0, 126], [33, 123], [63, 109], [95, 95], [138, 80], [173, 46], [169, 0], [128, -34], [92, -53], [79, -79], [69, -119], [40, -151], [0, -158], [-41, -152], [-79, -137], [-106, -106], [-108, -62], [-101, -27], [-115, 0], [-146, 39], [-154, 89], [-122, 122], [-73, 127], [-33, 124]];
+    function buildTrack(P) {
+      const n = P.length, dense = [];
       const cr = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return [0, 1].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)); };
       for (let i = 0; i < n; i++) for (let j = 0; j < 40; j++) dense.push(cr(P[(i - 1 + n) % n], P[i], P[(i + 1) % n], P[(i + 2) % n], j / 40));
       let L = 0; const cum = [0];
@@ -1290,7 +1296,8 @@
         DX[i] = dx; DZ[i] = dz; NX[i] = -dz; NZ[i] = dx; YAW[i] = Math.atan2(-dx, -dz);
       }
       return { N, X, Z, DX, DZ, NX, NZ, YAW, step: L / N };
-    })();
+    }
+    let TK = buildTrack(TRACK_PTS);
     const wrapI = (i) => ((Math.floor(i) % TK.N) + TK.N) % TK.N;
     function trackPos(prog, lat) {
       const i0 = wrapI(prog), i1 = (i0 + 1) % TK.N, f = prog - Math.floor(prog);
@@ -1309,10 +1316,14 @@
     const riverZ = (x) => 94 + 7 * Math.sin(x / 23);
     // Dump stations: a lane on the right side of the track with four dumpsters. The last one is the PIT by the finish line.
     const modN = (p) => ((p % TK.N) + TK.N) % TK.N;
-    const STATIONS = [[255, 56, 'DUMP'], [535, 56, 'DUMP'], [805, 56, 'DUMP'], [TK.N - RC.PIT_A, RC.PIT_A - RC.PIT_B, 'PIT']].map(([a, len, name], k) => ({
-      k, a, b: a + len, name, dumps: [a + 10, a + 10 + (len - 20) / 3, a + 10 + (2 * (len - 20)) / 3, a + len - 10].map(Math.round)
-    }));
-    const PIT = STATIONS[STATIONS.length - 1];
+    let STATIONS = [], PIT = null;
+    function makeStations(starts) {
+      STATIONS = [...starts.map((a) => [a, 56, 'DUMP']), [TK.N - RC.PIT_A, RC.PIT_A - RC.PIT_B, 'PIT']].map(([a, len, name], k) => ({
+        k, a, b: a + len, name, dumps: [a + 10, a + 10 + (len - 20) / 3, a + 10 + (2 * (len - 20)) / 3, a + len - 10].map(Math.round)
+      }));
+      PIT = STATIONS[STATIONS.length - 1];
+    }
+    makeStations([255, 535, 805]);
     const stationAt = (prog) => { const m = modN(prog); return STATIONS.find((s) => m >= s.a && m <= s.b) || null; };
     const inPitZone = (prog) => !!stationAt(prog);
     const nearPitArea = (prog) => { const m = modN(prog); return m <= 6 || STATIONS.some((s) => m >= s.a - 8 && m <= s.b + 10); };
@@ -1330,12 +1341,31 @@
     const PU_KEYS = Object.keys(POWERUPS);
     const RACE_SPOTS = { landfill: [5, 45], incin: [-92, -68], stands: [10, 152] };
 
-    function buildCity() {
+    // Each course: its track, dump stations, look, and the hooks that build and animate its world.
+    const COURSES = {
+      city: { key: 'city', pts: TRACK_PTS, stations: [255, 535, 805], trash: 340, seed: 2026, far: 520, mm: 160, orbit: [150, 95, 0], gantry: 'GARBAGE GP',
+        look: { sky: ['#1e1b3a', '#b45309'], fog: '#5b4636', fogD: 0.0062 }, ground: cityGround, build: cityBuild, tick: cityTick, draw: cityDraw, bridge: (x, z) => Math.abs(z - riverZ(x)) < 7.5, intro: cityIntro },
+      island: { key: 'island', pts: ISLAND_PTS, stations: [220, 470, 740], trash: 340, seed: 808, far: 900, mm: 250, orbit: [330, 130, 20], gantry: 'ALOHA GP',
+        look: { sky: ['#0284c7', '#cdeefa'], fog: '#cdeefa', fogD: 0.0021 }, ground: islandGround, build: islandBuild, tick: islandTick, draw: islandDraw, shot: islandShot, setup: islandSetup, minimap: islandMinimap, intro: islandIntro }
+    };
+    let COURSE = COURSES.city;
+    function setCourse(key) {
+      COURSE = COURSES[key] || COURSES.city;
+      TK = buildTrack(COURSE.pts);
+      makeStations(COURSE.stations);
+    }
+    function buildCourse() {
       G.scene = 'race';
-      cam.look = { sky: ['#1e1b3a', '#b45309'], fog: '#5b4636', fogD: 0.0062 };
+      cam.look = COURSE.look;
       S.reset();
-      const r = seeded(2026);
-      const B = S;
+      const r = seeded(COURSE.seed);
+      COURSE.ground(S, r);
+      buildRoad(S, r);
+      COURSE.build(S, r);
+      S.dirty = true;
+      buildMinimapBg();
+    }
+    function cityGround(B, r) {
       // ground tiles
       for (let x = -216; x < 216; x += 8) for (let z = -216; z < 216; z += 8) {
         const cx = x + 4, cz = z + 4, d = distToTrack(cx, cz), v = r();
@@ -1350,6 +1380,8 @@
         B.put(x, 0.05, z - 6.3, 2.7, 0.1, 0.9, '#3f2a14'); B.put(x, 0.05, z + 6.3, 2.7, 0.1, 0.9, '#3f2a14');
         if (r() < 0.25) B.put(x + rand(-1, 1), 0.1, z + rand(-4, 4), 0.5, 0.15, 0.5, TRASH_COLORS[Math.floor(r() * 10)], r() * 3);
       }
+    }
+    function buildRoad(B, r) {
       // the road
       const N = TK.N;
       for (let i = 0; i < N; i++) {
@@ -1359,7 +1391,7 @@
         if (i % 4 < 2) for (const s of [-1, 1]) B.put(x + nx * s * 6.5, 0.125, z + nz * s * 6.5, 0.25, 0.03, 2.0, '#e7e5e4', yaw, 0.2);
         for (const s of [-1, 1]) B.put(x + nx * s * 7.4, 0.16, z + nz * s * 7.4, 0.9, 0.3, 1.2, Math.floor(i / 3) % 2 ? '#dc2626' : '#f5f5f4', yaw);
         // bridge railings over the river
-        if (Math.abs(z - riverZ(x)) < 7.5 && i % 2 === 0) for (const s of [-1, 1]) {
+        if (COURSE.bridge && COURSE.bridge(x, z) && i % 2 === 0) for (const s of [-1, 1]) {
           B.put(x + nx * s * 8.3, 0.7, z + nz * s * 8.3, 0.3, 1.2, 0.3, '#78716c', yaw);
           B.put(x + nx * s * 8.3, 1.3, z + nz * s * 8.3, 0.25, 0.2, 2.1, '#a8a29e', yaw);
         }
@@ -1383,7 +1415,7 @@
         for (const s of [-1, 1]) { const [x, z] = trackPos(0, s * 9.2); B.put(x, 4, z, 0.8, 8, 0.8, '#3f3f46', yaw); }
         const [x, z] = trackPos(0, 0);
         B.put(x, 8.2, z, 19.2, 1.6, 0.9, '#18181b', yaw);
-        voxText(B, 'GARBAGE GP', x - TK.DX[0] * 0.5, 7.65, z - TK.DZ[0] * 0.5, face, 0.24, '#facc15', 0.9);
+        voxText(B, COURSE.gantry, x - TK.DX[0] * 0.5, 7.65, z - TK.DZ[0] * 0.5, face, 0.24, '#facc15', 0.9);
       }
       // dump station lanes (the PIT is the last one)
       for (const st of STATIONS) {
@@ -1402,6 +1434,9 @@
         B.put(x, 2.2, z, 0.3, 4.4, 0.3, '#3f3f46'); B.put(x, 4.6, z, w2, 1.6, 0.3, '#111', face);
         voxText(B, st.name, x - TK.DX[i] * 0.2, 4.1, z - TK.DZ[i] * 0.2, face, 0.22, '#a3e635', 1);
       }
+    }
+    function cityBuild(B, r) {
+      const N = TK.N;
       // grandstand + crowd + billboard
       {
         const [sx, sz] = RACE_SPOTS.stands;
@@ -1501,10 +1536,13 @@
         } else if (kind < 0.8) { for (let k = 0; k < 6; k++) B.put(x + (r() - 0.5) * 3, 0.4 + (k > 3 ? 0.6 : 0), z + (r() - 0.5) * 3, 0.9, 0.8, 0.9, r() < 0.6 ? '#18181b' : TRASH_COLORS[Math.floor(r() * 10)], r() * 3); }
         else { const fy = Math.atan2(TK.NX[i] * s, TK.NZ[i] * s); B.put(x, 4.5, z, 0.4, 9, 0.4, '#3f3f46'); B.put(x, 9, z, 8, 3.6, 0.4, '#111', fy); voxText(B, ['GO BOTS', 'NO DUMPING', 'RECYCLE!', 'ZAP ZONE'][Math.floor(r() * 4)], x - TK.NX[i] * s * 0.25, 8.1, z - TK.NZ[i] * s * 0.25, fy, 0.3, ['#a3e635', '#f472b6', '#38bdf8', '#facc15'][Math.floor(r() * 4)], 0.9); }
       }
-      S.dirty = true;
+    }
+    function buildMinimapBg() {
+      const N = TK.N;
       // minimap background
       const mm = ui.minimap.getContext('2d');
       mm.clearRect(0, 0, 260, 260);
+      if (COURSE.minimap) COURSE.minimap(mm);
       mm.lineWidth = 9; mm.strokeStyle = '#3f3f46'; mm.lineJoin = 'round'; mm.beginPath();
       for (let i = 0; i <= N; i += 3) { const [x, y] = mmXY(TK.X[i % N], TK.Z[i % N]); i ? mm.lineTo(x, y) : mm.moveTo(x, y); }
       mm.closePath(); mm.stroke();
@@ -1513,18 +1551,328 @@
       for (const st of STATIONS) { const [sx2, sy2] = mmXY(...trackPos((st.a + st.b) / 2, 16)); mm.fillStyle = st === PIT ? '#a3e635' : '#4ade80'; mm.fillRect(sx2 - 6, sy2 - 6, 12, 12); mm.strokeStyle = '#111'; mm.lineWidth = 2; mm.strokeRect(sx2 - 6, sy2 - 6, 12, 12); }
       RC.mmBg = mm.getImageData(0, 0, 260, 260);
     }
-    function mmXY(x, z) { return [130 + (x / 160) * 120, 130 + (z / 160) * 120]; }
+        // ---------------------------------------------------------------------
+    // BOARD 3 (PROTOTYPE): ALOHA ISLAND GRAND PRIX. A giant tropical island,
+    // the volcano Mount Kaboom in the middle, ocean all around, dolphins,
+    // and a big rainbow that always hangs in the northern sky.
+    // ---------------------------------------------------------------------
+    const ISL = { coast: new Float32Array(180), pods: [], smokeT: 0, bombT: 0, pine: [0, 0], tiki: [0, 0], VR: 84, TOP: 81 };
+    const RAINBOW = ['#ef4444', '#f97316', '#facc15', '#22c55e', '#3b82f6', '#6366f1', '#a855f7'];
+    const PASTEL = ['#f9a8d4', '#86efac', '#7dd3fc', '#fde68a', '#fdba74', '#c4b5fd', '#fca5a5', '#99f6e4', '#fef3c7'];
+    const angBin = (x, z) => (((Math.atan2(z, x) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2)) * 180;
+    function coastAt(x, z) { const f = angBin(x, z), i = Math.floor(f) % 180; return lerp(ISL.coast[i], ISL.coast[(i + 1) % 180], f - Math.floor(f)); }
+    // the coast is always at least 40 units outside the track, so the beach-side dump lanes fit
+    function islandCoast() {
+      const C = ISL.coast; C.fill(0);
+      for (let i = 0; i < TK.N; i++) {
+        const r = Math.hypot(TK.X[i], TK.Z[i]), b = Math.floor(angBin(TK.X[i], TK.Z[i])) % 180;
+        for (let k = -7; k <= 7; k++) { const q = (b + k + 180) % 180; C[q] = Math.max(C[q], r + 42); }
+      }
+      const tmp = Float32Array.from(C);
+      for (let b = 0; b < 180; b++) {
+        let s = 0; for (let k = -4; k <= 4; k++) s += tmp[(b + k + 180) % 180];
+        C[b] = Math.max(tmp[b], s / 9) + 4 + 6 * Math.sin(b * 0.21) ** 2 + 4 * Math.sin(b * 0.53 + 1) ** 2;
+      }
+    }
+    const volR = (l) => 12 + 70 * Math.pow(1 - l / 27, 0.9);
+    function islandGround(B, r) {
+      islandCoast();
+      for (let x = -680; x < 680; x += 40) for (let z = -680; z < 680; z += 40) B.put(x + 20, -1.1, z + 20, 40, 1, 40, r() < 0.5 ? '#0e7490' : '#0c7a96');
+      for (let x = -276; x < 276; x += 6) for (let z = -276; z < 276; z += 6) {
+        const cx = x + 3, cz = z + 3, d = Math.hypot(cx, cz), c = coastAt(cx, cz), v = r();
+        if (d > c + 24) continue;
+        if (d > c) { B.put(cx, -0.85, cz, 6, 1, 6, d > c + 13 ? (v < 0.5 ? '#0ea5b7' : '#0f9fb3') : v < 0.5 ? '#2dd4bf' : '#40d9c6'); continue; }
+        if (d > c - 12) { B.put(cx, -0.5, cz, 6, 1, 6, v < 0.5 ? '#fde68a' : '#fbe196'); continue; }
+        let col = v < 0.33 ? '#4d9a3a' : v < 0.66 ? '#459133' : '#58a63f';
+        if (d < ISL.VR + 14) col = v < 0.5 ? '#2f6b2a' : '#356f2c';
+        else if (distToTrack(cx, cz) < 15) col = v < 0.5 ? '#9c8f6a' : '#a39672';
+        B.put(cx, -0.5, cz, 6, 1, 6, col);
+      }
+    }
+    function palm(B, x, z, h, lean, la, r) {
+      const ux = Math.cos(la), uz = Math.sin(la);
+      for (let k = 0; k < 6; k++) { const f = (k + 0.5) / 6, off = lean * f * f; B.put(x + ux * off, (k + 0.5) * h / 6, z + uz * off, 0.8 - k * 0.05, h / 6 + 0.06, 0.8 - k * 0.05, k % 2 ? '#8b5a2b' : '#a0703c', k); }
+      const tx = x + ux * lean, tz = z + uz * lean, ty = h, a0 = r() * 6.28;
+      for (let k = 0; k < 7; k++) {
+        const a = a0 + (k / 7) * 6.28, ca = Math.cos(a), sa = Math.sin(a), yaw = Math.PI / 2 - a, col = ['#16a34a', '#15803d', '#22c55e'][k % 3];
+        B.put(tx + ca * 1.4, ty + 0.35, tz + sa * 1.4, 0.9, 0.22, 2.6, col, yaw);
+        B.put(tx + ca * 3.3, ty - 0.35, tz + sa * 3.3, 0.8, 0.22, 2.2, col, yaw);
+        B.put(tx + ca * 4.7, ty - 1.2, tz + sa * 4.7, 0.6, 0.2, 1.4, col, yaw);
+      }
+      B.put(tx, ty, tz, 1.1, 0.6, 1.1, '#166534');
+      for (let k = 0; k < 3; k++) B.put(tx + Math.cos(k * 2.1) * 0.5, ty - 0.5, tz + Math.sin(k * 2.1) * 0.5, 0.5, 0.5, 0.5, '#5b3a1a');
+    }
+    // local (fx, fz) on a box turned by yaw -> world
+    const lw = (cx, cz, yaw, fx, fz) => [cx + fx * Math.cos(yaw) + fz * Math.sin(yaw), cz - fx * Math.sin(yaw) + fz * Math.cos(yaw)];
+    function hut(B, x, z, w, d, h, yaw, r) {
+      B.put(x, h / 2, z, w, h, d, PASTEL[Math.floor(r() * PASTEL.length)], yaw);
+      B.put(x, 0.4, z, w + 0.3, 0.8, d + 0.3, '#f5f5f4', yaw);
+      const rc = r() < 0.6 ? ['#b08d57', '#c9a66b'] : ['#b91c1c', '#dc2626'];
+      for (let k = 0; k < 3; k++) B.put(x, h + 0.45 + k * 0.85, z, (w + 1.6) * (1 - k * 0.3), 0.9, (d + 1.6) * (1 - k * 0.3), rc[k % 2], yaw);
+      for (const [fx, fz, len, fy] of [[0, d / 2 + 0.06, w, 0], [0, -d / 2 - 0.06, w, 0], [w / 2 + 0.06, 0, d, Math.PI / 2], [-w / 2 - 0.06, 0, d, Math.PI / 2]]) {
+        for (const o of [-len / 4, len / 4]) {
+          const ox = fy ? 0 : o, oz = fy ? o : 0;
+          const [wx, wz] = lw(x, z, yaw, fx + ox, fz + oz);
+          B.put(wx, h * 0.58, wz, 1.6, 1.4, 0.14, '#f5f5f4', yaw + fy);
+          B.put(wx, h * 0.58, wz, 1.2, 1.0, 0.2, '#0e7490', yaw + fy, 0.25);
+        }
+      }
+    }
+    function hotel(B, x, z, w, d, h, yaw, r) {
+      B.put(x, h / 2, z, w, h, d, r() < 0.5 ? '#f8fafc' : '#fef9c3', yaw);
+      for (let y = 3; y < h - 1; y += 3) { B.put(x, y, z, w + 0.9, 0.35, d + 0.9, '#e2e8f0', yaw); B.put(x, y + 1.45, z, w + 0.12, 1.5, d + 0.12, r() < 0.3 ? '#7dd3fc' : '#38bdf8', yaw, 0.3); }
+      B.put(x, h + 0.4, z, w + 0.6, 0.8, d + 0.6, ['#0f766e', '#be185d', '#c2410c'][Math.floor(r() * 3)], yaw);
+      if (r() < 0.5) palm(B, x + w / 2 + 2.5, z + 1, 8 + r() * 3, 1, r() * 6, r);
+    }
+    function tiki(B, x, z, r) { B.put(x, 1.6, z, 0.3, 3.2, 0.3, '#78350f'); B.put(x, 3.35, z, 0.55, 0.5, 0.55, '#a16207'); B.put(x, 3.85, z, 0.4, 0.6, 0.4, '#f97316', 0, 1); B.put(x, 4.2, z, 0.22, 0.4, 0.22, '#fde047', 0.7, 1); }
+    function umbrella(B, x, z, r) {
+      B.put(x, 1.5, z, 0.2, 3, 0.2, '#f5f5f4');
+      const c = [['#ef4444', '#f5f5f4'], ['#3b82f6', '#fde047'], ['#ec4899', '#f5f5f4'], ['#22c55e', '#fde047']][Math.floor(r() * 4)];
+      B.put(x, 3.05, z, 3.6, 0.25, 3.6, c[0]); B.put(x, 3.1, z, 3.6, 0.25, 3.6, c[1], Math.PI / 4); B.put(x, 3.35, z, 1.6, 0.3, 1.6, c[0], Math.PI / 8);
+      B.put(x + 1.6, 0.05, z + 0.8, 1.2, 0.1, 2.4, PASTEL[Math.floor(r() * PASTEL.length)], r());
+    }
+    function surfboard(B, x, z, yaw, r) { const col = ['#f43f5e', '#06b6d4', '#facc15', '#a855f7', '#22c55e'][Math.floor(r() * 5)]; B.put(x, 1.7, z, 0.9, 3.4, 0.2, col, yaw); B.put(x, 1.7, z, 0.15, 3.2, 0.24, '#f5f5f4', yaw); }
+    function sailboat(B, x, z, yaw, r) {
+      const col = ['#ef4444', '#f97316', '#3b82f6', '#22c55e', '#ec4899'][Math.floor(r() * 5)];
+      B.put(x, -0.1, z, 2.6, 1.4, 7.5, '#f8fafc', yaw); B.put(x, 0.55, z, 2.7, 0.3, 7.6, col, yaw);
+      B.put(x, 5, z, 0.25, 9, 0.25, '#78716c', yaw);
+      for (let k = 0; k < 5; k++) { const [sx, sz] = lw(x, z, yaw, 0, 0.4 + (5 - k) * 0.42); B.put(sx, 1.8 + k * 1.5, sz, 0.12, 1.5, (5 - k) * 0.85, k % 2 ? '#f8fafc' : '#f1f5f9', yaw); }
+    }
+    function canoe(B, x, z, yaw) {
+      B.put(x, -0.15, z, 1.1, 0.8, 7, '#7c2d12', yaw); B.put(x, 0.28, z, 1.2, 0.12, 7.1, '#f59e0b', yaw);
+      const [ox, oz] = lw(x, z, yaw, 2.6, 0); B.put(ox, -0.2, oz, 0.5, 0.5, 4.5, '#a16207', yaw);
+      for (const f of [-1.4, 1.4]) { const [bx, bz] = lw(x, z, yaw, 1.3, f); B.put(bx, 0.3, bz, 2.6, 0.18, 0.25, '#a16207', yaw); }
+    }
+    // a round layer made of strips (a rounder outline than stacked squares)
+    function volDisc(B, y, h, rad, col, glow) {
+      const n = Math.max(3, Math.round(rad / 1.25)), w = (rad * 2) / n;
+      for (let k = 0; k < n; k++) { const z = -rad + (k + 0.5) * w, hw = Math.sqrt(Math.max(0, rad * rad - z * z)); B.put(0, y, z, hw * 2 + w * 0.4, h, w, col, 0, glow || 0); }
+    }
+    function islandBuild(B, r) {
+      const N = TK.N;
+      // ---- Mount Kaboom: a terraced cone, jungle low down, black rock up top, a lava crater ----
+      for (let l = 0; l < 27; l++) {
+        const rad = volR(l), y = l * 3 + 1.5;
+        const col = l < 7 ? ['#2f6b2a', '#3a7a30', '#276124'][l % 3] : l < 12 ? ['#4d6b2a', '#6b5a3a', '#556b2f'][l % 3] : l < 21 ? ['#78716c', '#6b625c', '#57534e'][l % 3] : ['#44403c', '#3a3532', '#292524'][l % 3];
+        volDisc(B, y, 3, rad, col);
+      }
+      for (let k = 0; k < 170; k++) { // jungle on the lower slopes
+        const a = r() * 6.28, l = Math.floor(r() * 10), rad = volR(l) - 0.5, s = 2.5 + r() * 2.5;
+        B.put(Math.cos(a) * rad, l * 3 + 3 + s * 0.3, Math.sin(a) * rad, s, s, s, ['#15803d', '#166534', '#16a34a', '#14532d'][k % 4], a);
+      }
+      for (const a0 of [1.95, 0.6, -1.2, 3.4]) { // lava streams
+        for (let l = 2; l < 27; l++) {
+          const a = a0 + 0.07 * Math.sin(l * 0.9), rad = volR(l) - 0.6;
+          B.put(Math.cos(a) * rad, l * 3 + 1.5, Math.sin(a) * rad, 3.2, 3.1, 3.2, l % 2 ? '#f97316' : '#fb923c', a, 1);
+        }
+        const rad = volR(0) + 2.5; B.put(Math.cos(a0) * rad, 0.15, Math.sin(a0) * rad, 7, 0.3, 6, '#ea580c', a0, 1);
+      }
+      volDisc(B, ISL.TOP + 0.15, 0.4, 11.5, '#f97316', 1);
+      B.put(0, ISL.TOP + 0.4, 0, 9, 0.4, 9, '#fde047', 0.3, 1);
+      for (let k = 0; k < 14; k++) { const a = (k / 14) * 6.28; B.put(Math.cos(a) * 12.5, ISL.TOP + 1.2, Math.sin(a) * 12.5, 6, 2.4 + (k % 3) * 0.6, 3.4, '#292524', Math.PI / 2 - a); }
+      // ---- landmarks between the track and the volcano ----
+      const best = (a, b) => { let bi = a, br = 0; for (let i = a; i < b; i++) { const rr = Math.hypot(TK.X[i], TK.Z[i]); if (rr > br) { br = rr; bi = i; } } return [bi, br]; };
+      const [pi, pr] = best(120, 420), [ti, tr] = best(520, 900);
+      { // a giant pineapple
+        const [px, pz] = trackPos(pi, -(pr - ISL.VR - 14) / 2 - 12); ISL.pine = [px, pz];
+        for (let y = 0; y < 11; y++) {
+          const rad = 6.5 * Math.sqrt(Math.max(0.05, 1 - ((y - 5) / 6) ** 2)), yy = 0.8 + y * 1.6;
+          B.put(px, yy, pz, rad * 2, 1.7, rad * 2, y % 2 ? '#f59e0b' : '#fbbf24', 0); B.put(px, yy, pz, rad * 2, 1.7, rad * 2, y % 2 ? '#fbbf24' : '#f59e0b', Math.PI / 4);
+          for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.28 + (y % 2) * 0.4; B.put(px + Math.cos(a) * rad * 1.02, yy, pz + Math.sin(a) * rad * 1.02, 0.7, 0.7, 0.7, '#92400e', a); }
+        }
+        for (let k = 0; k < 11; k++) {
+          const a = (k / 11) * 6.28, spread = 0.6 + (k % 3) * 0.25;
+          for (let q = 0; q < 6; q++) B.put(px + Math.cos(a) * q * spread, 18.2 + q * 1.4, pz + Math.sin(a) * q * spread, 0.9, 1.6, 0.9, q % 2 ? '#15803d' : '#16a34a', a);
+        }
+      }
+      { // three giant tiki statues looking at the track
+        const [tx0, tz0] = trackPos(ti, -(tr - ISL.VR - 14) / 2 - 12); ISL.tiki = [tx0, tz0];
+        const dx = TK.X[ti] - tx0, dz = TK.Z[ti] - tz0, dl = Math.hypot(dx, dz), ux = dx / dl, uz = dz / dl, yaw = Math.atan2(ux, uz), rx = uz, rz = -ux;
+        for (const off of [-9, 0, 9]) {
+          const x = tx0 + rx * off - ux * Math.abs(off) * 0.4, z = tz0 + rz * off - uz * Math.abs(off) * 0.4, hh = off ? 11 : 14;
+          B.put(x, hh / 2, z, 4.4, hh, 4.4, '#7c4a2a', yaw);
+          for (let y = 1.5; y < hh; y += 3.2) B.put(x, y, z, 4.6, 0.5, 4.6, '#5b3a1a', yaw);
+          const f = (sx, sy, w2, h2, col, gl) => B.put(x + ux * 2.25 + rx * sx, hh - sy, z + uz * 2.25 + rz * sx, w2, h2, 0.5, col, yaw, gl || 0);
+          f(0, 2.2, 4.4, 0.8, '#3f2410'); f(-1.1, 3.4, 1.4, 1.1, '#f5f5f4'); f(1.1, 3.4, 1.4, 1.1, '#f5f5f4'); f(-1.1, 3.4, 0.5, 0.5, '#facc15', 1); f(1.1, 3.4, 0.5, 0.5, '#facc15', 1);
+          f(0, 5, 1.1, 1.8, '#5b3a1a'); f(0, 7, 3, 1.1, '#111'); f(0, 7, 2.4, 0.35, '#f5f5f4');
+          tiki(B, x + ux * 4 + rx * 3, z + uz * 4 + rz * 3, r);
+        }
+      }
+      // ---- the luau grandstand on the inside of the start straight ----
+      const facePt = (i, s) => Math.atan2(TK.NX[wrapI(i)] * s, TK.NZ[wrapI(i)] * s);
+      for (let i = -2; i <= 52; i += 1.5) {
+        const yaw = TK.YAW[wrapI(i)];
+        for (let t = 0; t < 5; t++) {
+          const [x, z] = trackPos(i, -(22 + t * 1.6));
+          B.put(x, 0.6 + t * 1.1, z, 1.6, 1.2, 2.0, t % 2 ? '#a16207' : '#ca8a04', yaw);
+          if (r() < 0.7) B.put(x, 1.6 + t * 1.1, z, 0.7, 0.6, 0.7, r() < 0.5 ? RIVALS[Math.floor(r() * 3)].body : PASTEL[Math.floor(r() * PASTEL.length)], yaw);
+        }
+        if (Math.round(i * 2) % 9 === 0) { const [x, z] = trackPos(i, -20.6); tiki(B, x, z, r); }
+      }
+      {
+        const [x, z] = trackPos(25, -34), fy = facePt(25, -1);
+        for (const k of [-15, 15]) { const [px, pz] = trackPos(25 + k, -34); B.put(px, 7, pz, 0.9, 14, 0.9, '#78350f'); }
+        B.put(x, 12.4, z, 34, 7.4, 0.8, '#0f766e', fy);
+        voxText(B, 'ALOHA ISLAND', x - TK.NX[25] * -0.45, 13.4, z - TK.NZ[25] * -0.45, fy, 0.5, '#fde047', 0.9);
+        voxText(B, 'GRAND PRIX', x - TK.NX[25] * -0.45, 10.4, z - TK.NZ[25] * -0.45, fy, 0.36, '#f9a8d4', 0.9);
+        for (let k = 0; k < 9; k++) { const [fx, fz] = trackPos(13 + k * 3, -34.6); B.put(fx, 16.5, fz, 1, 1, 1, PASTEL[k % PASTEL.length], k, 0.4); }
+      }
+      // ---- trackside: palms, tiki torches, flowers, signs ----
+      for (let i = 0; i < N; i += 8) for (const s of [-1, 1]) {
+        if (s > 0 && nearPitArea(i)) continue;
+        if (s < 0 && (i < 60 || i > N - 6)) continue;
+        if (r() < 0.25) continue;
+        const lat = s * (15.6 + r() * 2.6), [x, z] = trackPos(i + r() * 3, lat), kind = r();
+        if (kind < 0.55) palm(B, x, z, 9 + r() * 4, 1 + r() * 1.5, r() * 6.28, r);
+        else if (kind < 0.75) tiki(B, x, z, r);
+        else if (kind < 0.9) { for (let k = 0; k < 5; k++) B.put(x + (r() - 0.5) * 2.4, 0.5 + r() * 0.6, z + (r() - 0.5) * 2.4, 1, 0.9, 1, ['#ec4899', '#ef4444', '#facc15', '#16a34a', '#f97316'][k], r() * 3); }
+        else {
+          const fy = facePt(i, s), word = ['ALOHA', 'MAHALO', 'SURF UP', 'HANG LOOSE', 'LUAU', 'SHAKA'][Math.floor(r() * 6)];
+          B.put(x, 4.5, z, 0.4, 9, 0.4, '#78350f'); B.put(x, 9, z, word.length * 1.25 + 1.4, 3.4, 0.4, PASTEL[Math.floor(r() * PASTEL.length)], fy);
+          voxText(B, word, x - TK.NX[i] * s * 0.25, 8.2, z - TK.NZ[i] * s * 0.25, fy, 0.3, '#0f172a', 0);
+        }
+      }
+      // ---- the town: pastel shops with thatched roofs, white beach hotels, palm groves ----
+      const stPts = [];
+      for (const st of STATIONS) for (let i = st.a - 4; i <= st.b + 4; i += 8) stPts.push(trackPos(i, 17.6));
+      const stand = []; for (let i = -6; i <= 58; i += 6) stand.push(trackPos(i, -28));
+      const reserved = (x, z) => stPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < 21) || stand.some(([px, pz]) => Math.hypot(x - px, z - pz) < 13) ||
+        Math.hypot(x - ISL.pine[0], z - ISL.pine[1]) < 16 || Math.hypot(x - ISL.tiki[0], z - ISL.tiki[1]) < 20;
+      for (let gx = -250; gx <= 250; gx += 13) for (let gz = -250; gz <= 250; gz += 13) {
+        const cx = gx + (r() - 0.5) * 4, cz = gz + (r() - 0.5) * 4, dd = Math.hypot(cx, cz), c = coastAt(cx, cz);
+        const w = 6 + r() * 5, d = 6 + r() * 5, roll = r();
+        if (dd < ISL.VR + 8 || dd > c - 14) continue;
+        const dt = distToTrack(cx, cz);
+        if (dt < 21 + Math.max(w, d) * 0.6 || reserved(cx, cz)) continue;
+        const yaw = Math.atan2(cx, cz) + (r() - 0.5) * 0.3;
+        if (roll < 0.3) { const n = 1 + Math.floor(r() * 3); for (let k = 0; k < n; k++) palm(B, cx + (r() - 0.5) * 7, cz + (r() - 0.5) * 7, 8 + r() * 6, 1 + r() * 2, r() * 6.28, r); }
+        else if (roll < 0.4) { for (let k = 0; k < 7; k++) B.put(cx + (r() - 0.5) * 8, 0.4 + r() * 0.5, cz + (r() - 0.5) * 8, 1.2, 0.8, 1.2, ['#ec4899', '#ef4444', '#facc15', '#a855f7', '#f97316', '#16a34a', '#22c55e'][k], r() * 3); tiki(B, cx, cz, r); }
+        else if (roll > 0.86 && dt > 28) hotel(B, cx, cz, w + 3, d + 2, 12 + r() * 12, yaw, r);
+        else hut(B, cx, cz, w, d, 3.5 + r() * 4, yaw, r);
+      }
+      // ---- the beach: palms leaning out to sea, umbrellas, surfboards, lifeguard towers ----
+      for (let k = 0; k < 360; k++) {
+        const a = (k / 360) * 6.28 + r() * 0.01, c0 = coastAt(Math.cos(a) * 100, Math.sin(a) * 100), rr = c0 - 3 - r() * 7, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+        if (distToTrack(x, z) < 22 || reserved(x, z)) continue;
+        const kind = r();
+        if (kind < 0.3) palm(B, x, z, 8 + r() * 5, 2 + r() * 2.5, a + (r() - 0.5) * 0.6, r);
+        else if (kind < 0.42) umbrella(B, x, z, r);
+        else if (kind < 0.5) { surfboard(B, x, z, a + 1.2, r); surfboard(B, x + Math.sin(a) * 1.1, z - Math.cos(a) * 1.1, a + 1.3, r); }
+        else if (kind < 0.52) {
+          for (const [p, q] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.put(x + p * 1.1, 1.6, z + q * 1.1, 0.25, 3.2, 0.25, '#f5f5f4');
+          B.put(x, 4.1, z, 3, 1.8, 3, '#ef4444', a); B.put(x, 5.2, z, 3.6, 0.3, 3.6, '#f5f5f4', a);
+        } else if (kind < 0.55) canoe(B, x, z, a + Math.PI / 2);
+        else if (kind < 0.58) { for (let q = 0; q < 3; q++) B.put(x, 0.35 + q * 0.5, z, 1.8 - q * 0.5, 0.5, 1.8 - q * 0.5, '#fcd34d', q); }
+      }
+      // ---- out at sea: sailboats, outrigger canoes, rocks ----
+      for (let k = 0; k < 22; k++) {
+        const a = r() * 6.28, c0 = coastAt(Math.cos(a) * 100, Math.sin(a) * 100), rr = c0 + 35 + r() * 170;
+        sailboat(B, Math.cos(a) * rr, Math.sin(a) * rr, r() * 6.28, r);
+      }
+      for (let k = 0; k < 10; k++) { const a = r() * 6.28, c0 = coastAt(Math.cos(a) * 100, Math.sin(a) * 100), rr = c0 + 8 + r() * 10; canoe(B, Math.cos(a) * rr, Math.sin(a) * rr, a + Math.PI / 2 + (r() - 0.5)); }
+      for (let k = 0; k < 16; k++) { const a = r() * 6.28, c0 = coastAt(Math.cos(a) * 100, Math.sin(a) * 100), rr = c0 + 26 + r() * 60, s = 2 + r() * 4; B.put(Math.cos(a) * rr, 0, Math.sin(a) * rr, s, s * 0.7, s * 1.2, '#57534e', a); }
+    }
+    function islandMinimap(mm) {
+      const poly = (off, col) => { mm.fillStyle = col; mm.beginPath(); for (let b = 0; b <= 180; b++) { const a = (b / 180) * 6.283, c = ISL.coast[b % 180] + off; const [x, y] = mmXY(Math.cos(a) * c, Math.sin(a) * c); b ? mm.lineTo(x, y) : mm.moveTo(x, y); } mm.fill(); };
+      mm.fillStyle = 'rgba(14,116,144,0.75)'; mm.fillRect(0, 0, 260, 260);
+      poly(0, '#fde68a'); poly(-12, '#4d9a3a');
+      const [vx, vy] = mmXY(0, 0), vr = (ISL.VR / COURSE.mm) * 120;
+      mm.fillStyle = '#57534e'; mm.beginPath(); mm.arc(vx, vy, vr, 0, 6.3); mm.fill();
+      mm.fillStyle = '#f97316'; mm.beginPath(); mm.arc(vx, vy, vr * 0.25, 0, 6.3); mm.fill();
+    }
+    function islandSetup() {
+      ISL.pods = [];
+      const r = seeded(77);
+      for (const a of [Math.PI / 2 + 0.12, Math.PI / 2 - 0.55, 0.25, -0.55, -1.35, -2.15, 3.0, 2.3, 1.15, -0.05, 2.7]) {
+        const c = coastAt(Math.cos(a) * 100, Math.sin(a) * 100) + 36 + r() * 26;
+        const R0 = 14 + r() * 9; ISL.pods.push({ cx: Math.cos(a) * c, cz: Math.sin(a) * c, R: R0, a: r() * 6.28, sp: ((r() < 0.5 ? 1 : -1) * (9 + r() * 3)) / R0, n: 2 + Math.floor(r() * 3), ph: r() * 10 });
+      }
+      RA.gulls.forEach((g, i) => { g.r = 95 + i * 9; g.h = 34 + (i % 3) * 7; g.sp = 0.09 + (i % 4) * 0.02; });
+    }
+    function islandTick(dt) {
+      ISL.smokeT -= dt;
+      if (ISL.smokeT <= 0) {
+        ISL.smokeT = 0.22;
+        const g = rand(0.42, 0.66);
+        parts.push({ x: rand(-6, 6), y: ISL.TOP + 2, z: rand(-6, 6), vx: rand(0.8, 2.2), vy: rand(3, 5), vz: rand(-1, 0.4), life: 10, max: 10, c: [g, g, g * 0.97], s: rand(5, 8), g: 0, grav: -0.12 });
+      }
+      ISL.bombT -= dt;
+      if (ISL.bombT <= 0) { ISL.bombT = rand(1.5, 3.5); burst(0, ISL.TOP + 1, 0, '#fb923c', 5, 7, 3.2, 1.3, 1, 5); }
+      for (const p of ISL.pods) p.a += p.sp * dt;
+    }
+    function islandShot(shot, k, dt) {
+      if (shot === 'volcano') return camTo([25, 34, 250], [0, 52, 0], k) || true;
+      if (shot === 'dolphins') {
+        const p = ISL.pods[0], lane = p.R - 2.6;
+        const ca = Math.cos(p.a), sa = Math.sin(p.a);
+        return camTo([p.cx - ca * 16, 5, p.cz - sa * 16], [p.cx + ca * lane, 2.2, p.cz + sa * lane], Math.min(1, dt * 8)) || true;
+      }
+      return false;
+    }
+    function islandDraw(w, now) {
+      const T = now / 1000, ex = cam.eye[0], ez = cam.eye[2];
+      // the giant rainbow, far off in the northern sky behind the volcano
+      const rx = 0, rz = -600, R = 360;
+      for (let b = 0; b < 7; b++) {
+        const rb = R - b * 11, n = Math.ceil((Math.PI * rb) / 10);
+        for (let k = 0; k <= n; k++) {
+          const a = (k / n) * Math.PI, y = -60 + Math.sin(a) * rb;
+          if (y < -8) continue;
+          w.put(rx + Math.cos(a) * rb, y, rz, 11.6, 11.6, 2, RAINBOW[b], 0, 1);
+        }
+      }
+      // surf foam along the shore
+      for (let b = 0; b < 180; b += 2) {
+        const a = (b / 180) * 6.283, c = ISL.coast[b] + 3 + Math.sin(T * 1.3 + b * 0.7) * 2.2;
+        w.put(Math.cos(a) * c, -0.3, Math.sin(a) * c, 0.6, 0.12, 7.4, '#f0fdfa', -a, 0.35);
+      }
+      // dolphins jumping out of the water
+      for (const p of ISL.pods) {
+        const dd = Math.hypot(p.cx - ex, p.cz - ez);
+        if (dd > 560) continue;
+        for (let j = 0; j < p.n; j++) {
+          const cyc = 3.4, air = 1.25, u = (T + p.ph + j * 0.5) % cyc, lane = p.R + (j - 1) * 2.6;
+          const posAt = (tt) => { const a = p.a + p.sp * (tt - u) - j * 0.05 * Math.sign(p.sp); return [p.cx + Math.cos(a) * lane, p.cz + Math.sin(a) * lane, a]; };
+          if (u > air) { // swimming: just the dorsal fin cutting the water
+            if (u < air + 1.2) { const [x, z, a] = posAt(u); w.put(x, -0.1, z, 0.3, 0.9, 0.9, '#475569', Math.atan2(Math.sin(a) * Math.sign(p.sp), -Math.cos(a) * Math.sign(p.sp))); }
+            continue;
+          }
+          for (let s = 0; s < 6; s++) {
+            const tt = u - s * 0.085; if (tt < 0) continue;
+            const f = tt / air, y = -0.8 + 4 * 4.5 * f * (1 - f);
+            const [x, z, a] = posAt(tt), dx = -Math.sin(a) * Math.sign(p.sp), dz = Math.cos(a) * Math.sign(p.sp), yaw = Math.atan2(-dx, -dz);
+            const q = 1.5;
+            if (s === 0) { w.put(x, y, z, 0.9 * q, 0.9 * q, 1.3 * q, '#94a3b8', yaw); w.put(x - dx * 1.1 * q, y - 0.2 * q, z - dz * 1.1 * q, 0.5 * q, 0.4 * q, 0.8 * q, '#94a3b8', yaw); }
+            else if (s < 4) { w.put(x, y, z, 1.4 * q, 1.25 * q, 1.5 * q, '#64748b', yaw); w.put(x, y - 0.4 * q, z, 1.0 * q, 0.5 * q, 1.5 * q, '#e2e8f0', yaw); if (s === 2) w.put(x, y + 0.95 * q, z, 0.3 * q, 0.9 * q, 0.9 * q, '#475569', yaw); }
+            else if (s === 4) w.put(x, y, z, 0.9 * q, 0.8 * q, 1.2 * q, '#64748b', yaw);
+            else w.put(x, y, z, 2.6 * q, 0.25 * q, 0.8 * q, '#475569', yaw);
+          }
+          if (dd < 300 && (u < 0.06 || Math.abs(u - air) < 0.06) && Math.random() < 0.5) { const [x, z] = posAt(u); burst(x, 0, z, '#e0f2fe', 4, 3, 0.6, 0.45, 0.3, 9); }
+        }
+      }
+      // tropical birds circling the volcano
+      const bc = ['#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899', '#a855f7'];
+      RA.gulls.forEach((s, i) => {
+        const x = Math.cos(s.a) * s.r, z = Math.sin(s.a) * s.r, y = s.h + Math.sin(s.a * 3) * 2;
+        const yaw = -s.a, flap = Math.sin(now * 0.012 + s.r) * 0.5, rx2 = Math.cos(yaw), rz2 = -Math.sin(yaw);
+        w.put(x, y, z, 0.7, 0.6, 1.6, bc[i % 7], yaw);
+        w.put(x + rx2 * 1.2, y + flap * 0.6, z + rz2 * 1.2, 1.8, 0.12, 0.7, bc[(i + 2) % 7], yaw);
+        w.put(x - rx2 * 1.2, y + flap * 0.6, z - rz2 * 1.2, 1.8, 0.12, 0.7, bc[(i + 2) % 7], yaw);
+      });
+    }
+    function mmXY(x, z) { return [130 + (x / COURSE.mm) * 120, 130 + (z / COURSE.mm) * 120]; }
 
     const RA = { racers: [], trash: [], me: null, count: 0, lastCount: 0, t: 0, endT: 0, finishOrder: [], spawnT: 0, gulls: [], smoke: 0, zapFx: [], warnT: 0, autoGas: false, pitFx: [], haz: [], shots: [] };
     function raceAddTrash(prog, lat, drop) {
       const [x, z] = trackPos(prog, lat);
       RA.trash.push({ x, z, idx: wrapI(prog), lat, type: Math.floor(Math.random() * 10), yaw: rand(0, 6), y: drop ? rand(14, 22) : 0, vy: 0 });
     }
-    function startRace() {
-      buildCity();
+    function startRace(key) {
+      setCourse(key || 'city');
+      buildCourse();
       showOnly(); setHud(false); parts.length = 0;
       RA.trash.length = 0; RA.finishOrder.length = 0; RA.zapFx.length = 0; RA.pitFx.length = 0; RA.haz.length = 0; RA.shots.length = 0;
-      for (let k = 0; k < RC.TRASH; k++) {
+      for (let k = 0; k < COURSE.trash; k++) {
         const prog = rand(20, TK.N - RC.PIT_A - 10);
         if (inPitZone(prog)) { k--; continue; }
         if (Math.random() < 0.25) { for (let q = 0; q < 4; q++) raceAddTrash(prog + rand(-3, 3), rand(-6, 6)); k += 3; }
@@ -1542,20 +1890,39 @@
       RA.me = RA.racers[2];
       RA.me.stunCd = 0;
       RA.gulls = Array.from({ length: 7 }, (_, i) => ({ a: (i / 7) * 6.28, r: 16 + i * 2.2, h: 26 + (i % 3) * 3, sp: 0.25 + (i % 4) * 0.06 }));
+      if (COURSE.setup) COURSE.setup();
       RA.autoGas = isTouch;
       G.mode = 'intro';
       cutShot = 'city';
-      runDialog([
+      runDialog(COURSE.intro(), raceBegin);
+    }
+    function cityIntro() {
+      return [
         { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to TRASH CITY, the dirtiest city in the multiverse! And welcome to the very first GARBAGE BOT GRAND PRIX!' },
         { who: 'boss', shot: 'boss', text: 'Here is the deal, Garbage Bot. 3 laps around the whole city. Follow the YELLOW LINE.' },
+        ...raceRuleLines(),
+        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums!' }
+      ];
+    }
+    function islandIntro() {
+      return [
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'ALOHA! Welcome to ALOHA ISLAND: sunny beaches, a grumpy volcano, and tourists who leave their trash EVERYWHERE. Welcome to the ALOHA ISLAND GRAND PRIX!' },
+        { who: 'boss', shot: 'volcano', text: 'That is MOUNT KABOOM in the middle. Relax, it only erupts a LITTLE. And yes, the rainbow is always there. I paid for it.' },
+        { who: 'circuits', mood: 'good', shot: 'dolphins', text: 'Look! DOLPHINS jumping out in the ocean! ...Keep your eyes on the yellow line though. They do not have to drive.' },
+        { who: 'boss', shot: 'boss', text: '3 laps around the whole island, Garbage Bot. Follow the YELLOW LINE. Same rules as Trash City.' },
+        ...raceRuleLines(),
+        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! ALOHA!' }
+      ];
+    }
+    function raceRuleLines() {
+      return [
         { who: 'boss', shot: 'fence', text: 'See those blue posts? Drive too far from the yellow line and the shock fence ZAPS you right back onto it. Trust me. It tickles. A LOT.' },
         { who: 'boss', shot: 'pit', text: 'Vacuum up trash while you race. Your bag holds 20 pieces. Empty it at a DUMP STATION: there are 4 of them on the right side of the track. The last one is the PIT by the finish line.' },
         { who: 'boss', shot: 'pit', text: 'And here is the catch: you must DUMP at least 30 pieces EVERY lap. Miss the quota and that lap DOES NOT COUNT!' },
         { who: 'circuits', mood: 'good', shot: 'pit', text: 'Every 8 pieces you dump earns a POWER-UP: Oil Spill, Tacks, Gum Wad, Hairball, Bigger Bag or Trash Magnet. ' + (isTouch ? 'Tap the purple button to use it.' : 'Press E (or Shift) to use it.') + ' The other bots get them too!' },
         { who: 'circuits', mood: 'good', shot: 'grid', text: 'SCORING: 1st place = 30 points, 2nd = 20, 3rd = 10, 4th = 5. PLUS 1 point for every piece you DUMP. Trash still in your bag at the finish does not count!' },
         { who: 'circuits', mood: 'good', shot: 'grid', text: isTouch ? 'Gas is automatic. Steer with the stick, hold BRAKE to slow down, tap STUN to zap nearby bots so they spill their trash. Each piece you grab gives a little TRASH TURBO!' : 'Steer: A/D or ←/→. Gas: W/↑. Brake: S/↓. Space = STUN (nearby bots spill their trash). Each piece you grab gives a little TRASH TURBO!' },
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums!' }
-      ], raceBegin);
+      ];
     }
     function raceBegin() {
       G.mode = 'countdown'; RA.count = 4.2; RA.lastCount = 5; cutShot = null;
@@ -1703,10 +2070,7 @@
       }
     }
     const effMul = (r) => (r.slowT > 0 ? 0.45 : 1) * (r.flatT > 0 ? 0.6 : 1) * (r.clogT > 0 ? 0.55 : 1);
-    function raceUpdate(dt, now) {
-      const me = RA.me;
-      RA.t += dt;
-      for (const gl2 of RA.gulls) gl2.a += gl2.sp * dt;
+    function cityTick(dt) {
       // smoke from the incinerator
       RA.smoke -= dt;
       if (RA.smoke <= 0) {
@@ -1714,6 +2078,12 @@
         const [ix, iz] = RACE_SPOTS.incin;
         for (const dx of [-5, 5]) parts.push({ x: ix + dx, y: 49, z: iz - 3, vx: rand(1, 2.5), vy: rand(1.5, 2.5), vz: rand(-0.5, 0.5), life: 6, max: 6, c: [0.24, 0.23, 0.22], s: 2.6, g: 0, grav: -0.05 });
       }
+    }
+    function raceUpdate(dt, now) {
+      const me = RA.me;
+      RA.t += dt;
+      for (const gl2 of RA.gulls) gl2.a += gl2.sp * dt;
+      if (COURSE.tick) COURSE.tick(dt);
       for (let i = RA.zapFx.length - 1; i >= 0; i--) { RA.zapFx[i].life -= dt; if (RA.zapFx[i].life <= 0) RA.zapFx.splice(i, 1); }
       for (let i = RA.pitFx.length - 1; i >= 0; i--) {
         const f = RA.pitFx[i]; f.t += dt * 2.2;
@@ -1736,7 +2106,7 @@
         RA.spawnT -= dt;
         if (RA.spawnT <= 0) {
           RA.spawnT = 0.22;
-          if (RA.trash.length < RC.TRASH) {
+          if (RA.trash.length < COURSE.trash) {
             let prog = 0, tries = 0;
             do { prog = rand(0, TK.N); tries++; } while (tries < 10 && (Math.abs(angWrap(((prog - me.prog) / TK.N) * 6.283)) < 0.35 || inPitZone(prog)));
             raceAddTrash(prog, rand(-6.3, 6.3), true);
@@ -1926,7 +2296,8 @@
       const me = RA.me, k = Math.min(1, dt * 3);
       const shot = cutShot;
       if (G.mode === 'intro' || G.mode === 'result') {
-        if (shot === 'city') { const a = G.t * 0.05; return camTo([Math.cos(a) * 150, 95, Math.sin(a) * 150], [0, 0, 0], Math.min(1, dt * 1.2)); }
+        if (shot === 'city') { const a = G.t * 0.05, [or, oh, ot] = COURSE.orbit; return camTo([Math.cos(a) * or, oh, Math.sin(a) * or], [0, ot, 0], Math.min(1, dt * 1.2)); }
+        if (COURSE.shot && COURSE.shot(shot, k, dt)) return;
         if (shot === 'boss' || shot === 'result') { const [bx, bz] = bossSpot(); const [ex, ez] = trackPos(20, 0); return camTo([ex, 3.2, ez], [bx, 2.2, bz], k); }
         if (shot === 'fence') { const [ex, ez] = trackPos(40, 3); const [tx, tz] = trackPos(62, -12.7); return camTo([ex, 5.5, ez], [tx, 1.2, tz], k); }
         if (shot === 'pit') { const [ex, ez] = trackPos(TK.N - 70, 4); const [tx, tz] = trackPos(TK.N - 36, 15); return camTo([ex, 7, ez], [tx, 1, tz], k); }
@@ -1937,6 +2308,18 @@
       camTo([me.x - fx * dist, 4.6 + (a < 0.8 ? 1.2 : 0), me.z - fz * dist], [me.x + fx * 5, 1.2, me.z + fz * 5], Math.min(1, dt * (G.mode === 'countdown' ? 2 : 6)));
     }
     function bossSpot() { const [x, z] = trackPos(10, 15); return [x, z]; }
+    function cityDraw(w, now) {
+      // seagulls over the landfill
+      const [lx, lz] = RACE_SPOTS.landfill;
+      for (const s of RA.gulls) {
+        const x = lx + Math.cos(s.a) * s.r, z = lz + Math.sin(s.a) * s.r, y = s.h + Math.sin(s.a * 3) * 1.5;
+        const yaw = -s.a, flap = Math.sin(now * 0.012 + s.r) * 0.5;
+        w.put(x, y, z, 0.5, 0.4, 1.1, '#f5f5f4', yaw);
+        const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        w.put(x + rx * 0.9, y + flap * 0.5, z + rz * 0.9, 1.3, 0.1, 0.5, '#d6d3d1', yaw, 0);
+        w.put(x - rx * 0.9, y + flap * 0.5, z - rz * 0.9, 1.3, 0.1, 0.5, '#d6d3d1', yaw, 0);
+      }
+    }
     function raceDraw(w, now) {
       const camX = cam.eye[0], camZ = cam.eye[2];
       for (const q of RA.trash) {
@@ -1980,16 +2363,7 @@
         w.put(lx, 6.6, lz, 1.1, 1.1, 0.5, col, TK.YAW[0], col === '#3f0d0d' ? 0 : 1);
       }
       void gx; void gz;
-      // seagulls over the landfill
-      const [lx, lz] = RACE_SPOTS.landfill;
-      for (const s of RA.gulls) {
-        const x = lx + Math.cos(s.a) * s.r, z = lz + Math.sin(s.a) * s.r, y = s.h + Math.sin(s.a * 3) * 1.5;
-        const yaw = -s.a, flap = Math.sin(now * 0.012 + s.r) * 0.5;
-        w.put(x, y, z, 0.5, 0.4, 1.1, '#f5f5f4', yaw);
-        const rx = Math.cos(yaw), rz = -Math.sin(yaw);
-        w.put(x + rx * 0.9, y + flap * 0.5, z + rz * 0.9, 1.3, 0.1, 0.5, '#d6d3d1', yaw, 0);
-        w.put(x - rx * 0.9, y + flap * 0.5, z - rz * 0.9, 1.3, 0.1, 0.5, '#d6d3d1', yaw, 0);
-      }
+      if (COURSE.draw) COURSE.draw(w, now);
       // sparks on shock posts near the player
       const me = RA.me;
       if (me && Math.abs(me.lat) > RC.SHOCK - 4) {
@@ -2027,19 +2401,30 @@
       const byPts = rows.slice().sort((a, b) => b.pts - a.pts || a.place - b.place);
       const champ = byPts[0], mine = rows.find((r) => r.me);
       RA.won = champ.me;
-      if (RA.won) { save.raceWins++; }
-      save.bestRacePoints = Math.max(save.bestRacePoints || 0, mine.pts); writeSave();
+      const isl = COURSE.key === 'island';
+      if (isl) { if (RA.won) save.islandWins = (save.islandWins || 0) + 1; save.bestIslandPoints = Math.max(save.bestIslandPoints || 0, mine.pts); }
+      else { if (RA.won) { save.raceWins++; save.islandUnlocked = true; } save.bestRacePoints = Math.max(save.bestRacePoints || 0, mine.pts); }
+      writeSave();
       const table = resultsTable(byPts, [['BOT', (r) => `<span class="dot" style="background:${r.color}"></span>${r.name}`], ['FINISH', (r) => ordinal(r.place) + (r.pen ? ` <small style="color:#fca5a5">(${r.pen} lap${r.pen > 1 ? 's' : ''} not counted)</small>` : '')], ['DUMPED', (r) => '🗑️' + r.dumped], ['POINTS', (r) => `<b>${r.pts}</b>`]]);
       cutShot = 'result';
       (RA.won ? SFX.win : SFX.lose)();
       const again = [
-        { label: '🏁 RACE AGAIN', fn: () => startRace() },
+        { label: '🏁 RACE AGAIN', fn: () => startRace(COURSE.key) },
         { label: 'MENU', alt: true, fn: () => goTitle(true) }
       ];
       runDialog(RA.won ? [
         { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: table },
-        { who: 'boss', mood: 'gold', text: "Fast AND tidy. I didn't think a roomba could do both." },
-        { who: 'boss', mood: 'gold', text: 'The next challenge is still being built. When it is ready... I will call you. Until then, keep racing!', choices: again }
+        ...(isl ? [
+          { who: 'boss', mood: 'gold', text: 'You beat them on MY island. Even the dolphins were impressed. Mahalo, Garbage Bot!' },
+          { who: 'boss', mood: 'gold', text: 'The next challenge is still being built. When it is ready... I will call you. Until then, enjoy the beach!', choices: again }
+        ] : [
+          { who: 'boss', mood: 'gold', text: "Fast AND tidy. I didn't think a roomba could do both." },
+          { who: 'boss', mood: 'gold', text: 'Pack your sunscreen. The next race is on ALOHA ISLAND: a giant tropical island with a VOLCANO in the middle, the ocean all around, dolphins, and a rainbow the size of the sky.', choices: [
+            { label: '🌺 ALOHA ISLAND GP', fn: () => startRace('island') },
+            { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('city') },
+            { label: 'MENU', alt: true, fn: () => goTitle(true) }
+          ] }
+        ])
       ] : [
         { who: 'announcer', mood: 'gold', text: `${champ.name} wins the Grand Prix with ${champ.pts} points! Garbage Bot scores ${mine.pts}.`, extra: table },
         { who: 'boss', text: mine.pen > 0 ? `You missed the 30-piece quota ${mine.pen} time${mine.pen > 1 ? 's' : ''}! Use the DUMP STATIONS every lap.` : mine.bag > 0 ? `You still had ${mine.bag} pieces in your bag! Trash in your bag does not count. Use the DUMP STATIONS!` : 'Remember: points come from your finish AND from every piece you dump. Use your power-ups!', choices: again }
@@ -2058,6 +2443,7 @@
       G.mode = 'title'; cutShot = null;
       if (toMenu) openMenu(); else showOnly(ui.title);
     }
+    const islandOpen = () => !!(save.islandUnlocked || save.raceWins > 0);
     function openMenu() {
       showOnly(ui.menu);
       const rc = $('card-race');
@@ -2066,6 +2452,12 @@
       $('race-desc').textContent = save.raceUnlocked
         ? `Race 3 bots for 3 laps around a giant trash city. Follow the yellow line or get ZAPPED back to it! Bag holds 20 — dump 30 per lap at the dump stations and earn power-ups.${save.bestRacePoints ? ' Best: ' + save.bestRacePoints + ' pts.' : ''}`
         : 'Win Board 1 to unlock. Race 3 bots around a giant trash city. Follow the yellow line or get ZAPPED back to it!';
+      const il = $('card-island'), iOpen = islandOpen();
+      il.classList.toggle('locked', !iOpen);
+      il.classList.toggle('ready', iOpen);
+      $('island-desc').textContent = iOpen
+        ? `Race 3 bots around a giant tropical island: beaches, palm trees, a smoking volcano in the middle, dolphins in the ocean and a huge rainbow. Same race rules as Trash City.${save.bestIslandPoints ? ' Best: ' + save.bestIslandPoints + ' pts.' : ''}`
+        : 'Win Board 2 to unlock. Race around a giant tropical island with a volcano in the middle, the ocean all around and a huge rainbow.';
     }
     const RULES = {
       office: { kicker: 'BOARD 1 · HOW TO PLAY', title: "THE BOSS'S OFFICE", body: `
@@ -2083,7 +2475,15 @@
         <div>• <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
         <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet. Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>. Most points wins!</div>
-        <div>• Keys: <b>A/D</b> steer, <b>W</b> gas, <b>S</b> brake, <b>Space</b> STUN. On touch, gas is automatic.</div>` }
+        <div>• Keys: <b>A/D</b> steer, <b>W</b> gas, <b>S</b> brake, <b>Space</b> STUN. On touch, gas is automatic.</div>
+        <div>• Win to unlock <b>Board 3: the Aloha Island Grand Prix</b>.</div>` },
+      island: { kicker: 'BOARD 3 · PROTOTYPE', title: 'ALOHA ISLAND GRAND PRIX', body: `
+        <div>• Race <b>3 laps</b> around a giant tropical island against 3 garbage bots. <b>Mount Kaboom</b>, the volcano, smokes in the middle.</div>
+        <div>• Same rules as Trash City: follow the <b>yellow line</b> or get <b>ZAPPED</b> back to it. Your bag holds <b>20 pieces</b>.</div>
+        <div>• Empty your bag at the <b>4 DUMP STATIONS</b> on the beach side of the track (the last one is the PIT by the finish). <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
+        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>: 🛢️ Oil Spill, 📌 Tacks, 🍬 Gum Wad, 🧶 Hairball, 🎒 Bigger Bag, 🧲 Trash Magnet. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>
+        <div>• Look out to sea for <b>jumping dolphins</b>, and up for the <b>giant rainbow</b>. (Then look back at the road.)</div>` }
     };
     let rulesBoard = 'office';
     function openRules(board) {
@@ -2097,8 +2497,9 @@
     $('btn-menu-back').addEventListener('click', () => showOnly(ui.title));
     $('card-office').addEventListener('click', () => openRules('office'));
     $('card-race').addEventListener('click', () => { if (save.raceUnlocked) openRules('race'); else toast('🔒 WIN BOARD 1 FIRST!', 1.5); });
+    $('card-island').addEventListener('click', () => { if (islandOpen()) openRules('island'); else toast('🔒 WIN BOARD 2 FIRST!', 1.5); });
     $('btn-rules-back').addEventListener('click', () => openMenu());
-    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace() : startOffice(); });
+    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : rulesBoard === 'island' ? startRace('island') : startOffice(); });
     ui.pause.addEventListener('click', () => goTitle(true));
 
     // =====================================================================
@@ -2124,10 +2525,10 @@
       else if (G.scene === 'race') { raceDraw(D, now); if (!ui.minimap.classList.contains('hidden')) drawMinimap(); }
       partsDraw(D, now);
       cam.fov = G.scene === 'race' && G.mode !== 'intro' ? 66 : 60;
-      render(G.scene === 'race' ? 520 : 200);
+      render(G.scene === 'race' ? COURSE.far : 200);
     }
     goTitle(false);
-    window.__gb = { raceUpdate, G, OF, RA, TK, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
+    window.__gb = { raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
     requestAnimationFrame(frame);
     } catch (err) { showFatalError(err && err.stack ? err.stack : err); }
   })();
