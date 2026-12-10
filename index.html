@@ -268,6 +268,11 @@
         <div class="name">FROZEN TRASH TUNDRA</div>
         <div class="desc" id="tundra-desc">Win Board 7 (or cross its finish line first) to unlock. Race through snow and ice under the northern lights: slippery ice, snowplows, penguins, an avalanche, a frozen lake and a ski jump.</div>
       </button>
+      <button class="board-card locked" id="card-jungle">
+        <div class="num">BOARD 9 · PROTOTYPE</div>
+        <div class="name">JUNGLE TEMPLE RALLY</div>
+        <div class="desc" id="jungle-desc">Win Board 8 (or cross its finish line first) to unlock. Race through the jungle: a rolling stone ball, banana-throwing monkeys, a waterfall over the road, a secret temple door and a swinging vine bridge over crocodiles.</div>
+      </button>
       <div class="menu-sep">🥊 BOT BRAWL · BATTLE BOARDS</div>
       <button class="board-card ready" id="card-bt-junk">
         <div class="num">BATTLE 1 · PROTOTYPE</div>
@@ -883,7 +888,43 @@
           if (s === 14 && bar === 11) { const x = osc(c, o, t, 'square', 900, 0.12, 0.03, 0.003, 2500); x.frequency.exponentialRampToValueAtTime(1400, t + 0.1); }
         }
       };
-      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle, grave: ghoul, space: orbit, volcano: lode, tundra: polka };
+      // ---- Temple Drum Jam (the jungle temple): D minor, 16 bars ----
+      // a marimba groove, log drums and congas, a shaker, a bamboo flute tune from bar 5 and parrot calls
+      function marimba(c, o, t, m, v) { osc(c, o, t, 'sine', mf(m), 0.35, v, 0.002); osc(c, o, t, 'sine', mf(m) * 4, 0.06, v * 0.35, 0.001); }
+      function logDrum(c, o, t, m, v) { const x = osc(c, o, t, 'sine', mf(m) * 1.5, 0.3, v, 0.002); x.frequency.exponentialRampToValueAtTime(mf(m), t + 0.08); }
+      function conga(c, o, t, f, v) { const x = osc(c, o, t, 'sine', f * 1.6, 0.16, v, 0.001); x.frequency.exponentialRampToValueAtTime(f, t + 0.04); hit(c, o, t, 0.03, v * 0.3, 'bandpass', 2500, 1); }
+      function flute(c, o, t, m, d, v) { const x = osc(c, o, t, 'sine', mf(m), d, v, 0.05); const lfo = c.createOscillator(), g = c.createGain(); lfo.frequency.value = 5.2; g.gain.value = mf(m) * 0.012; lfo.connect(g); g.connect(x.frequency); lfo.start(t + 0.15); lfo.stop(t + d + 0.1); osc(c, o, t, 'triangle', mf(m) * 2, d * 0.8, v * 0.12, 0.05); hit(c, o, t, Math.min(0.25, d), v * 0.25, 'bandpass', mf(m) * 2, 2); }
+      function parrot(c, o, t) { for (const d of [0, 0.18]) { const x = osc(c, o, t + d, 'sawtooth', 1400, 0.13, 0.035, 0.004, 3200, 4); x.frequency.exponentialRampToValueAtTime(2300, t + d + 0.05); x.frequency.exponentialRampToValueAtTime(1100, t + d + 0.12); } }
+      const JAM_CH = [[38, 'm'], [38, 'm'], [36, 'M'], [36, 'M'], [34, 'M'], [34, 'M'], [36, 'M'], [36, 'M'], [38, 'm'], [38, 'm'], [41, 'M'], [41, 'M'], [43, 'm'], [43, 'm'], [45, '7'], [45, '7']];
+      const JAM_T = { M: [0, 4, 7, 12], m: [0, 3, 7, 12], 7: [0, 4, 7, 10] };
+      const JAM_MEL = (() => {
+        const L = [];
+        [[], [], [], [], [[0, 74, 4], [4, 77, 2], [6, 79, 2], [8, 81, 6], [14, 79, 2]], [[0, 77, 4], [4, 74, 4], [8, 72, 8]], [[0, 70, 4], [4, 74, 2], [6, 77, 2], [8, 79, 4], [12, 77, 4]], [[0, 76, 8], [8, 72, 8]],
+          [[0, 74, 2], [2, 77, 2], [4, 81, 4], [8, 84, 4], [12, 81, 4]], [[0, 79, 4], [4, 77, 4], [8, 74, 8]], [[0, 77, 2], [2, 81, 2], [4, 84, 4], [8, 81, 2], [10, 79, 2], [12, 77, 4]], [[0, 81, 8], [8, 77, 8]],
+          [[0, 79, 4], [4, 82, 4], [8, 86, 4], [12, 82, 4]], [[0, 84, 4], [4, 82, 4], [8, 79, 8]], [[0, 81, 4], [4, 85, 4], [8, 88, 4], [12, 85, 4]], [[0, 86, 8], [8, 81, 4], [12, 73, 4]]].forEach((bar, b) => bar.forEach(([s, m, d]) => (L[b * 16 + s] = [m, d])));
+        return L;
+      })();
+      const jam = {
+        bpm: 108, swing: 0.12, bars: 16, start: (c, o, t) => { parrot(c, o, t); for (let k = 0; k < 6; k++) conga(c, o, t + 0.2 + k * 0.07, 180 + k * 15, 0.12 + k * 0.03); }, lead: 0.7,
+        play(c, o, step, t, d16) {
+          const bar = step >> 4, s = step & 15, [root, q] = JAM_CH[bar], tones = JAM_T[q];
+          // log drum bass, kick on the 1 and the and-of-3
+          if (s === 0 || s === 6 || s === 10) logDrum(c, o, t, root - 12 + (s === 10 ? 7 : 0), 0.32);
+          if (s === 0 || s === 10) DR.kick(c, o, t, 0.4);
+          // congas and a shaker
+          if (s === 3 || s === 7 || s === 11 || s === 14) conga(c, o, t, s === 14 || s === 7 ? 165 : 220, 0.13);
+          if (bar % 4 === 3 && s >= 12) conga(c, o, t, 260 - (s - 12) * 25, 0.12);
+          hit(c, o, t, 0.05, s % 4 === 2 ? 0.05 : 0.022, 'highpass', 6000);
+          if (s === 4 || s === 12) DR.clap(c, o, t, 0.07);
+          // the marimba groove on the chord tones
+          if ([0, 3, 6, 8, 10, 13, 14].includes(s)) marimba(c, o, t, root + 24 + tones[[0, 2, 1, 3, 2, 1, 2][[0, 3, 6, 8, 10, 13, 14].indexOf(s)]], 0.07);
+          // the bamboo flute tune, and parrot calls
+          const n = JAM_MEL[step];
+          if (n) flute(c, o, t, n[0], n[1] * d16 * 1.05, 0.05);
+          if ((bar === 7 && s === 12) || (bar === 15 && s === 4)) parrot(c, o, t);
+        }
+      };
+      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle, grave: ghoul, space: orbit, volcano: lode, tundra: polka, jungle: jam };
       const M = { want: null, song: null, step: 0, next: 0, timer: 0, out: null };
       function musicStop() {
         if (M.timer) clearInterval(M.timer); M.timer = 0; M.song = null;
@@ -970,6 +1011,11 @@
         crack() { const c = ac(); if (!c) return; const t = c.currentTime; for (let k = 0; k < 4; k++) noise(c, t + k * 0.05, 0.05, 0.25, 'highpass', 2500 + k * 700); tone(c, 'square', 1800, 900, t, 0.15, 0.04); },
         squawk() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.16]) { const x = osc(c, c.destination, t + d, 'sawtooth', 620, 0.12, 0.06, 0.004, 1800, 3); x.frequency.exponentialRampToValueAtTime(880, t + d + 0.06); x.frequency.exponentialRampToValueAtTime(500, t + d + 0.12); } },
         plow() { const c = ac(); if (!c) return; const t = c.currentTime; for (const f of [233, 294]) osc(c, c.destination, t, 'sawtooth', f, 0.45, 0.04, 0.02, 1200); },
+        click() { const c = ac(); if (!c) return; const t = c.currentTime; tone(c, 'square', 1400, 700, t, 0.05, 0.06); tone(c, 'square', 900, 500, t + 0.07, 0.06, 0.05); },
+        grind() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 1.1, 0.22, 'lowpass', 350); tone(c, 'sawtooth', 55, 48, t, 1.0, 0.05); },
+        monkey() { const c = ac(); if (!c) return; const t = c.currentTime; [[0, 500, 850], [0.17, 520, 900], [0.36, 950, 520]].forEach(([d, a, b]) => { const x = osc(c, c.destination, t + d, 'sawtooth', a, 0.15, 0.04, 0.01, 1600, 2); x.frequency.exponentialRampToValueAtTime(b, t + d + 0.14); }); },
+        bubble() { const c = ac(); if (!c) return; const t = c.currentTime; for (let k = 0; k < 5; k++) tone(c, 'sine', 300 + k * 60, 700 + k * 90, t + k * 0.09, 0.06, 0.05); },
+        chomp() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.16]) { noise(c, t + d, 0.08, 0.3, 'lowpass', 900); tone(c, 'square', 200, 70, t + d, 0.09, 0.07); } },
         engineSet(on, speed01) {
           const c = on ? ac() : ctx;
           if (!c) return;
@@ -3465,6 +3511,382 @@
         { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! And keep your bolts warm.' }
       ];
     }
+    // ---------------------------------------------------------------------
+    // BOARD 9 (PROTOTYPE): JUNGLE TEMPLE RALLY. Shortcuts: through the
+    // SECRET TEMPLE DOOR (it opens for a while when anyone drives over the
+    // golden pressure plate) and over the VINE BRIDGE (it sways, and
+    // crocodiles snap at the edges). A rolling stone ball chases racers
+    // down the temple hallway, monkeys throw banana peels onto the road and
+    // a waterfall curtain pours over the road and hides it.
+    // ---------------------------------------------------------------------
+    const JUNGLE_PTS = [[40, 115], [-30, 118], [-95, 112], [-150, 95], [-192, 60], [-208, 10], [-210, -40], [-205, -90], [-180, -132], [-140, -168], [-90, -205], [-30, -232], [35, -238], [95, -222], [140, -190], [190, -165], [235, -128], [255, -70], [255, -10], [240, 45], [205, 85], [150, 108], [95, 116]];
+    const TJ = {
+      WF: 215, HALL: [312, 430], PLATE: [298, 3.5], MONK: [[30, 170], [905, 1135]], LAKE: [75, -45, 30, 22], RW: 10, PYR: [0, -165, 30],
+      BR: [0, 0], ball: null, monkeys: [], peels: [], nanas: [], crocs: [], doorT: 0, doorY: 0, wet: 0
+    };
+    const tjRiverZ = (x) => -45 + 7 * Math.sin((x - 95) * 0.035);
+    const tjLake = (x, z) => { const [cx, cz, rx, rz] = TJ.LAKE; return ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 < 1; };
+    const tjWater = (x, z) => tjLake(x, z) || (x > TJ.LAKE[0] && Math.abs(z - tjRiverZ(x)) < TJ.RW);
+    const JUNGLE_SC = [
+      { a: 500, b: 810, mid: [[-80, -165], [0, -165], [75, -172]], name: 'SECRET DOOR', col: '#facc15', road: 5.5, w: 8.5, roadCol: '#57534e', open: () => TJ.doorT > 0, closedMsg: '🔒 THE TEMPLE DOOR IS SHUT! DRIVE OVER THE GOLDEN PRESSURE PLATE TO OPEN IT.' },
+      { a: 880, b: 1160, mid: [[195, -105], [193, -45], [198, 25]], name: 'VINE BRIDGE', col: '#4ade80', road: 4.5, w: 8, roadCol: '#5b4a2f', skip: (j) => j >= TJ.BR[0] && j <= TJ.BR[1] }
+    ];
+    // after the shortcuts are built: find the bridge span over the river, the temple door, and place the crocodiles
+    function jungleAfterSc() {
+      const sc = JUNGLE_SC[1]; let j0 = -1, j1 = -1;
+      for (let j = 0; j <= sc.L; j++) if (Math.abs(sc.Z[j] - tjRiverZ(sc.X[j])) < TJ.RW + 2.5) { if (j0 < 0) j0 = j; j1 = j; }
+      TJ.BR = [j0, j1];
+      const t = JUNGLE_SC[0]; let best = 0, bd = 1e9;
+      for (let j = 0; j <= t.L; j++) { const d = Math.abs(t.X[j] - (TJ.PYR[0] - TJ.PYR[2] - 1)); if (d < bd) { bd = d; best = j; } }
+      TJ.DOOR = best;
+      { let bz = 0, bdd = 1e9; for (let j = 0; j <= t.L; j++) { const d = Math.abs(t.X[j] - TJ.PYR[0]); if (d < bdd) { bdd = d; bz = t.Z[j]; } } TJ.PYR[1] = bz; }
+    }
+    const tjOnBridge = (r) => r.sc === JUNGLE_SC[1] && r.scj >= TJ.BR[0] && r.scj <= TJ.BR[1];
+    // how far the vine bridge has swung sideways at sample j (it swings most in the middle)
+    function tjSway(j, T) { const [a, b] = TJ.BR; if (j < a || j > b) return 0; return Math.sin(T * 1.7) * 1.3 * Math.sin(((j - a) / (b - a)) * Math.PI); }
+    const tjScLat = (sc, j, x, z) => (x - sc.X[j]) * sc.NX[j] + (z - sc.Z[j]) * sc.NZ[j];
+    function jungleGround(B, r) {
+      for (let x = -340; x < 340; x += 8) for (let z = -340; z < 340; z += 8) {
+        const cx = x + 4, cz = z + 4, d = distToTrack(cx, cz), v = r();
+        let col = d < 15 ? (v < 0.5 ? '#5b4a2f' : '#64513a') : v < 0.35 ? '#166534' : v < 0.7 ? '#15803d' : '#14532d';
+        if (d > 18 && r() < 0.05) col = '#365314';
+        B.put(cx, -0.5, cz, 8, 1, 8, col);
+      }
+      // the lake and the river running east out of it
+      const [lx, lz, rx, rz] = TJ.LAKE;
+      for (let z = -rz; z <= rz; z += 2) { const hw = rx * Math.sqrt(Math.max(0, 1 - (z / rz) ** 2)); if (hw > 1) B.put(lx, 0.03, lz + z, hw * 2 + 2, 0.06, 2.05, Math.abs(z) % 6 < 2 ? '#0e7490' : '#0f766e', 0, 0.15); }
+      for (let x = lx; x < 420; x += 2) { const z = tjRiverZ(x), z2 = tjRiverZ(x + 2), yaw = Math.atan2(-2, -(z2 - z)); B.put(x + 1, 0.03, (z + z2) / 2, TJ.RW * 2, 0.06, 2.4, Math.floor(x / 6) % 2 ? '#0e7490' : '#0f766e', yaw, 0.15); }
+      for (let x = lx + 10; x < 420; x += 3) for (const s of [-1, 1]) { const z = tjRiverZ(x) + s * (TJ.RW + 0.6); if (distToTrack(x, z) > 9) B.put(x, 0.25, z, 3.2, 0.5, 1.4, r() < 0.5 ? '#78716c' : '#57534e', r()); }
+      // far-off hills
+      for (let k = 0; k < 56; k++) { const a = (k / 56) * 6.283 + r() * 0.05, d = 380 + r() * 70, h = 35 + r() * 55, x = Math.cos(a) * d, z = Math.sin(a) * d - 40; for (let q = 0; q < 4; q++) B.put(x, h * (q + 0.5) / 4, z, (46 - q * 9) * (0.8 + r() * 0.4), h / 4 + 0.5, (46 - q * 9) * (0.8 + r() * 0.4), ['#14532d', '#166534', '#15803d', '#16a34a'][q], a); }
+    }
+    // a big jungle tree: a tall trunk with buttress roots and layered round canopies
+    function jtree(B, x, z, h, r) {
+      B.put(x, h * 0.45, z, 1.4, h * 0.9, 1.4, '#5b4636');
+      for (let k = 0; k < 4; k++) { const a = k * 1.57 + r(); B.put(x + Math.cos(a) * 1.1, 0.8, z + Math.sin(a) * 1.1, 0.5, 1.6, 1.6, '#4a3728', -a); }
+      const cols = ['#166534', '#15803d', '#14532d', '#16a34a'];
+      for (let k = 0; k < 4; k++) { const w = h * (0.62 - k * 0.09), y = h * (0.78 + k * 0.08), ox = (r() - 0.5) * 2, oz = (r() - 0.5) * 2; B.put(x + ox, y, z + oz, w, h * 0.12, w, cols[k], r() * 2); }
+      if (r() < 0.6) for (let k = 0; k < 3; k++) { const a = r() * 6.28, d = h * 0.25; B.put(x + Math.cos(a) * d, h * 0.55, z + Math.sin(a) * d, 0.18, h * 0.45, 0.18, '#22c55e'); }
+    }
+    function fern(B, x, z, s, r) { for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.28 + r(); B.put(x + Math.cos(a) * s * 0.6, s * 0.3, z + Math.sin(a) * s * 0.6, s * 0.4, 0.15, s * 1.4, k % 2 ? '#22c55e' : '#16a34a', Math.PI / 2 - a); } }
+    function bigFlower(B, x, z, col) { B.put(x, 0.6, z, 0.2, 1.2, 0.2, '#15803d'); for (let k = 0; k < 5; k++) { const a = k * 1.256; B.put(x + Math.cos(a) * 0.5, 1.25, z + Math.sin(a) * 0.5, 0.6, 0.15, 0.6, col, a); } B.put(x, 1.32, z, 0.4, 0.2, 0.4, '#facc15'); }
+    function stoneHead(B, x, z, yaw, s) {
+      B.put(x, s * 1.1, z, s * 1.9, s * 2.2, s * 1.6, '#78716c', yaw); B.put(x, s * 2.4, z, s * 2.1, s * 0.5, s * 1.8, '#57534e', yaw);
+      for (const e of [-0.45, 0.45]) { const [ex, ez] = lw(x, z, yaw, e * s, -s * 0.82); B.put(ex, s * 1.55, ez, s * 0.45, s * 0.3, 0.1, '#1c1917', yaw); }
+      const [mx, mz] = lw(x, z, yaw, 0, -s * 0.82); B.put(mx, s * 0.6, mz, s * 1.0, s * 0.2, 0.1, '#1c1917', yaw); B.put(mx, s * 1.05, mz, s * 0.3, s * 0.5, 0.25, '#6b6460', yaw);
+      B.put(x, s * 1.2, z, s * 1.95, s * 0.15, s * 1.65, '#4d7c0f', yaw);
+    }
+    function ruin(B, x, z, r) { const n = 2 + Math.floor(r() * 3); for (let k = 0; k < n; k++) B.put(x + (r() - 0.5) * 5, 0.6 + k * 1.1, z + (r() - 0.5) * 5, 2.2 + r(), 1.1, 2.2 + r(), r() < 0.5 ? '#78716c' : '#a8a29e', r() * 3); B.put(x, 0.5, z + 2, 1.6, 0.25, 1.6, '#4d7c0f', 0); }
+    function jungleBuild(B, r) {
+      const N = TK.N, [px, pz, ph] = TJ.PYR;
+      // THE BIG TEMPLE: a stepped pyramid with the secret tunnel through its base
+      const t = JUNGLE_SC[0], tunW = t.w + 1.5, tunH = 8;
+      for (let k = 0; k < 9; k++) {
+        const half = ph - k * 3.1, y0 = k * 3.4, y1 = y0 + 3.4, col = k % 2 ? '#a8a29e' : '#9c958f';
+        if (y0 < tunH) {
+          const nz = (pz - tunW) - (pz - half), sz = (pz + half) - (pz + tunW);
+          if (nz > 0) B.put(px, (y0 + y1) / 2, pz - half + nz / 2, half * 2, 3.4, nz, col);
+          if (sz > 0) B.put(px, (y0 + y1) / 2, pz + tunW + sz / 2, half * 2, 3.4, sz, col);
+          if (y1 > tunH) B.put(px, (tunH + y1) / 2, pz, half * 2, y1 - tunH, tunW * 2, col);
+        } else B.put(px, (y0 + y1) / 2, pz, half * 2, 3.4, half * 2, col);
+        // moss on each step
+        B.put(px, y1 + 0.05, pz - half + 0.6, half * 2 - 2, 0.12, 1.1, '#4d7c0f'); B.put(px, y1 + 0.05, pz + half - 0.6, half * 2 - 2, 0.12, 1.1, '#4d7c0f');
+      }
+      // stairs up the north and south faces, and the shrine on top
+      for (const s of [-1, 1]) for (let k = 0; k < 28; k++) B.put(px, 0.5 + k * 1.1, pz + s * (ph - k * 1.0), 7, 1, 1.4, '#d6d3d1');
+      { const y = 9 * 3.4; B.put(px, y + 2.4, pz, 7, 4.8, 7, '#78716c'); B.put(px, y + 5.2, pz, 8.4, 0.8, 8.4, '#57534e'); B.put(px, y + 1.6, pz - 3.55, 2.4, 3.2, 0.1, '#1c1917'); B.put(px, y + 6.4, pz, 1.6, 1.6, 1.6, '#facc15', 0.785, 0.8); }
+      // the tunnel: dark walls inside, torches, and a carved arch at each end
+      for (let j = 0; j <= t.L; j++) {
+        if (Math.abs(t.X[j] - px) > ph) continue;
+        for (const s of [-1, 1]) { const [x, z, yaw] = scPos(t, j, s * (tunW - 0.3)); B.put(x, tunH / 2, z, 0.6, tunH, 1.3, '#44403c', yaw); if (j % 8 === 0) { B.put(x - t.NX[j] * s * 0.5, 4.4, z - t.NZ[j] * s * 0.5, 0.4, 0.8, 0.4, '#f97316', 0, 1); } }
+        const [x, z, yaw] = scPos(t, j, 0); B.put(x, tunH - 0.3, z, tunW * 2, 0.6, 1.3, '#292524', yaw);
+      }
+      for (const s of [-1, 1]) { const x = px + s * (ph + 0.6); B.put(x, tunH + 1.4, pz, 1.4, 2.8, tunW * 2 + 4, '#78716c'); for (const q of [-1, 1]) B.put(x, tunH / 2, pz + q * (tunW + 1.3), 1.4, tunH, 2.6, '#78716c'); voxText(B, 'TEMPLE', x + s * 0.75, tunH + 0.9, pz, s > 0 ? -Math.PI / 2 : Math.PI / 2, 0.2, '#facc15', 0.9); }
+      // the golden pressure plate on the main road, with a sign
+      { const [i, lat] = TJ.PLATE, face = Math.atan2(TK.DX[i], TK.DZ[i]), [sx, sz] = trackPos(i - 26, 10.5);
+        B.put(sx, 2.6, sz, 0.3, 5.2, 0.3, '#3f3f46'); B.put(sx, 4.9, sz, 9.6, 1.5, 0.3, '#713f12', face); voxText(B, 'STEP ON PLATE', sx - TK.DX[i] * 0.2, 4.45, sz - TK.DZ[i] * 0.2, face, 0.15, '#fde68a', 1);
+        for (let q = 1; q <= 3; q++) { const [ax, az, ayaw] = trackPos(i - 6 * q - 4, lat); B.put(ax, 0.15, az, 0.9, 0.05, 1.6, '#facc15', ayaw, 0.6); } void lat; }
+      // the temple hallway on the west road: stone walls, a roof with light shafts, torches, carved gates
+      const [h0, h1] = TJ.HALL;
+      for (let i = h0; i <= h1; i++) {
+        for (const s of [-1, 1]) { const [x, z, yaw] = trackPos(i, s * 10.6); B.put(x, 4.5, z, 1.2, 9, 1.1, i % 6 < 3 ? '#78716c' : '#716a64', yaw); if (i % 12 === 0) { const [tx, tz] = trackPos(i, s * 9.8); B.put(tx, 5, tz, 0.4, 0.9, 0.4, '#fb923c', 0, 1); } }
+        if (i % 6 < 4) { const [x, z, yaw] = trackPos(i, 0); B.put(x, 9.3, z, 23, 0.8, 1.1, i % 2 ? '#57534e' : '#5f5853', yaw); }
+        if (i % 18 === 0) { const [x, z, yaw] = trackPos(i, 0); B.put(x, 8.6, z, 22, 0.5, 0.5, '#44403c', yaw); }
+      }
+      for (const i of [h0, h1]) { const face = Math.atan2(TK.DX[i], TK.DZ[i]); for (const s of [-1, 1]) { const [x, z, yaw] = trackPos(i, s * 12.5); B.put(x, 6, z, 4, 12, 3, '#a8a29e', yaw); stoneHead(B, ...trackPos(i, s * 16.5).slice(0, 2), face + (i === h0 ? 0 : Math.PI), 2.2); } const [x, z, yaw] = trackPos(i, 0); B.put(x, 12.5, z, 30, 3, 3, '#a8a29e', yaw); voxText(B, i === h0 ? 'RUN!' : 'PHEW', x - TK.DX[i] * 1.6, 11.6, z - TK.DZ[i] * 1.6, face, 0.3, '#facc15', 0.8); }
+      // the ball's resting nook at the start of the hallway, and the pit it rolls into at the end
+      { const [x, z, yaw] = trackPos(h1 + 8, -22); B.put(x, -0.2, z, 16, 0.4, 16, '#1c1917', yaw); }
+      // the waterfall cliff on the outside of the south-west corner, with a pool at its foot
+      { const i = TJ.WF, face = Math.atan2(TK.DX[i], TK.DZ[i]);
+        for (let q = -14; q <= 14; q += 2) { const [x, z, yaw] = trackPos(i + q, -24); B.put(x, 11, z, 14, 22, 2.4, q % 4 ? '#57534e' : '#635b55', yaw); const [x2, z2] = trackPos(i + q, -19); B.put(x2, 6, z2, 2, 12, 2.4, '#4d7c0f', yaw); }
+        for (let q = -10; q <= 10; q += 2) { const [x, z, yaw] = trackPos(i + q, 0); B.put(x, 18.5, z, 30, 1.8, 2.2, '#635b55', yaw); B.put(x, 19.5, z, 30, 0.3, 2.2, '#4d7c0f', yaw); }
+        const [ax, az] = trackPos(i - 34, 10.5); B.put(ax, 2.6, az, 0.3, 5.2, 0.3, '#3f3f46'); B.put(ax, 4.9, az, 8.2, 1.5, 0.3, '#0e7490', face); voxText(B, 'WATERFALL', ax - TK.DX[i - 34] * 0.2, 4.45, az - TK.DZ[i - 34] * 0.2, face, 0.15, '#cffafe', 1);
+        for (let q = -12; q <= 12; q += 2) { const [x, z, yaw] = trackPos(i + q, -14); B.put(x, 0.04, z, 6, 0.08, 2.2, '#0e7490', yaw, 0.2); }
+      }
+      // stone bridge where the main road crosses the river
+      for (let i = 0; i < N; i += 2) if (tjWater(TK.X[i], TK.Z[i])) { const [x, z, yaw] = trackPos(i, 0); B.put(x, 0, z, 17.6, 0.2, 2.1, '#78716c', yaw); }
+      // the vine bridge's posts at each bank (the planks are drawn every frame, they swing)
+      { const sc = JUNGLE_SC[1]; for (const j of [TJ.BR[0] - 1, TJ.BR[1] + 1]) for (const s of [-1, 1]) { const [x, z, yaw] = scPos(sc, j, s * 3.6); B.put(x, 1.8, z, 0.6, 3.6, 0.6, '#713f12', yaw); B.put(x, 3.7, z, 0.9, 0.4, 0.9, '#4ade80', yaw); } }
+      // jungle all round: big trees, palms, ferns, flowers, ruins and stone heads
+      const nearSc = (x, z, m) => JUNGLE_SC.some((sc) => { for (let i = 0; i <= sc.L; i += 3) if ((sc.X[i] - x) ** 2 + (sc.Z[i] - z) ** 2 < m * m) return true; return false; });
+      const stPts = []; for (const st of STATIONS) for (let i = st.a; i <= st.b; i += 8) stPts.push(trackPos(i, 17.6));
+      const free = (x, z, m) => distToTrack(x, z) > m && !nearSc(x, z, m - 3) && !stPts.some(([qx, qz]) => Math.hypot(x - qx, z - qz) < 12) && !tjWater(x, z) && !(Math.abs(z - tjRiverZ(x)) < TJ.RW + 4 && x > TJ.LAKE[0] - 30) && Math.max(Math.abs(x - px), Math.abs(z - pz)) > ph + 6;
+      for (let k = 0; k < 900; k++) {
+        const x = (r() - 0.5) * 640, z = (r() - 0.5) * 640;
+        if (!free(x, z, 15)) continue;
+        const v = r();
+        if (v < 0.42) jtree(B, x, z, 11 + r() * 12, r);
+        else if (v < 0.58) palm(B, x, z, 8 + r() * 6, r() * 2, r() * 6.28, r);
+        else if (v < 0.75) fern(B, x, z, 1.5 + r() * 2, r);
+        else if (v < 0.84) bigFlower(B, x, z, ['#ef4444', '#f472b6', '#f97316', '#a855f7'][Math.floor(r() * 4)]);
+        else if (v < 0.94) ruin(B, x, z, r);
+        else if (free(x, z, 20)) stoneHead(B, x, z, r() * 6.28, 2 + r() * 1.5);
+      }
+      // monkey trees right by the road
+      for (const m of TJ.monkeys) { const [x, z] = trackPos(m.i, m.s * 14.5); jtree(B, x, z, 13, r); const [bx, bz, byaw] = trackPos(m.i, m.s * 12); B.put(bx, 6.4, bz, 0.6, 0.6, 6, '#5b4636', byaw + Math.PI / 2); }
+      // lamp posts with flame bowls along the road
+      for (let i = 0; i < N; i += 21) {
+        const s = (i / 21) % 2 ? 1 : -1;
+        if (s > 0 && nearPitArea(i)) continue;
+        if (i > TJ.HALL[0] - 6 && i < TJ.HALL[1] + 6) continue;
+        const [x, z] = trackPos(i, s * 15.5); if (nearSc(x, z, 10) || tjWater(x, z)) continue;
+        B.put(x, 1.8, z, 0.4, 3.6, 0.4, '#57534e'); B.put(x, 3.8, z, 1, 0.4, 1, '#78716c'); B.put(x, 4.3, z, 0.6, 0.6, 0.6, '#fb923c', 0, 1);
+      }
+    }
+    function jungleMinimap(mm) {
+      mm.fillStyle = 'rgba(5,46,22,0.85)'; mm.fillRect(0, 0, 260, 260);
+      const [cx, cz, rx, rz] = TJ.LAKE, [x, y] = mmXY(cx, cz); mm.fillStyle = '#0e7490'; mm.beginPath(); mm.ellipse(x, y, (rx / COURSE.mm) * 120, (rz / COURSE.mm) * 120, 0, 0, 6.3); mm.fill();
+      mm.strokeStyle = '#0e7490'; mm.lineWidth = (TJ.RW * 2 / COURSE.mm) * 120; mm.beginPath(); for (let wx = cx; wx < 400; wx += 6) { const [a, b] = mmXY(wx, tjRiverZ(wx)); wx === cx ? mm.moveTo(a, b) : mm.lineTo(a, b); } mm.stroke();
+      const [px, py] = mmXY(TJ.PYR[0], TJ.PYR[1]), s = (TJ.PYR[2] / COURSE.mm) * 120; mm.fillStyle = '#a8a29e'; mm.fillRect(px - s, py - s, s * 2, s * 2);
+      mm.strokeStyle = '#57534e'; mm.lineWidth = 8; mm.beginPath(); for (let i = TJ.HALL[0]; i <= TJ.HALL[1]; i += 4) { const [a, b] = mmXY(TK.X[i], TK.Z[i]); i === TJ.HALL[0] ? mm.moveTo(a, b) : mm.lineTo(a, b); } mm.stroke();
+    }
+    function jungleMmDraw(mm) {
+      const B = TJ.ball; if (B && B.on) { const [x, y] = mmXY(...trackPos(B.p, B.lat)); mm.fillStyle = '#d6d3d1'; mm.beginPath(); mm.arc(x, y, 6, 0, 6.3); mm.fill(); }
+      mm.fillStyle = '#fde047'; for (const p of TJ.peels) { const [x, y] = mmXY(...trackPos(p.i, p.lat)); mm.fillRect(x - 2, y - 2, 4, 4); }
+      if (TJ.doorT > 0) { const [i, lat] = TJ.PLATE, [x, y] = mmXY(...trackPos(i, lat)); mm.fillStyle = '#facc15'; mm.beginPath(); mm.arc(x, y, 4, 0, 6.3); mm.fill(); }
+    }
+    function jungleSetup() {
+      TJ.ball = { on: false, p: 0, sp: 0, lat: 0, cd: 2, out: 0, roll: 0, rumT: 0 };
+      TJ.peels = []; TJ.nanas = []; TJ.doorT = 0; TJ.doorY = 0; TJ.wet = 0;
+      TJ.crocs = [0.28, 0.5, 0.72].map((u, k) => ({ u, s: k % 2 ? 1 : -1, st: 'swim', t: 2 + k * 1.3, hit: false }));
+      for (const r of RA.racers) { r.ballT = 0; r.crocT = 0; }
+      RA.gulls.forEach((g, i) => { g.r = 14 + i * 4; g.h = 36 + (i % 3) * 5; g.sp = 0.3 + (i % 3) * 0.08; g.col = ['#ef4444', '#2563eb', '#facc15', '#22c55e'][i % 4]; });
+    }
+    // monkeys live in the trees by two stretches of road (fixed spots, so the trees can be built for them)
+    TJ.monkeys = []; for (const [a, b] of TJ.MONK) for (let k = 0; k < 4; k++) TJ.monkeys.push({ i: Math.round(a + ((k + 0.5) / 4) * (b - a)), s: k % 2 ? 1 : -1, t: 2 + k * 1.5, arm: 0 });
+    // bots: dodge banana peels, step on the plate when they want the temple door, keep away from snapping crocodiles
+    function jungleAvoid(b, t) {
+      const m = modN(b.prog);
+      for (const p of TJ.peels) { let d = p.i - m; if (d < -TK.N / 2) d += TK.N; if (d > 0 && d < 30 && Math.abs(p.lat - t) < 2.2) t = clamp(p.lat + (t > p.lat ? 2.7 : -2.7), -6.3, 6.3); }
+      const [pi, pl] = TJ.PLATE;
+      if (m > 150 && m < 160) b.tjPlate = Math.random() < 0.45 + b.greed * 0.35;
+      if (b.tjPlate && TJ.doorT < 8 && m > pi - 45 && m < pi + 1) t = pl;
+      return t;
+    }
+    function jungleBotSpeed(b, target) {
+      const B = TJ.ball, m = modN(b.prog);
+      if (B && B.on && !b.sc && m >= TJ.HALL[0] - 2 && m <= TJ.HALL[1] && B.p < m && m - B.p < 40) target = Math.max(target, 22.6);
+      return target;
+    }
+    function tjDunk(r) {
+      const sc = JUNGLE_SC[1];
+      r.fallT = 1.4; r.stun = 1.8; r.speed = 0;
+      burst(r.x, 0.4, r.z, '#67e8f9', 22, 6, 0.8, 0.25, 0, 12);
+      const n = Math.min(3, r.bag); r.bag -= n;
+      const j = Math.max(4, TJ.BR[0] - 6), [x, z, yaw] = scPos(sc, j, 0); r.x = x; r.z = z; r.yaw = yaw; r.scj = j; r.mvYaw = yaw; r.lat = 0;
+      if (r.me) { bigMsg('SPLASH!', 1.4, 'small'); SFX.splash(); toast(`🌊 YOU FELL OFF THE VINE BRIDGE! STEER WITH THE SWING.${n ? ` (-${n} SOGGY TRASH)` : ''}`, 2.2); }
+    }
+    function jungleTick(dt) {
+      const me = RA.me, T = RA.t;
+      // the pressure plate opens the secret temple door for a while
+      const [pi, pl] = TJ.PLATE;
+      for (const r of RA.racers) {
+        if (r.sc || r.air > 1 || r.done) continue;
+        const m = modN(r.prog);
+        if (Math.abs(m - pi) < 2.6 && Math.abs(r.lat - pl) < 2.4 && TJ.doorT < 14) {
+          const was = TJ.doorT; TJ.doorT = 19;
+          if (me && (r.me || Math.abs(modN(me.prog) - pi) < 90) && was <= 0) { SFX.click(); setTimeout(() => SFX.grind(), 200); toast(r.me ? '🗿 CLICK! THE SECRET TEMPLE DOOR IS OPEN! IT IS ON THE RIGHT, AFTER THE HALLWAY. HURRY!' : `🗿 ${r.name} OPENED THE SECRET TEMPLE DOOR!`, 2); }
+        }
+      }
+      if (TJ.doorT > 0) { TJ.doorT -= dt; if (TJ.doorT <= 0 && me && Math.abs(modN(me.prog) - JUNGLE_SC[0].a) < 120) SFX.grind(); }
+      TJ.doorY += clamp((TJ.doorT > 0 ? 1 : 0) - TJ.doorY, -dt * 1.5, dt * 1.5);
+      // the rolling stone ball: it starts rolling behind whoever enters the hallway, and squashes anyone it catches
+      const B = TJ.ball, [h0, h1] = TJ.HALL;
+      if (!B.on) {
+        B.cd -= dt;
+        if (B.cd <= 0) for (const r of RA.racers) { const m = modN(r.prog); if (!r.sc && !r.done && m > h0 + 4 && m < h0 + 12) { B.on = true; B.p = h0 - 6; B.sp = 14; B.lat = 0; B.out = 0; if (me && Math.abs(modN(me.prog) - h0) < 60) { SFX.rumble(); bigMsg('RUN!', 1.2, 'small'); toast('🪨 THE STONE BALL IS ROLLING! GO GO GO!', 1.6); } break; } }
+      } else {
+        B.sp = Math.min(21, B.sp + dt * 2.2); B.roll += B.sp * dt / 6;
+        if (B.p < h1 + 2) B.p += B.sp * dt;
+        else { B.out += dt; B.p += B.sp * dt * 0.4; B.lat -= dt * 16; if (B.out > 1.4) { B.on = false; B.cd = 3; const [x, z] = trackPos(B.p, B.lat); burst(x, 2, z, '#a8a29e', 26, 8, 1, 0.3, 0, 10); if (me && Math.hypot(me.x - x, me.z - z) < 70) SFX.thud(); } }
+        B.rumT -= dt; if (B.rumT <= 0 && me && Math.abs(modN(me.prog) - B.p) < 70) { B.rumT = 0.9; SFX.rumble(); }
+        if (B.out <= 0) for (const r of RA.racers) {
+          if (r.sc || r.done || r.air > 1 || (r.ballT || 0) > 0) continue;
+          const d = modN(r.prog) - B.p;
+          if (d < -5 || d > 5.2) continue;
+          r.ballT = 2.5;
+          const blocked = hitRacer(r, 'tacks') === 'blocked';
+          if (!blocked) { r.speed = 0; const n = Math.min(2, r.bag); r.bag -= n; if (r.me) { bigMsg('SQUASHED!', 1.3, 'small'); SFX.thud(); toast(`🪨 THE STONE BALL ROLLED RIGHT OVER YOU!${n ? ` (-${n} TRASH)` : ''}`, 1.8); } }
+        }
+      }
+      for (const r of RA.racers) { r.ballT = (r.ballT || 0) - dt; r.crocT = (r.crocT || 0) - dt; }
+      // monkeys throw bananas onto the road; a peel spins out anyone who drives over it
+      for (const mk of TJ.monkeys) {
+        mk.t -= dt; mk.arm = Math.max(0, mk.arm - dt * 2);
+        if (mk.t > 0) continue;
+        mk.t = rand(5, 9); if (TJ.peels.length + TJ.nanas.length > 10) continue;
+        let ti = mk.i + rand(4, 22), tl = rand(-5.5, 5.5);
+        if (me && !me.sc) { const d = mk.i - modN(me.prog); if (d > 0 && d < 60 && Math.random() < 0.35) { ti = modN(me.prog) + Math.max(10, me.speed * 1.2) + rand(0, 6); tl = clamp(me.lat + rand(-3, 3), -6, 6); } }
+        mk.arm = 1;
+        const [fx, fz] = trackPos(mk.i, mk.s * 10);
+        TJ.nanas.push({ fx, fz, i: ti, lat: tl, t: 0, T: 0.9 });
+        if (me && Math.hypot(me.x - fx, me.z - fz) < 70) SFX.monkey();
+      }
+      for (let k = TJ.nanas.length - 1; k >= 0; k--) { const n = TJ.nanas[k]; n.t += dt; if (n.t >= n.T) { TJ.nanas.splice(k, 1); TJ.peels.push({ i: modN(n.i), lat: n.lat, t: 13 }); } }
+      for (let k = TJ.peels.length - 1; k >= 0; k--) {
+        const p = TJ.peels[k]; p.t -= dt;
+        if (p.t <= 0) { TJ.peels.splice(k, 1); continue; }
+        const [x, z] = trackPos(p.i, p.lat);
+        for (const r of RA.racers) {
+          if (r.sc || r.done || r.air > 1 || Math.hypot(r.x - x, r.z - z) > 1.5) continue;
+          TJ.peels.splice(k, 1);
+          if (hitRacer(r, 'oil') !== 'blocked' && r.me) toast('🍌 BANANA PEEL! WATCH OUT FOR THE MONKEYS.', 1.5);
+          break;
+        }
+      }
+      // the vine bridge swings: the player has to steer against it, and falls in the river if they go over the edge
+      const vb = JUNGLE_SC[1], [b0, b1] = TJ.BR;
+      for (const r of RA.racers) {
+        if (!tjOnBridge(r) || r.fallT > 0) continue;
+        const u = (r.scj - b0) / (b1 - b0), push = Math.cos(T * 1.7) * 2.3 * Math.sin(u * Math.PI);
+        if (r.me) {
+          const j = Math.round(r.scj); r.x += vb.NX[j] * push * dt; r.z += vb.NZ[j] * push * dt;
+          const lat = tjScLat(vb, j, r.x, r.z) - tjSway(j, T);
+          if (Math.abs(lat) > 3.7) tjDunk(r);
+        } else {
+          r.speed = Math.min(r.speed, 16.5);
+          let goal = 0; for (const c of TJ.crocs) { const jc = b0 + c.u * (b1 - b0), d = jc - r.scj; if (c.st !== 'swim' && d > -4 && d < 20) goal = -c.s * 1.8; }
+          r.lat += clamp(goal + push * 0.15 - r.lat, -6 * dt, 6 * dt);
+        }
+      }
+      // crocodiles: they swim by the bridge, bubble, then snap at one side of it
+      for (const c of TJ.crocs) {
+        c.t -= dt;
+        if (c.t <= 0) {
+          if (c.st === 'swim') { c.st = 'warn'; c.t = 1.1; c.hit = false; const jc = b0 + c.u * (b1 - b0), [x, z] = scPos(vb, jc, 0); if (me && Math.hypot(me.x - x, me.z - z) < 40) SFX.bubble(); }
+          else if (c.st === 'warn') { c.st = 'snap'; c.t = 0.7; const jc = b0 + c.u * (b1 - b0), [x, z] = scPos(vb, jc, 0); if (me && Math.hypot(me.x - x, me.z - z) < 50) SFX.chomp(); }
+          else { c.st = 'swim'; c.t = rand(2.5, 5); c.s = Math.random() < 0.5 ? 1 : -1; }
+        }
+        if (c.st !== 'snap' || c.t < 0.3) continue;
+        const jc = b0 + c.u * (b1 - b0);
+        for (const r of RA.racers) {
+          if (!tjOnBridge(r) || r.fallT > 0 || (r.crocT || 0) > 0 || Math.abs(r.scj - jc) > 3.6) continue;
+          const lat = r.me ? tjScLat(vb, Math.round(r.scj), r.x, r.z) - tjSway(Math.round(r.scj), T) : r.lat;
+          if (lat * c.s < 0.2) continue;
+          r.crocT = 1.5;
+          if (hitRacer(r, 'oil') === 'blocked') continue;
+          const n = Math.min(3, r.bag); r.bag -= n;
+          if (r.me) { bigMsg('CHOMP!', 1.3, 'small'); toast(`🐊 A CROCODILE BIT YOU!${n ? ` IT ATE ${n} PIECES OF TRASH.` : ''} WATCH FOR BUBBLES.`, 2); }
+        }
+      }
+      // the waterfall curtain: going through it fills the screen with spray, so you can't see the road
+      const base = COURSE.look0.fogD;
+      if (me) {
+        let d = modN(me.prog) - TJ.WF; if (d > TK.N / 2) d -= TK.N;
+        const f = me.sc ? 0 : d > -4 && d < 7 ? 1 : d > -12 && d <= -4 ? (d + 12) / 8 : d >= 7 && d < 16 ? (16 - d) / 9 : 0;
+        if (f >= 1 && TJ.wet <= 0) { TJ.wet = 1; SFX.splash(); toast('💦 SPLASH! YOU CAN\'T SEE A THING! FOLLOW THE CURVE.', 1.6); }
+        if (f <= 0) TJ.wet = 0;
+        COURSE.look.fogD = base + 0.12 * f;
+        COURSE.look.fog = f > 0.3 ? '#a5d8e6' : COURSE.look0.fog;
+      }
+    }
+    function jungleShot(shot, k, dt) {
+      if (shot === 'temple') { const t = JUNGLE_SC[0], j = Math.max(0, TJ.DOOR - 30), [x, z] = scPos(t, j, -5), [tx, tz] = scPos(t, TJ.DOOR + 4, 0); return camTo([x, 7, z], [tx, 6, tz], k) || true; }
+      if (shot === 'plate') { const [i, lat] = TJ.PLATE, [ex, ez] = trackPos(i - 18, lat - 4), [tx, tz] = trackPos(i, lat); return camTo([ex, 4.5, ez], [tx, 0, tz], k) || true; }
+      if (shot === 'ball') { const i = TJ.HALL[0] + 40, [ex, ez] = trackPos(i + 30, 3), [tx, tz] = trackPos(i, 0); return camTo([ex, 4, ez], [tx, 4, tz], k) || true; }
+      if (shot === 'vine') { const sc = JUNGLE_SC[1], j = TJ.BR[0] - 3, [x, z] = scPos(sc, j, 7), [tx, tz] = scPos(sc, (TJ.BR[0] + TJ.BR[1]) / 2, 0); return camTo([x, 6, z], [tx, 0.5, tz], k) || true; }
+      if (shot === 'monkey') { const mk = TJ.monkeys[1], [ex, ez] = trackPos(mk.i - 18, -mk.s * 2), [tx, tz] = trackPos(mk.i, mk.s * 10); return camTo([ex, 5, ez], [tx, 7, tz], k) || true; }
+      if (shot === 'waterfall') { const i = TJ.WF, [ex, ez] = trackPos(i - 40, 3), [tx, tz] = trackPos(i, 0); return camTo([ex, 4, ez], [tx, 5, tz], k) || true; }
+      return false;
+    }
+    function jungleDraw(w, now) {
+      const T = RA.t, intro = G.mode === 'intro', ts = now / 1000;
+      // the secret door: a stone slab that sinks into the floor while it's open
+      { const t = JUNGLE_SC[0], j = TJ.DOOR, open = intro && cutShot === 'temple' ? (Math.sin(ts * 1.2) > 0 ? 1 : 0) : TJ.doorY, [x, z, yaw] = scPos(t, j, 0), y = 4 - open * 8.2, cw = t.w + 1.5;
+        w.put(x, y, z, cw * 2, 8, 1, '#a16207', yaw); w.put(x, y + 1.5, z, 3, 3, 1.1, '#facc15', yaw + 0.785, 0.4);
+        const [lx, lz] = scPos(t, j - 2, -cw + 0.5); w.put(lx, 8.8, lz, 0.8, 0.8, 0.8, TJ.doorT > 0 || open > 0.5 ? '#4ade80' : '#ef4444', 0, 1); }
+      // the pressure plate (sinks a little and glows when pressed)
+      { const [i, lat] = TJ.PLATE, [x, z, yaw] = trackPos(i, lat), on = TJ.doorT > 0; w.put(x, on ? 0.12 : 0.25, z, 3.6, 0.3, 3.6, on ? '#fde047' : '#ca8a04', yaw, on ? 0.9 : 0.35); }
+      // the rolling stone ball
+      const B = TJ.ball && (TJ.ball.on ? TJ.ball : null) || (intro && cutShot === 'ball' ? { p: TJ.HALL[0] + 4 + ((ts * 10) % 30), lat: 0, roll: ts * 3, out: 0 } : null);
+      if (B) {
+        const [x, z, yaw] = trackPos(B.p, B.lat), R = 6.2;
+        for (let k = -5; k <= 5; k++) { const y = (k / 5.5) * R, wd = 2 * Math.sqrt(Math.max(0.2, R * R - y * y)), c = (k + Math.floor(B.roll * 3)) % 2 ? '#a8a29e' : '#8a837d'; w.put(x, R + y, z, wd, R * 0.2 + 0.05, wd * 0.92, c, yaw + B.roll * 0.3); w.put(x, R + y, z, wd * 0.92, R * 0.2 + 0.05, wd, c, yaw + B.roll * 0.3 + 0.785); }
+        if (Math.random() < 0.5) burst(x + (Math.random() - 0.5) * 8, 0.5, z + (Math.random() - 0.5) * 8, '#a8a29e', 1, 3, 0.5, 0.25, 0, 8);
+      }
+      // monkeys in the branches, and bananas flying
+      for (const mk of TJ.monkeys) {
+        const [x, z] = trackPos(mk.i, mk.s * 10), face = Math.atan2(TK.NX[wrapI(mk.i)] * mk.s, TK.NZ[wrapI(mk.i)] * mk.s), bob = Math.sin(now * 0.006 + mk.i) * 0.2;
+        w.put(x, 7.5 + bob, z, 1.6, 1.8, 1.3, '#7c4a1e', face); w.put(x, 9.0 + bob, z, 1.3, 1.2, 1.2, '#7c4a1e', face);
+        for (const s of [-1, 1]) { const [ex, ez] = lw(x, z, face, s * 0.75, 0); w.put(ex, 9.2 + bob, ez, 0.4, 0.5, 0.2, '#e7c9a0', face); }
+        const [fx, fz] = lw(x, z, face, 0, 0.62); w.put(fx, 8.9 + bob, fz, 0.9, 0.8, 0.12, '#e7c9a0', face);
+        for (const s of [-0.25, 0.25]) { const [ex, ez] = lw(x, z, face, s, 0.7); w.put(ex, 9.1 + bob, ez, 0.15, 0.15, 0.06, '#111', face); }
+        const arm = mk.arm > 0 ? 1.6 : 0.3; for (const s of [-1, 1]) { const [ax, az] = lw(x, z, face, s * 1.0, 0); w.put(ax, 7.6 + (s > 0 ? arm : 0.3) + bob, az, 0.4, 1.5, 0.4, '#6b3f17', face); }
+        if (mk.arm <= 0) { const [bx, bz] = lw(x, z, face, 1.0, 0.4); w.put(bx, 8.6 + bob, bz, 0.25, 0.9, 0.25, '#fde047', face + 0.4, 0.3); }
+        const [tx, tz] = lw(x, z, face, 0, -0.9); w.put(tx, 6.9, tz, 0.25, 0.25, 2, '#6b3f17', face);
+      }
+      for (const n of TJ.nanas) { const f = n.t / n.T, [tx, tz] = trackPos(n.i, n.lat), x = n.fx + (tx - n.fx) * f, z = n.fz + (tz - n.fz) * f, y = 7.5 * (1 - f) + Math.sin(f * Math.PI) * 4; w.put(x, y, z, 0.9, 0.3, 0.3, '#fde047', f * 12); }
+      for (const p of TJ.peels) { const [x, z, yaw] = trackPos(p.i, p.lat); w.put(x, 0.17, z, 0.6, 0.1, 0.6, '#fde047', yaw, 0.3); for (let q = 0; q < 3; q++) { const a = q * 2.09 + p.i; w.put(x + Math.cos(a) * 0.5, 0.16, z + Math.sin(a) * 0.5, 0.25, 0.08, 0.8, '#facc15', -a + Math.PI / 2, 0.3); } }
+      // the vine bridge: planks hung on rope that swing from side to side
+      { const sc = JUNGLE_SC[1], [b0, b1] = TJ.BR, Tm = intro ? ts : T;
+        for (let j = b0 - 1; j <= b1 + 1; j++) {
+          const sw = tjSway(j, Tm), [x, z, yaw] = scPos(sc, j, sw), u = (j - b0) / Math.max(1, b1 - b0), sag = Math.sin(u * Math.PI) * 0.3;
+          w.put(x, 0.22 - sag, z, 7, 0.22, 0.8, j % 2 ? '#92400e' : '#a16207', yaw + Math.sin(Tm * 1.7) * 0.03);
+          if (j % 2 === 0) for (const s of [-1, 1]) { const [rx, rz] = scPos(sc, j, sw + s * 3.6); w.put(rx, 1.4 - sag, rz, 0.2, 0.2, 1.1, '#4ade80', yaw); w.put(rx, 0.8 - sag, rz, 0.12, 1.2, 0.12, '#15803d', yaw); }
+        }
+        // crocodiles
+        for (const c of TJ.crocs) {
+          const st = intro && cutShot === 'vine' ? (ts % 2.4 < 1.2 ? 'warn' : 'snap') : c.st, jc = b0 + c.u * (b1 - b0), off = st === 'swim' ? 7 + Math.sin(now * 0.001 + c.u * 9) * 1.5 : st === 'warn' ? 5 : 3.4;
+          const [x, z, yaw] = scPos(sc, jc + (st === 'swim' ? Math.sin(now * 0.0007 + c.u * 5) * 4 : 0), c.s * off), fy = yaw + (c.s > 0 ? -Math.PI / 2 : Math.PI / 2);
+          if (st === 'snap') {
+            const open = Math.abs(Math.sin(now * 0.02)) * 0.6;
+            w.put(x, 0.5, z, 1.6, 1.2, 4, '#3f6212', fy); const [hx, hz] = lw(x, z, fy, 0, -2.6);
+            w.put(hx, 1.6 + open, hz, 1.3, 0.4, 2.2, '#4d7c0f', fy, 0); w.put(hx, 1.0, hz, 1.2, 0.35, 2.1, '#4d7c0f', fy);
+            for (const s of [-0.4, 0.4]) { const [ex, ez] = lw(x, z, fy, s, -1.6); w.put(ex, 2.1 + open, ez, 0.3, 0.3, 0.3, '#facc15', 0, 0.8); }
+            if (Math.random() < 0.4) burst(hx, 1, hz, '#a5f3fc', 2, 4, 0.6, 0.2, 0, 10);
+          } else {
+            w.put(x, 0.12, z, 1.4, 0.2, 3.4, '#3f6212', fy);
+            for (const s of [-0.35, 0.35]) { const [ex, ez] = lw(x, z, fy, s, -1.2); w.put(ex, 0.3, ez, 0.3, 0.25, 0.3, '#facc15', 0, 0.6); }
+            if (st === 'warn') for (let q = 0; q < 3; q++) { const a = now * 0.01 + q * 2; w.put(x + Math.cos(a) * 1.2, 0.2 + ((now * 0.003 + q) % 1) * 0.6, z + Math.sin(a) * 1.2, 0.3, 0.3, 0.3, '#cffafe', 0, 0.6); }
+          }
+        }
+      }
+      // the waterfall curtain over the road: falling streaks, spray and a splash line
+      { const i = TJ.WF;
+        for (let q = -16; q <= 16; q += 1.6) {
+          const [x, z, yaw] = trackPos(i + (q % 3) * 0.2, q), y = ((now * 0.03 + q * 7.3) % 18);
+          w.put(x, 9, z, 1.4, 18, 0.5, Math.abs(Math.round(q / 1.6)) % 2 ? '#bae6fd' : '#e0f2fe', yaw, 0.35);
+          w.put(x, 18 - y, z, 0.6, 2.4, 0.6, '#f0f9ff', yaw, 0.6);
+        }
+        if (Math.random() < 0.6) { const [x, z] = trackPos(i, rand(-12, 12)); burst(x, 0.5, z, '#e0f2fe', 2, 5, 0.6, 0.3, 0, 8); }
+      }
+      // parrots flying round the pyramid
+      const [px, pz] = TJ.PYR;
+      for (const s of RA.gulls) { const x = px + Math.cos(s.a) * s.r * 1.3, z = pz + Math.sin(s.a) * s.r, y = s.h, yaw = -s.a, flap = Math.sin(now * 0.014 + s.r) * 0.5, rx2 = Math.cos(yaw), rz2 = -Math.sin(yaw), col = s.col || '#ef4444'; w.put(x, y, z, 0.6, 0.6, 1.5, col, yaw); w.put(x + rx2, y + flap * 0.5, z + rz2, 1.6, 0.1, 0.7, '#2563eb', yaw); w.put(x - rx2, y + flap * 0.5, z - rz2, 1.6, 0.1, 0.7, '#facc15', yaw); }
+    }
+    function jungleIntro() {
+      return [
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Deep in the steamy jungle, an ancient temple is FULL of trash. Welcome to the JUNGLE TEMPLE RALLY!' },
+        { who: 'boss', shot: 'waterfall', text: 'First, a WATERFALL pours right over the road. When you drive through it you can\'t see a thing. Remember: the road CURVES behind it.' },
+        { who: 'circuits', mood: 'good', shot: 'monkey', text: 'MONKEYS live in the trees. They throw BANANAS, and a banana peel spins you out. Dodge the yellow peels!' },
+        { who: 'circuits', mood: 'good', shot: 'plate', text: 'Right before the temple hallway is a golden PRESSURE PLATE. Drive over it and the SECRET DOOR into the big temple opens for a while. It is a shortcut!' },
+        { who: 'boss', shot: 'ball', text: 'Inside the temple hallway, a giant STONE BALL starts rolling behind you. Drive FAST, or it squashes you flat.' },
+        { who: 'boss', shot: 'temple', text: 'The door is on the right after the hallway. Through it, straight through the pyramid! Hurry: it shuts again.' },
+        { who: 'circuits', mood: 'good', shot: 'vine', text: 'The other shortcut is the VINE BRIDGE. It SWINGS, so steer against it or fall in the river. And when you see BUBBLES... a crocodile is about to snap!' },
+        ...raceRuleLines(),
+        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! And do NOT feed the monkeys.' }
+      ];
+    }
     // Each course: its track, dump stations, look, and the hooks that build and animate its world.
     const COURSES = {
       city: { key: 'city', pts: TRACK_PTS, stations: [255, 535, 805], trash: 340, seed: 2026, far: 520, mm: 160, orbit: [150, 95, 0], gantry: 'GARBAGE GP',
@@ -3482,7 +3904,9 @@
       volcano: { key: 'volcano', pts: VOLC_PTS, stations: [130, 560, 960], sc: VOLC_SC, trash: 380, seed: 777, far: 760, mm: 215, mmC: [34, -62], orbit: [280, 120, 0], gantry: 'VOLCANO GP', landCol: '#57534e',
         look: { sky: ['#1c0a0a', '#9a3412'], fog: '#3b1a12', fogD: 0.0048 }, ground: volcGround, build: volcBuild, tick: volcTick, draw: volcDraw, shot: volcShot, setup: volcSetup, minimap: volcMinimap, mmDraw: volcMmDraw, avoid: volcAvoid, botSpeed: volcBotSpeed, intro: volcIntro },
       tundra: { key: 'tundra', pts: TUNDRA_PTS, stations: [95, 680, 990], sc: TUNDRA_SC, afterSc: tundraSetJump, trash: 380, seed: 4242, far: 760, mm: 215, mmC: [3, -50], orbit: [280, 120, 0], gantry: 'TUNDRA GP', landCol: '#f8fafc',
-        look: { sky: ['#0b1a33', '#4b6f96'], fog: '#5f7c9a', fogD: 0.004 }, ground: tundraGround, build: tundraBuild, tick: tundraTick, draw: tundraDraw, shot: tundraShot, setup: tundraSetup, minimap: tundraMinimap, mmDraw: tundraMmDraw, avoid: tundraAvoid, botSpeed: tundraBotSpeed, grip: tundraGrip, intro: tundraIntro }
+        look: { sky: ['#0b1a33', '#4b6f96'], fog: '#5f7c9a', fogD: 0.004 }, ground: tundraGround, build: tundraBuild, tick: tundraTick, draw: tundraDraw, shot: tundraShot, setup: tundraSetup, minimap: tundraMinimap, mmDraw: tundraMmDraw, avoid: tundraAvoid, botSpeed: tundraBotSpeed, grip: tundraGrip, intro: tundraIntro },
+      jungle: { key: 'jungle', pts: JUNGLE_PTS, stations: [100, 440, 822, 1180], sc: JUNGLE_SC, afterSc: jungleAfterSc, trash: 440, seed: 9090, far: 760, mm: 225, mmC: [20, -60], orbit: [290, 120, 0], gantry: 'JUNGLE GP', landCol: '#4d7c0f',
+        look0: { sky: ['#0f3d2e', '#9bd3a8'], fog: '#3f6b4f', fogD: 0.0042 }, look: { sky: ['#0f3d2e', '#9bd3a8'], fog: '#3f6b4f', fogD: 0.0042 }, bridge: (x, z) => tjWater(x, z), ground: jungleGround, build: jungleBuild, tick: jungleTick, draw: jungleDraw, shot: jungleShot, setup: jungleSetup, minimap: jungleMinimap, mmDraw: jungleMmDraw, avoid: jungleAvoid, botSpeed: jungleBotSpeed, intro: jungleIntro }
     };
     let COURSE = COURSES.city;
     function setCourse(key) {
@@ -3753,6 +4177,7 @@
         for (let i = 0; i <= sc.L; i++) {
           const x = sc.X[i], z = sc.Z[i], yaw = sc.YAW[i], y = scGroundY(sc, i), nx = sc.NX[i], nz = sc.NZ[i];
           if (sc.jump && i > sc.jump.gap[0] && i < sc.jump.gap[1]) continue;
+          if (sc.skip && sc.skip(i)) continue;
           B.put(x, y + 0.07, z, sc.road * 2, 0.12, 1.4, sc.roadCol || '#26262c', yaw);
           if (i % 3 < 2) B.put(x, y + 0.14, z, 0.5, 0.04, 1.1, sc.col || '#c084fc', yaw, 0.8);
           for (const s of [-1, 1]) B.put(x + nx * s * (sc.road + 0.3), y + 0.16, z + nz * s * (sc.road + 0.3), 0.7, 0.3, 1.1, Math.floor(i / 3) % 2 ? (sc.col || '#a855f7') : '#f5f5f4', yaw);
@@ -4774,7 +5199,7 @@
         if (r.me) { mm.strokeStyle = '#fff'; mm.lineWidth = 2; mm.stroke(); }
       }
     }
-    const NEXT_RACE = { city: ['island', 'BOARD 3', '🌺 ALOHA ISLAND GP'], island: ['sf', 'BOARD 4', '🌉 SAN FRANTRASHCO GP'], sf: ['grave', 'BOARD 5', '🎃 HAUNTED GRAVEYARD GP'], grave: ['space', 'BOARD 6', '🚀 SPACE STATION GP'], space: ['volcano', 'BOARD 7', '🌋 VOLCANO MINE EXPRESS'], volcano: ['tundra', 'BOARD 8', '❄️ FROZEN TRASH TUNDRA'] };
+    const NEXT_RACE = { city: ['island', 'BOARD 3', '🌺 ALOHA ISLAND GP'], island: ['sf', 'BOARD 4', '🌉 SAN FRANTRASHCO GP'], sf: ['grave', 'BOARD 5', '🎃 HAUNTED GRAVEYARD GP'], grave: ['space', 'BOARD 6', '🚀 SPACE STATION GP'], space: ['volcano', 'BOARD 7', '🌋 VOLCANO MINE EXPRESS'], volcano: ['tundra', 'BOARD 8', '❄️ FROZEN TRASH TUNDRA'], tundra: ['jungle', 'BOARD 9', '🗿 JUNGLE TEMPLE RALLY'] };
     function raceResults() {
       G.mode = 'result';
       SFX.engineSet(false);
@@ -4787,8 +5212,9 @@
       // crossing the line first also unlocks the next board, even if a bot scored more points
       const first = mine.place === 1, unlock = RA.won || first;
       const isl = COURSE.key === 'island', sfc = COURSE.key === 'sf', grv = COURSE.key === 'grave', spc = COURSE.key === 'space', vol = COURSE.key === 'volcano';
-      const tun = COURSE.key === 'tundra';
-      if (tun) { if (RA.won) save.tundraWins = (save.tundraWins || 0) + 1; save.bestTundraPoints = Math.max(save.bestTundraPoints || 0, mine.pts); }
+      const tun = COURSE.key === 'tundra', jng = COURSE.key === 'jungle';
+      if (jng) { if (RA.won) save.jungleWins = (save.jungleWins || 0) + 1; save.bestJunglePoints = Math.max(save.bestJunglePoints || 0, mine.pts); }
+      else if (tun) { if (RA.won) save.tundraWins = (save.tundraWins || 0) + 1; if (unlock) save.jungleUnlocked = true; save.bestTundraPoints = Math.max(save.bestTundraPoints || 0, mine.pts); }
       else if (vol) { if (RA.won) save.volcanoWins = (save.volcanoWins || 0) + 1; if (unlock) save.tundraUnlocked = true; save.bestVolcanoPoints = Math.max(save.bestVolcanoPoints || 0, mine.pts); }
       else if (spc) { if (RA.won) save.spaceWins = (save.spaceWins || 0) + 1; if (unlock) save.volcanoUnlocked = true; save.bestSpacePoints = Math.max(save.bestSpacePoints || 0, mine.pts); }
       else if (grv) { if (RA.won) save.graveWins = (save.graveWins || 0) + 1; if (unlock) save.spaceUnlocked = true; save.bestGravePoints = Math.max(save.bestGravePoints || 0, mine.pts); }
@@ -4805,9 +5231,16 @@
       ];
       runDialog(RA.won ? [
         { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: table },
-        ...(tun ? [
+        ...(jng ? [
+          { who: 'boss', mood: 'gold', text: 'You outran the stone ball, dodged the bananas AND crossed the croc bridge. That was the wildest track of them all!' },
+          { who: 'boss', mood: 'gold', text: 'Every board is open now, and the whole world is a little cleaner. Go beat your best scores, Garbage Bot!', choices: again }
+        ] : tun ? [
           { who: 'boss', mood: 'gold', text: 'Ice, snowplows, penguins AND an avalanche, and you still won. You are one cool vacuum, Garbage Bot.' },
-          { who: 'boss', mood: 'gold', text: 'One more track is still being built: the JUNGLE TEMPLE. When it is ready... I will call you. Bring bug spray.', choices: again }
+          { who: 'boss', mood: 'gold', text: 'Now warm up in the JUNGLE TEMPLE RALLY: a rolling stone ball, banana-throwing monkeys, a secret temple door and a vine bridge over crocodiles. Bring bug spray.', choices: [
+            { label: '🗿 JUNGLE TEMPLE RALLY', fn: () => startRace('jungle') },
+            { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('tundra') },
+            { label: 'MENU', alt: true, fn: () => goTitle(true) }
+          ] }
         ] : vol ? [
           { who: 'boss', mood: 'gold', text: 'You dodged the train, the rocks AND the lava. Mount Magmore has never seen a vacuum that fast.' },
           { who: 'boss', mood: 'gold', text: 'Now cool off at the FROZEN TRASH TUNDRA: slippery ice, snowplows, penguins, an avalanche, a frozen lake and a SKI JUMP. Bring a sweater.', choices: [
@@ -5432,6 +5865,7 @@
     const spaceOpen = () => !!(save.spaceUnlocked || save.graveWins > 0);
     const volcanoOpen = () => !!(save.volcanoUnlocked || save.spaceWins > 0);
     const tundraOpen = () => !!(save.tundraUnlocked || save.volcanoWins > 0);
+    const jungleOpen = () => !!(save.jungleUnlocked || save.tundraWins > 0);
     function openMenu() {
       showOnly(ui.menu);
       const rc = $('card-race');
@@ -5476,6 +5910,12 @@
       $('tundra-desc').textContent = tOpen
         ? `Race 3 bots through snow and ice under the northern lights. Slide on the ice, pass the snowplows, stop for penguins, keep right after the avalanche, and take the FROZEN LAKE or the SKI JUMP.${save.bestTundraPoints ? ' Best: ' + save.bestTundraPoints + ' pts.' : ''}`
         : 'Win Board 7 (or cross its finish line first) to unlock. Race through snow and ice under the northern lights: slippery ice, snowplows, penguins, an avalanche, a frozen lake and a ski jump.';
+      const jc = $('card-jungle'), jOpen = jungleOpen();
+      jc.classList.toggle('locked', !jOpen);
+      jc.classList.toggle('ready', jOpen);
+      $('jungle-desc').textContent = jOpen
+        ? `Race 3 bots through the jungle and an ancient temple. Outrun the rolling stone ball, dodge banana peels, drive through the waterfall, step on the plate for the SECRET DOOR or cross the swinging VINE BRIDGE.${save.bestJunglePoints ? ' Best: ' + save.bestJunglePoints + ' pts.' : ''}`
+        : 'Win Board 8 (or cross its finish line first) to unlock. Race through the jungle: a rolling stone ball, banana-throwing monkeys, a waterfall over the road, a secret temple door and a swinging vine bridge over crocodiles.';
     }
     const RULES = {
       office: { kicker: 'BOARD 1 · HOW TO PLAY', title: "THE BOSS'S OFFICE", body: `
@@ -5541,6 +5981,13 @@
         <div>• ⛷️ <b>SKI JUMP</b>: a shortcut over a snowy ridge. Hit the ramp at <b>full speed</b> or wipe out.</div>
         <div>• 🚜 <b>SNOWPLOWS</b> push a wall of snow down one lane: pass in the other lane. 🐧 <b>PENGUINS</b> cross the road: slow down! 🏔️ On <b>lap 2</b> an <b>AVALANCHE</b> buries the left side of the west road: keep <b>right</b>.</div>
         <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS. Power-ups every <b>8 pieces dumped</b>; a shield blocks a snowplow once.</div>
+        <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` },
+      jungle: { kicker: 'BOARD 9 · PROTOTYPE', title: 'JUNGLE TEMPLE RALLY', body: `
+        <div>• Race <b>3 laps</b> through the jungle and an ancient temple against 3 garbage bots.</div>
+        <div>• 🗿 <b>SECRET DOOR</b>: drive over the golden <b>PRESSURE PLATE</b> and the door into the big temple opens for a few seconds. It's a shortcut straight through the pyramid!</div>
+        <div>• 🌿 <b>VINE BRIDGE</b>: a shortcut over the river. The bridge <b>swings</b>: steer against it or fall in. When you see <b>bubbles</b>, a <b>crocodile</b> is about to snap at that side!</div>
+        <div>• 🪨 In the <b>temple hallway</b> a giant <b>STONE BALL</b> rolls after you: drive fast or get squashed. 🐒 <b>Monkeys</b> throw <b>banana peels</b> that spin you out. 💦 A <b>waterfall</b> pours over the road: you can't see through it, and the road curves behind it.</div>
+        <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS. Power-ups every <b>8 pieces dumped</b>; a shield blocks the ball, a peel or a croc once.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` }
     };
     let rulesBoard = 'office';
@@ -5560,9 +6007,10 @@
     $('card-grave').addEventListener('click', () => { if (graveOpen()) openRules('grave'); else toast('🔒 WIN BOARD 4 FIRST!', 1.5); });
     $('card-space').addEventListener('click', () => { if (spaceOpen()) openRules('space'); else toast('🔒 WIN BOARD 5 FIRST!', 1.5); });
     $('card-volcano').addEventListener('click', () => { if (volcanoOpen()) openRules('volcano'); else toast('🔒 WIN BOARD 6 FIRST!', 1.5); });
+    $('card-jungle').addEventListener('click', () => { if (jungleOpen()) openRules('jungle'); else toast('🔒 WIN BOARD 8 FIRST!', 1.5); });
     $('card-tundra').addEventListener('click', () => { if (tundraOpen()) openRules('tundra'); else toast('🔒 WIN BOARD 7 FIRST!', 1.5); });
     $('btn-rules-back').addEventListener('click', () => openMenu());
-    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space', 'volcano', 'tundra'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
+    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space', 'volcano', 'tundra', 'jungle'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
     ui.pause.addEventListener('click', () => goTitle(true));
 
     // =====================================================================
@@ -5593,7 +6041,7 @@
       render(G.scene === 'race' ? COURSE.far : G.scene === 'battle' ? 320 : 200);
     }
     goTitle(false);
-    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, TN, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
+    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, TN, TJ, JUNGLE_SC, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
     requestAnimationFrame(frame);
     } catch (err) { showFatalError(err && err.stack ? err.stack : err); }
   })();
