@@ -243,6 +243,11 @@
         <div class="name">ALOHA ISLAND GRAND PRIX</div>
         <div class="desc" id="island-desc">Win Board 2 to unlock. Race around a giant tropical island with a volcano in the middle.</div>
       </button>
+      <button class="board-card locked" id="card-sf">
+        <div class="num">BOARD 4 · PROTOTYPE</div>
+        <div class="name">SAN FRANTRASHCO GRAND PRIX</div>
+        <div class="desc" id="sf-desc">Win Board 3 to unlock. Race over the Golden Grime Bridge, through the airport, past the cable cars and down the crookedest street.</div>
+      </button>
       <div class="menu-sep">🥊 BOT BRAWL · BATTLE BOARDS</div>
       <button class="board-card ready" id="card-bt-junk">
         <div class="num">BATTLE 1 · PROTOTYPE</div>
@@ -645,7 +650,59 @@
           }
         }
       };
-      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem };
+      // ---- Cable Car Shuffle (San Frantrashco): a swinging jazz shuffle in F, 32 bars ----
+      // Each 16-step "bar" here holds two real bars of swung 8th notes: a walking upright bass,
+      // brushes and a ride cymbal, Charleston piano chords, a clarinet melody (a muted trumpet
+      // takes it the second time round), cable car bells, and a foghorn to open.
+      function cbell(c, o, t, v) { for (const [f, k] of [[1568, 1], [3951, 0.4], [5274, 0.25]]) osc(c, o, t, 'sine', f, 0.8, v * k, 0.002); }
+      function foghorn(c, o, t) { for (const [f, d] of [[110, 0], [82.4, 1.15]]) { osc(c, o, t + d, 'sawtooth', f, 1.0, 0.08, 0.25, 420, 2); osc(c, o, t + d, 'sine', f / 2, 1.0, 0.14, 0.25); } }
+      const SHUF_CH = [[41, '6'], [38, '7'], [43, 'm7'], [36, '7'], [41, '6'], [41, '7'], [46, '6'], [47, 'o7'], [45, 'm7'], [38, '7'], [43, 'm7'], [36, '7'], [41, '6'], [38, '7'], [43, 'm7'], [36, '7']];
+      const SHUF_TONES = { '6': [4, 7, 9], '7': [4, 7, 10], m7: [3, 7, 10], o7: [3, 6, 9] };
+      const SHUF_LEAD = (() => {
+        const L = [];
+        [[[0, 72, 2], [2, 69, 1], [3, 72, 1], [4, 74, 2], [6, 72, 2]], [[0, 69, 3], [3, 66, 1], [4, 69, 2], [6, 72, 2]], [[0, 70, 1], [1, 69, 1], [2, 67, 2], [4, 74, 2], [6, 70, 2]], [[0, 69, 2], [2, 67, 2], [4, 64, 2], [6, 67, 2]],
+          [[0, 65, 1], [1, 69, 1], [2, 72, 1], [3, 77, 3], [6, 74, 2]], [[0, 75, 2], [2, 74, 2], [4, 72, 2], [6, 69, 2]], [[0, 74, 4], [4, 70, 2], [6, 67, 2]], [[0, 68, 2], [2, 71, 2], [4, 74, 2], [6, 77, 2]],
+          [[0, 76, 3], [3, 72, 1], [4, 69, 4]], [[0, 78, 2], [2, 76, 1], [3, 74, 1], [4, 72, 2], [6, 69, 2]], [[0, 70, 2], [2, 74, 2], [4, 77, 2], [6, 74, 2]], [[0, 76, 6]],
+          [[0, 72, 1], [1, 74, 1], [2, 77, 2], [4, 74, 1], [5, 72, 1], [6, 69, 2]], [[0, 66, 2], [2, 69, 2], [4, 72, 2], [6, 75, 2]], [[0, 74, 2], [2, 70, 2], [4, 72, 2], [6, 64, 2]], [[0, 65, 4]]
+        ].forEach((bar, b) => bar.forEach(([s, m, d]) => (L[b * 8 + s] = [m, d])));
+        return L;
+      })();
+      function clarinet(c, o, t, m, dur) {
+        const x = osc(c, o, t, 'square', mf(m), dur, 0.05, 0.025, 1700, 1);
+        const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.5; lg.gain.value = mf(m) * 0.006;
+        lfo.connect(lg); lg.connect(x.frequency); lfo.start(t + 0.12); lfo.stop(t + dur + 0.1);
+        osc(c, o, t, 'sine', mf(m), dur, 0.03, 0.02);
+      }
+      function mutedTrumpet(c, o, t, m, dur) {
+        const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2.4; bp.frequency.setValueAtTime(800, t); bp.frequency.exponentialRampToValueAtTime(1700, t + 0.09); bp.connect(o);
+        const x = osc(c, bp, t, 'sawtooth', mf(m), dur, 0.11, 0.015);
+        const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6; lg.gain.value = mf(m) * 0.005;
+        lfo.connect(lg); lg.connect(x.frequency); lfo.start(t + 0.1); lfo.stop(t + dur + 0.1);
+      }
+      const shuffle = {
+        bpm: 84, swing: 0.33, bars: 16, start: foghorn, lead: 2.4,
+        play(c, o, step, t, d16) {
+          const rb = (step >> 3) % 16, s = step & 7, chorus = step >> 7, [root, q] = SHUF_CH[rb], tones = SHUF_TONES[q], next = SHUF_CH[(rb + 1) % 16][0];
+          // ride cymbal "ding, ding-a ding", brushes and the hi-hat foot on 2 and 4, a feathered kick
+          if (s % 2 === 0 || s === 3 || s === 7) hit(c, o, t, s % 2 ? 0.12 : 0.3, s % 2 ? 0.025 : 0.04, 'bandpass', 6800, 3);
+          if (s === 2 || s === 6) { hit(c, o, t, 0.24, 0.06, 'bandpass', 2600, 0.6); DR.hat(c, o, t, 0.025); }
+          if (s === 0 || s === 4) DR.kick(c, o, t, 0.2);
+          // walking upright bass: root, third, fifth, then a step into the next chord
+          if (s % 2 === 0) {
+            const beat = s >> 1, m = beat === 0 ? root : beat === 1 ? root + tones[0] : beat === 2 ? root + 7 : next + (next > root ? -1 : 1);
+            osc(c, o, t, 'triangle', mf(m), d16 * 1.6, 0.3, 0.006, 900); osc(c, o, t, 'sine', mf(m), d16 * 1.1, 0.13, 0.004);
+          }
+          // piano: the Charleston rhythm (beat 1 and the "and" of 2)
+          if (s === 0 || s === 3) for (const m of [root + 12, ...tones.map((iv) => root + 24 + iv)]) { osc(c, o, t, 'triangle', mf(m), s ? 0.16 : 0.3, 0.045, 0.003, 2600); osc(c, o, t, 'sine', mf(m + 12), s ? 0.1 : 0.2, 0.012, 0.003); }
+          // the melody: clarinet the first time, a muted trumpet the second
+          const n = SHUF_LEAD[rb * 8 + s];
+          if (n) (chorus ? mutedTrumpet : clarinet)(c, o, t, n[0], n[1] * d16 * 0.95);
+          // cable car bells, and the foghorn again at the top of the second chorus
+          if ((rb === 11 || rb === 15) && (s === 4 || s === 5)) cbell(c, o, t, 0.05);
+          if (step === 128) foghorn(c, o, t);
+        }
+      };
+      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle };
       const M = { want: null, song: null, step: 0, next: 0, timer: 0, out: null };
       function musicStop() {
         if (M.timer) clearInterval(M.timer); M.timer = 0; M.song = null;
@@ -714,6 +771,10 @@
         flame() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.26, 0.14, 'bandpass', 700); },
         flip() { const c = ac(); if (!c) return; const t = c.currentTime; tone(c, 'triangle', 180, 720, t, 0.22, 0.2); noise(c, t, 0.12, 0.2, 'lowpass', 900); },
         dash() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.55, 0.22, 'highpass', 900); tone(c, 'sawtooth', 110, 420, t, 0.5, 0.08); },
+        bell() { const c = ac(); if (!c) return; const t = c.currentTime; cbell(c, c.destination, t, 0.12); cbell(c, c.destination, t + 0.2, 0.12); },
+        horn() { const c = ac(); if (!c) return; foghorn(c, c.destination, c.currentTime); },
+        bark() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.2]) { const x = osc(c, c.destination, t + d, 'square', 470, 0.1, 0.07, 0.005, 1300, 2); x.frequency.exponentialRampToValueAtTime(260, t + d + 0.11); } },
+        jet() { const c = ac(); if (!c) return; const t = c.currentTime; const s = c.createBufferSource(); s.buffer = nbuf(c); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(1800, t + 1.2); f.frequency.linearRampToValueAtTime(300, t + 3); const g = c.createGain(); env(c, g, t, 0.9, 0.22, 2.2); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t + 3.2); osc(c, c.destination, t, 'sawtooth', 1900, 2.4, 0.012, 0.6, 3000); },
         engineSet(on, speed01) {
           const c = on ? ac() : ctx;
           if (!c) return;
@@ -1193,7 +1254,7 @@
       G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', Q: '010101101111011', K: '101101110101101', L: '100100100100111', M: '101111111101101',
       N: '110101101101101', O: '010101101101010', P: '110101110100100', R: '110101110101101', S: '011100010001110', T: '111010010010010',
       U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
-      '1': '010110010010111', '2': '110001010100111', '3': '110001010001110', '!': '010010010000010', '-': '000000111000000', '.': '000000000000010', ' ': '000000000000000'
+      '1': '010110010010111', '2': '110001010100111', '3': '110001010001110', '0': '111101101101111', '4': '101101111001001', '5': '111100110001110', '6': '011100111101111', '7': '111001010010010', '8': '111101111101111', '9': '111101111001110', '!': '010010010000010', '-': '000000111000000', '.': '000000000000010', ' ': '000000000000000'
     };
     // Text faces direction yaw (readers stand in front of it). (x,y,z) = center of the text's baseline row.
     function voxText(b, text, x, y, z, yaw, px, color, glow = 0.6) {
@@ -1679,10 +1740,13 @@
         let dx = X[b] - X[a], dz = Z[b] - Z[a]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
         DX[i] = dx; DZ[i] = dz; NX[i] = -dz; NZ[i] = dx; YAW[i] = Math.atan2(-dx, -dz);
       }
-      return { N, X, Z, DX, DZ, NX, NZ, YAW, step: L / N };
+      return { N, X, Z, DX, DZ, NX, NZ, YAW, Y: new Float32Array(N), step: L / N };
     }
     let TK = buildTrack(TRACK_PTS);
     const wrapI = (i) => ((Math.floor(i) % TK.N) + TK.N) % TK.N;
+    // road height (TK.Y: hills and bridges; flat courses keep it at 0)
+    function trackY(prog) { const i0 = wrapI(prog), f = prog - Math.floor(prog); return lerp(TK.Y[i0], TK.Y[(i0 + 1) % TK.N], f); }
+    const racerY = (r) => (r.me ? trackY(r.idx + ((r.x - TK.X[r.idx]) * TK.DX[r.idx] + (r.z - TK.Z[r.idx]) * TK.DZ[r.idx]) / TK.step) : trackY(r.prog));
     function trackPos(prog, lat) {
       const i0 = wrapI(prog), i1 = (i0 + 1) % TK.N, f = prog - Math.floor(prog);
       const x = lerp(TK.X[i0], TK.X[i1], f), z = lerp(TK.Z[i0], TK.Z[i1], f);
@@ -1725,17 +1789,389 @@
     const PU_KEYS = Object.keys(POWERUPS);
     const RACE_SPOTS = { landfill: [5, 45], incin: [-92, -68], stands: [10, 152] };
 
+    // ---------------------------------------------------------------------
+    // BOARD 4 (PROTOTYPE): SAN FRANTRASHCO GRAND PRIX. A foggy city of hills by a bay.
+    // Laps: the waterfront (wharf, sea lions) → Chinatown gate → the Golden Grime Bridge
+    // (orange, in the fog) → through the airport terminal and under a taxiway where jets
+    // cross → back over the gray Bay Bridge → up the big hill beside the cable cars →
+    // down the crookedest street in the world → the pit. TK.Y carries the hills and bridges.
+    // ---------------------------------------------------------------------
+    const SF_PTS = [[20, 12], [-30, 12], [-80, 10], [-115, 0], [-134, -22], [-138, -50], [-138, -90], [-136, -122], [-122, -152], [-90, -170], [-45, -176], [0, -176], [45, -176], [90, -172], [126, -156], [150, -126], [160, -90], [164, -50], [166, -10], [166, 30], [160, 72], [138, 100], [104, 108], [66, 108], [38, 100], [24, 80], [36, 62], [66, 58], [96, 56], [118, 46], [120, 26], [104, 15], [84, 14], [56, 13]];
+    const SF = { cars: [], lions: [], hornT: 0, barkT: 0, jetCyc: [-1, -1],
+      GG: [192, 232], GGA: [168, 262], BAY: [632, 672], BAYA: [604, 700], TAXI: 500, TERM: [384, 470], CROOK: [935, 1003], CARS: [[705, 835], [852, 932]], GATE: 112,
+      ALC: [12, -70], PYR: [-34, 74], TOWER: [92, 146], WHARF: [-42, -40], RUNWAY: -222, CAR_LAT: -3.8 };
+    const sfSS = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+    const sfWet = (x, z) => x < -192 || x > 206 || (z < -28 + 3 * Math.sin(x / 17) && z > -112 + 3 * Math.sin(x / 23));
+    // the big hill in the southeast, and the green hills far to the north past the airport
+    const sfHill = (x, z) => 14 * sfSS((z - 40) / 60) * sfSS((x + 10) / 30) + 20 * sfSS((-z - 246) / 40);
+    function sfBridgeY(x, z) { if (Math.abs(x + 138) > 30 && Math.abs(x - 163) > 30) return 0; return 7.5 * sfSS((Math.min(z + 112, -28 - z) + 16) / 22); }
+    function sfHeight(T) {
+      const N = T.N; let a = new Float32Array(N);
+      for (let i = 0; i < N; i++) a[i] = Math.max(sfHill(T.X[i], T.Z[i]), sfBridgeY(T.X[i], T.Z[i]));
+      for (let pass = 0; pass < 2; pass++) { const b = new Float32Array(N); for (let i = 0; i < N; i++) { let s = 0; for (let k = -6; k <= 6; k++) s += a[(i + k + N) % N]; b[i] = s / 13; } a = b; }
+      T.Y = a;
+    }
+    // nearest track sample (every 2nd), its distance, and the lowest road height within 16 units
+    function sfNearest(x, z) { let best = 0, bd = 1e12, lo = 1e9; for (let i = 0; i < TK.N; i += 2) { const d = (TK.X[i] - x) ** 2 + (TK.Z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } if (d < 256 && TK.Y[i] < lo) lo = TK.Y[i]; } return [best, Math.sqrt(bd), lo]; }
+    function sfGround(B, r) {
+      for (let x = -720; x < 720; x += 40) for (let z = -720; z < 720; z += 40) B.put(x + 20, -1.1, z + 20, 40, 1, 40, r() < 0.5 ? '#3a6f8f' : '#376b8a');
+      for (let x = -282; x < 282; x += 6) for (let z = -282; z < 282; z += 6) {
+        const cx = x + 3, cz = z + 3, v = r();
+        if (sfWet(cx, cz)) continue;
+        const shore = sfWet(cx + 6, cz) || sfWet(cx - 6, cz) || sfWet(cx, cz + 6) || sfWet(cx, cz - 6);
+        const [, d, lo] = sfNearest(cx, cz);
+        let top = sfHill(cx, cz);
+        if (d < 18) top = Math.min(top, lo - 0.2);
+        let col;
+        if (shore) col = v < 0.5 ? '#a8a29e' : '#9c958c'; // sea wall
+        else if (cz < -112) col = cz < -238 ? (v < 0.5 ? '#6b8e4e' : '#5f8445') : cz < -196 && cz > -248 ? (v < 0.5 ? '#7a9a5a' : '#86a565') : v < 0.5 ? '#9ca3af' : '#a3a9b3';
+        else if (d < 16) col = v < 0.5 ? '#b8b2a7' : '#b1ab9f'; // sidewalk
+        else if (top > 2.5) col = v < 0.3 ? '#7c9a5a' : v < 0.65 ? '#b9a98f' : '#ae9f86';
+        else col = v < 0.33 ? '#8f8a80' : v < 0.66 ? '#99948a' : '#86817a';
+        if (!shore && cz > -28 && d > 22 && r() < 0.05) col = '#5f8f45'; // little parks
+        B.put(cx, (top - 1) / 2, cz, 6, top + 1, 6, col);
+      }
+    }
+    function sfJet(w, x, y, z, yaw, s, col) { // a passenger jet; its nose points along yaw
+      const P = (fx, fy, fz, sx, sy, sz, c, g) => { const [px, pz] = lw(x, z, yaw, fx * s, fz * s); w.put(px, y + fy * s, pz, sx * s, sy * s, sz * s, c, yaw, g || 0); };
+      P(0, 1.8, 0, 3, 3, 20, '#f8fafc'); P(0, 1.8, -10.6, 2.2, 2.2, 1.4, '#f1f5f9'); P(0, 2.6, -11.1, 1.7, 0.6, 0.5, '#1e293b');
+      P(0, 1.1, 0, 3.06, 0.6, 20, col);
+      P(0, 1.4, 0.6, 25, 0.5, 4.6, '#e2e8f0'); P(-5.2, 0.5, -0.6, 1.5, 1.5, 3.4, '#94a3b8'); P(5.2, 0.5, -0.6, 1.5, 1.5, 3.4, '#94a3b8');
+      P(0, 5, 8.8, 0.5, 4.8, 3.2, col); P(0, 2.4, 9.4, 8.6, 0.4, 2.2, '#e2e8f0');
+      for (let k = -7; k <= 6; k += 1.6) for (const sd of [-1.54, 1.54]) P(sd, 2.3, k, 0.1, 0.55, 0.7, '#1e3a5f');
+      if (y > 0.6) for (const sd of [-1, 1]) P(sd * 12.5, 1.5, 1, 0.5, 0.5, 0.5, sd < 0 ? '#ef4444' : '#22c55e', 1);
+    }
+    function sfSuspension(B, towers, a0, a1, col, H, lights) {
+      const [t0, t1] = towers;
+      for (const ti of towers) {
+        const yaw = TK.YAW[ti], y = TK.Y[ti];
+        for (const s of [-1, 1]) { const [x, z] = trackPos(ti, s * 14.8); B.put(x, (H - 3) / 2, z, 2.2, H + 3, 2.8, col, yaw); B.put(x, -0.9, z, 4.4, 2, 5, '#57534e', yaw); }
+        const [x, z] = trackPos(ti, 0);
+        for (const hy of [y + 9, (y + 9 + H) / 2, H - 1.2]) B.put(x, hy, z, 31.8, 1.6, 2, col, yaw);
+      }
+      for (const ai of [a0, a1]) for (const s of [-1, 1]) { const [x, z] = trackPos(ai, s * 14.8); B.put(x, TK.Y[ai] + 1, z, 4, 3, 4, '#78716c', TK.YAW[ai]); }
+      const ease = (f) => f * f * 0.65 + f * 0.35;
+      const cy = (i) => {
+        if (i <= t0) return lerp(TK.Y[a0] + 2.5, H, ease((i - a0) / (t0 - a0)));
+        if (i >= t1) return lerp(TK.Y[a1] + 2.5, H, ease((a1 - i) / (a1 - t1)));
+        const f = (i - t0) / (t1 - t0), yd = trackY(i); return yd + 3 + (H - yd - 3) * (2 * f - 1) ** 2;
+      };
+      for (let i = a0; i < a1; i++) {
+        const yaw = TK.YAW[i], y1 = cy(i), y2 = cy(i + 1);
+        for (const s of [-1, 1]) {
+          const [x, z] = trackPos(i + 0.5, s * 14.8);
+          B.put(x, (y1 + y2) / 2, z, 0.55, Math.abs(y2 - y1) + 0.55, 1.1, col, yaw);
+          if (i % 3 === 0 && i > a0 + 2 && i < a1 - 2 && Math.abs(i - t0) > 1 && Math.abs(i - t1) > 1) { const yd = TK.Y[i]; B.put(x, (yd + y1) / 2, z, 0.18, Math.max(0.1, y1 - yd), 0.18, col, yaw); }
+          if (lights && i % 2 === 0) B.put(x, y1 + 0.45, z, 0.4, 0.4, 0.4, '#fef9c3', 0, 0.9);
+        }
+        if (i % 12 === 0 && sfWet(TK.X[i], TK.Z[i])) for (const s of [-1, 1]) { const [x, z] = trackPos(i, s * 9); B.put(x, (TK.Y[i] - 2) / 2 - 0.5, z, 1.8, TK.Y[i] + 1, 1.8, '#57534e', TK.YAW[i]); }
+      }
+    }
+    function sfHouse(B, x, z, yaw, w, h, d, col, trim, r) { // a painted wooden row house, front gable facing yaw
+      const g = sfHill(x, z) - 0.3;
+      B.put(x, g + h / 2, z, w, h, d, col, yaw);
+      for (let k = 0; k < 5; k++) { const ww = w - k * (w / 5.5); if (ww < 0.8) break; B.put(x, g + h + 0.35 + k * 0.7, z, ww, 0.7, d + 0.3, k === 0 ? trim : col, yaw); }
+      const F = (fx, fz) => lw(x, z, yaw, fx, fz);
+      { const [bx, bz] = F(-w * 0.2, -d / 2 - 0.55); B.put(bx, g + h * 0.42, bz, w * 0.42, h * 0.62, 1.1, trim, yaw); }
+      for (const fy of [0.3, 0.62]) { const [bx, bz] = F(-w * 0.2, -d / 2 - 1.12); B.put(bx, g + h * fy, bz, w * 0.32, 1.3, 0.1, r() < 0.4 ? '#fde68a' : '#1e3a5f', yaw, 0.35); }
+      { const [dx, dz] = F(w * 0.28, -d / 2 - 0.06); B.put(dx, g + 1.3, dz, 1.1, 2.5, 0.12, trim === '#f8fafc' ? '#7c2d12' : '#f8fafc', yaw); }
+      { const [dx, dz] = F(w * 0.28, -d / 2 - 0.8); B.put(dx, g + 0.25, dz, 1.6, 0.5, 1.5, '#e7e5e4', yaw); }
+      { const [cx2, cz2] = F(0, -d / 2 - 0.08); B.put(cx2, g + h - 0.3, cz2, w + 0.2, 0.4, 0.2, trim, yaw); }
+    }
+    function sfBuild(B, r) {
+      const N = TK.N, at = (i, lat) => { const [x, z, yaw] = trackPos(i, lat); return [x, z, yaw, trackY(i)]; };
+      // ---- the two bridges ----
+      sfSuspension(B, SF.GG, SF.GGA[0], SF.GGA[1], '#c2410c', 44, false);
+      sfSuspension(B, SF.BAY, SF.BAYA[0], SF.BAYA[1], '#94a3b8', 36, true);
+      { const i = SF.GG[0], [x, z, , y] = at(i, 0), face = Math.atan2(TK.DX[i], TK.DZ[i]); voxText(B, 'GOLDEN GRIME BRIDGE', x - TK.DX[i] * 1.06, y + 8.45, z - TK.DZ[i] * 1.06, face, 0.24, '#fef3c7', 0.8); }
+      { const i = SF.BAY[0], [x, z, , y] = at(i, 0), face = Math.atan2(TK.DX[i], TK.DZ[i]); voxText(B, 'BAY BRIDGE', x - TK.DX[i] * 1.06, y + 8.45, z - TK.DZ[i] * 1.06, face, 0.24, '#1e3a5f', 0.5); }
+      // ---- Alcatrash, the old prison island ----
+      {
+        const [ax, az] = SF.ALC;
+        for (let k = 0; k < 4; k++) { const rad = 17 - k * 3.6; for (let q = 0; q < 10; q++) { const a = (q / 10) * 6.28 + k; B.put(ax + Math.cos(a) * rad * 0.6, -0.4 + k * 1.8, az + Math.sin(a) * rad * 0.42, rad * 0.95, 2.2, rad * 0.7, k < 2 ? '#78716c' : '#8b8577', a); } }
+        const py = 6.3;
+        B.put(ax, py + 3, az - 1, 18, 6, 8, '#d6d3d1'); B.put(ax, py + 6.3, az - 1, 18.6, 0.6, 8.6, '#a8a29e');
+        for (const wy of [py + 1.7, py + 4]) for (let k = -7.2; k <= 7.3; k += 1.6) B.put(ax + k, wy, az + 3.06, 0.6, 1.1, 0.1, '#292524');
+        B.put(ax + 11, py + 4.5, az + 2, 1.6, 11, 1.6, '#f5f5f4'); B.put(ax + 11, py + 10.6, az + 2, 2.2, 1.5, 2.2, '#fde68a', 0, 1); B.put(ax + 11, py + 11.7, az + 2, 1.4, 0.7, 1.4, '#3f3f46');
+        B.put(ax - 11, py + 5.5, az - 3, 3, 2.6, 3, '#a8a29e'); for (const [a, b2] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) B.put(ax - 11 + a, py + 2.1, az - 3 + b2, 0.25, 4.2, 0.25, '#57534e');
+        voxText(B, 'ALCATRASH', ax, 3.4, az + 7.6, Math.PI, 0.42, '#f5f5f4', 0.5);
+      }
+      // ---- the wharf: piers, sheds and the sea lion docks ----
+      ['33', '35', '37', '39', '41', '43'].forEach((num, k) => {
+        const px = -112 + k * 28;
+        B.put(px, 0.3, -42, 7, 0.5, 28, '#8b6b4a');
+        for (let pz = -30; pz >= -54; pz -= 4) for (const sd of [-3.2, 3.2]) B.put(px + sd, -0.4, pz, 0.6, 1.4, 0.6, '#5b4330');
+        B.put(px, 2.6, -50, 6.4, 4.2, 6, ['#b45309', '#0f766e', '#b91c1c', '#1d4ed8', '#7c3aed', '#15803d'][k]); B.put(px, 4.9, -50, 7, 0.5, 6.6, '#44403c');
+        voxText(B, 'PIER ' + num, px, 3.2, -46.9, Math.PI, 0.2, '#fef3c7', 0.7);
+      });
+      for (const [rx, rz] of [[-42, -36], [-42, -46], [-70, -40], [-14, -44]]) B.put(rx, -0.35, rz, 7, 0.4, 5, '#a16207');
+      // ---- the painted wooden houses on the waterfront row ----
+      const LADY = [['#f9a8d4', '#f8fafc'], ['#93c5fd', '#fef3c7'], ['#fde68a', '#7c2d12'], ['#a7f3d0', '#f8fafc'], ['#c4b5fd', '#fde68a'], ['#fdba74', '#f8fafc'], ['#fca5a5', '#1e3a5f']];
+      LADY.forEach(([c1, c2], k) => sfHouse(B, -128 + k * 8.8, 40, 0, 8, 8, 10, c1, c2, r));
+      // ---- the pyramid tower downtown ----
+      {
+        const [px, pz] = SF.PYR;
+        for (let k = 0; k < 22; k++) { const sz = 17 * (1 - k / 23); B.put(px, k * 3 + 1.5, pz, sz, 3, sz, k % 2 ? '#e5e7eb' : '#f8fafc'); if (k % 2 === 0) B.put(px, k * 3 + 1.6, pz, sz + 0.12, 0.9, sz + 0.12, '#94a3b8'); }
+        B.put(px, 72, pz, 0.9, 12, 0.9, '#e5e7eb'); B.put(px, 78.4, pz, 0.6, 0.6, 0.6, '#ef4444', 0, 1);
+      }
+      // ---- the round tower on top of the hill ----
+      {
+        const [tx, tz] = SF.TOWER, g = sfHill(tx, tz);
+        B.put(tx, g + 11, tz, 4.6, 22, 4.6, '#f5f5f4'); for (let k = 0; k < 4; k++) B.put(tx, g + 11, tz, 5, 22, 1, '#e7e5e4', (k * Math.PI) / 4);
+        B.put(tx, g + 22.6, tz, 5.6, 1.2, 5.6, '#e7e5e4'); for (let k = 0; k < 4; k++) B.put(tx, g + 21, tz, 5.2, 1.4, 0.8, '#fde68a', (k * Math.PI) / 2, 0.6);
+        B.put(tx, g + 0.6, tz, 12, 1.2, 12, '#a8a29e');
+      }
+      // ---- the Chinatown gate over the road, and paper lanterns ----
+      {
+        const i = SF.GATE, yaw = TK.YAW[i], y = TK.Y[i], face = Math.atan2(TK.DX[i], TK.DZ[i]);
+        for (const s of [-1, 1]) { const [x, z] = trackPos(i, s * 13.8); B.put(x, y + 4.5, z, 1.4, 9, 1.4, '#b91c1c', yaw); B.put(x, y + 0.4, z, 2.4, 0.8, 2.4, '#e7e5e4', yaw); const [cx2, cz2] = trackPos(i, s * 15.6); B.put(cx2, y + 10.2, cz2, 0.9, 1.1, 0.9, '#15803d', yaw); }
+        const [x, z] = trackPos(i, 0);
+        B.put(x, y + 8.6, z, 30, 0.9, 1.2, '#b91c1c', yaw);
+        B.put(x, y + 9.4, z, 32, 0.5, 2.8, '#166534', yaw); B.put(x, y + 9.9, z, 27, 0.5, 2.1, '#15803d', yaw); B.put(x, y + 10.4, z, 21, 0.5, 1.5, '#166534', yaw); B.put(x, y + 10.85, z, 4, 0.5, 0.9, '#facc15', yaw);
+        B.put(x - TK.DX[i] * 0.4, y + 7.4, z - TK.DZ[i] * 0.4, 7, 1.6, 0.3, '#facc15', yaw);
+        voxText(B, 'CHINATOWN', x - TK.DX[i] * 0.6, y + 6.95, z - TK.DZ[i] * 0.6, face, 0.17, '#991b1b', 0.2);
+        for (let j = i + 8; j < i + 42; j += 6) {
+          const [wx, wz, wy0, wy] = at(j, 0);
+          B.put(wx, TK.Y[j] + 8.2, wz, 27.4, 0.07, 0.07, '#27272a', wy0); void wy;
+          for (const s of [-1, 1]) { const [qx, qz] = trackPos(j, s * 13.7); B.put(qx, TK.Y[j] + 4.1, qz, 0.25, 8.2, 0.25, '#3f3f46'); }
+          for (let k = -3; k <= 3; k++) { const [lx, lz] = trackPos(j, k * 3.5); B.put(lx, TK.Y[j] + 7.55, lz, 0.9, 1.0, 0.9, k % 2 ? '#dc2626' : '#f97316', 0, 0.8); }
+        }
+      }
+      // ---- cable car rails and turntables ----
+      for (const [a, b] of SF.CARS) {
+        for (let i = a - 5; i <= b + 5; i++) {
+          const yaw = TK.YAW[i], y = TK.Y[i];
+          for (const o of [-0.75, 0.75]) { const [x, z] = trackPos(i, SF.CAR_LAT + o); B.put(x, y + 0.15, z, 0.2, 0.05, 1.7, '#a1a1aa', yaw, 0.15); }
+          const [x, z] = trackPos(i, SF.CAR_LAT); B.put(x, y + 0.14, z, 0.12, 0.04, 1.7, '#1c1917', yaw);
+        }
+        for (const e of [a - 6, b + 6]) { const [x, z] = trackPos(e, SF.CAR_LAT); B.put(x, TK.Y[e] + 0.13, z, 3.4, 0.04, 3.4, '#71717a', TK.YAW[e]); }
+        const [x, z] = trackPos(a - 8, -10.4); const y = TK.Y[a - 8], face = Math.atan2(TK.DX[a - 8], TK.DZ[a - 8]);
+        B.put(x, y + 2.5, z, 0.3, 5, 0.3, '#3f3f46'); B.put(x, y + 5, z, 6.6, 1.5, 0.3, '#7f1d1d', face); voxText(B, 'CABLE CAR', x - TK.DX[a - 8] * 0.2, y + 4.55, z - TK.DZ[a - 8] * 0.2, face, 0.16, '#fef3c7', 0.9);
+      }
+      // ---- the crookedest street: flower beds along the hairpin ----
+      const FL = ['#ec4899', '#f43f5e', '#facc15', '#a855f7', '#fb923c', '#f8fafc'];
+      for (let i = SF.CROOK[0]; i <= SF.CROOK[1]; i++) for (const s of [-1, 1]) {
+        const [x, z, yaw, y] = at(i, s * 9.8);
+        B.put(x, y + 0.45, z, 2.4, 0.9, 1.8, i % 2 ? '#3f6212' : '#4d7c0f', yaw);
+        if (i % 2 === 0) { const [fx, fz] = trackPos(i, s * (9.2 + r() * 1.3)); B.put(fx, y + 1.05, fz, 0.45, 0.35, 0.45, FL[Math.floor(r() * FL.length)], r() * 3, 0.25); }
+      }
+      for (let k = 0; k < 40; k++) { const x = 38 + r() * 28, z = 72 + r() * 22, [, d] = sfNearest(x, z); if (d < 14) continue; const g = sfHill(x, z); B.put(x, g + 0.4, z, 2.4, 0.8, 2.4, '#3f6212'); B.put(x, g + 0.95, z, 0.6, 0.4, 0.6, FL[Math.floor(r() * FL.length)], 0, 0.25); }
+      { const i = SF.CROOK[0] - 6, [x, z, , y] = at(i, 15.5), face = Math.atan2(TK.DX[i], TK.DZ[i]); B.put(x, y + 2.4, z, 0.3, 4.8, 0.3, '#3f3f46'); B.put(x, y + 4.6, z, 9, 1.6, 0.3, '#15803d', face); voxText(B, 'CROOKED ST', x - TK.DX[i] * 0.2, y + 4.1, z - TK.DZ[i] * 0.2, face, 0.2, '#f8fafc', 0.9); }
+      // ---- the airport: runway, terminal over the road, gates, tower, hangars ----
+      {
+        const RZ = SF.RUNWAY;
+        B.put(0, 0.04, RZ, 390, 0.1, 18, '#3f3f46');
+        for (let x = -185; x <= 185; x += 10) B.put(x, 0.1, RZ, 5, 0.02, 0.6, '#f5f5f4', 0, 0.3);
+        for (let x = -190; x <= 190; x += 8) for (const sd of [-9.4, 9.4]) B.put(x, 0.25, RZ + sd, 0.4, 0.4, 0.4, '#60a5fa', 0, 1);
+        for (const ex of [-188, 188]) for (let k = -3; k <= 3; k++) B.put(ex - Math.sign(ex) * 4, 0.1, RZ + k * 2.2, 5, 0.02, 1.2, '#f5f5f4', 0, 0.3);
+        B.put(0, 0.03, -206, 300, 0.06, 10, '#52525b');
+        const [T0, T1] = SF.TERM;
+        for (let i = T0; i <= T1; i++) {
+          const yaw = TK.YAW[i];
+          const [rx, rz] = trackPos(i, 3.5); B.put(rx, 10, rz, 38.6, 0.7, 1.75, i % 6 < 3 ? '#e5e7eb' : '#d4d4d8', yaw);
+          if (i % 2) B.put(rx, 9.62, rz, 30, 0.06, 1.0, '#f8fafc', yaw, 0.7);
+          for (const lat of [-15.4, 22.2]) { const [wx, wz] = trackPos(i, lat); B.put(wx, 1.5, wz, 0.6, 3, 1.75, '#9ca3af', yaw); B.put(wx, 6.3, wz, 0.4, 6.6, 1.75, '#7dd3fc', yaw, 0.25); if (i % 6 === 0) B.put(wx, 5, wz, 0.9, 10, 0.9, '#f5f5f4', yaw); }
+          if (i % 7 === 0) for (let k = 0; k < 3; k++) { const [sx, sz] = trackPos(i + r() * 3, -13.6 - r() * 1.2); B.put(sx, 0.5 + k * 0.05, sz, 0.9 + r(), 0.9, 1.4, ['#ef4444', '#2563eb', '#16a34a', '#f59e0b', '#7c3aed', '#18181b'][Math.floor(r() * 6)], r() * 3); }
+        }
+        for (const [i, txt] of [[T0, 'TRASH INTL AIRPORT'], [T1, '']]) {
+          const yaw = TK.YAW[i], face = Math.atan2(TK.DX[i], TK.DZ[i]); const [x, z] = trackPos(i, 3.5);
+          B.put(x, 11.8, z, 39.6, 3.2, 1.2, '#e5e7eb', yaw);
+          if (txt) voxText(B, txt, x - TK.DX[i] * 0.75, 11, z - TK.DZ[i] * 0.75, face, 0.24, '#1d4ed8', 0.6);
+        }
+        { const i = T0 + 10, [x, z] = trackPos(i, 13.2), face = Math.atan2(TK.DX[i], TK.DZ[i]); B.put(x, 8.6, z, 0.15, 2.2, 0.15, '#3f3f46'); B.put(x, 7.2, z, 9, 1.4, 0.3, '#111', face); voxText(B, 'BAGGAGE CLAIM', x - TK.DX[i] * 0.2, 6.8, z - TK.DZ[i] * 0.2, face, 0.13, '#facc15', 1); }
+        for (const i of [396, 428, 458]) { // jet bridges and parked planes at the gates
+          const yaw = TK.YAW[i]; const [jx, jz] = trackPos(i, -21.5); B.put(jx, 4, jz, 11.5, 3, 3, '#d4d4d8', yaw); B.put(jx, 1.3, jz, 0.8, 2.6, 0.8, '#71717a', yaw);
+          const [px, pz] = trackPos(i + 0.5, -40); sfJet(B, px, 0, pz, yaw - Math.PI / 2, 0.9, ['#16a34a', '#dc2626', '#2563eb'][(i >> 4) % 3]);
+        }
+        const tx = -128, tz = -204; B.put(tx, 14, tz, 3.6, 28, 3.6, '#d4d4d8'); B.put(tx, 29.6, tz, 7.4, 3.2, 7.4, '#7dd3fc', 0, 0.45); B.put(tx, 31.5, tz, 8, 0.6, 8, '#52525b'); B.put(tx, 32.6, tz, 0.5, 1.6, 0.5, '#ef4444', 0, 1);
+        for (const [hx, hz] of [[-60, -140], [8, -140], [104, -137]]) {
+          B.put(hx, 5, hz, 26, 10, 16, '#a1a1aa'); for (let k = 0; k < 4; k++) B.put(hx, 10.3 + k * 0.6, hz, 26.2, 0.6, 16 - k * 3.6, '#8b8b93');
+          B.put(hx, 4, hz - 8.05, 20, 8, 0.12, '#71717a'); voxText(B, 'TRASH AIR', hx, 8.4, hz - 8.2, 0, 0.3, '#16a34a', 0.6);
+        }
+        // the taxiway bridge: jets cross over the racers
+        const i = SF.TAXI, yaw = TK.YAW[i], face = Math.atan2(TK.DX[i], TK.DZ[i]);
+        const [bx, bz] = trackPos(i, -4); B.put(bx, 9.4, bz, 70, 1.2, 14, '#9ca3af', yaw); B.put(bx, 10.03, bz, 70, 0.06, 0.5, '#facc15', yaw, 0.4);
+        for (const e of [-7.2, 7.2]) { const [ex, ez] = trackPos(i + e, -4); B.put(ex, 10.4, ez, 70, 0.8, 0.4, '#71717a', yaw); }
+        for (const lat of [-15.6, 15.6]) for (const e of [-5, 5]) { const [px, pz] = trackPos(i + e, lat); B.put(px, 4.4, pz, 2, 8.8, 2, '#a1a1aa', yaw); }
+        for (const lat of [-41, 33]) { const [px, pz] = trackPos(i, lat); B.put(px, 4.7, pz, 10, 9.4, 14, '#8b8b93', yaw); }
+        const [sx, sz] = trackPos(i - 7.25, 0); voxText(B, 'TAXIWAY', sx, 8.95, sz, face, 0.2, '#facc15', 0.7);
+      }
+      // ---- sailboats in the bay ----
+      for (const [x, z] of [[-96, -62], [-64, -92], [62, -48], [98, -88], [126, -60], [-20, -96]]) sailboat(B, x, z, r() * 6.28, r);
+      // ---- city blocks: painted row houses on the hills, towers downtown ----
+      const ROW = ['#f5f5f4', '#fde68a', '#fbcfe8', '#bfdbfe', '#d9f99d', '#fed7aa', '#e9d5ff', '#f1f5f9', '#cbd5e1', '#fecaca', '#99f6e4'];
+      const stPts = [];
+      for (const st of STATIONS) for (let i = st.a; i <= st.b; i += 8) stPts.push(trackPos(i, 17.6));
+      const reserved = (x, z) => stPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < 21) || Math.hypot(x - SF.PYR[0], z - SF.PYR[1]) < 18 || Math.hypot(x - SF.TOWER[0], z - SF.TOWER[1]) < 12 ||
+        (x > -136 && x < -62 && z > 28 && z < 54) || (x > 32 && x < 70 && z > 66 && z < 98) || z < -24;
+      for (let gx = -186; gx <= 200; gx += 13) for (let gz = -20; gz <= 270; gz += 13) {
+        const cx = gx + (r() - 0.5) * 3, cz = gz + (r() - 0.5) * 3;
+        const w = 7 + r() * 4, d = 7 + r() * 4;
+        if (sfWet(cx, cz) || reserved(cx, cz)) continue;
+        const [, dt] = sfNearest(cx, cz);
+        if (dt < 21 + Math.max(w, d) * 0.6) continue;
+        const g = sfHill(cx, cz), down = cx > -95 && cx < 25 && cz > 40 && cz < 150;
+        if (down) { // downtown towers
+          const h = 26 + r() * 40, col = ['#94a3b8', '#cbd5e1', '#64748b', '#e2e8f0', '#a8a29e'][Math.floor(r() * 5)];
+          B.put(cx, g + h / 2, cz, w, h, d, col);
+          for (let y = 3; y < h - 2; y += 3) B.put(cx, g + y, cz, w + 0.14, 1.1, d + 0.14, r() < 0.5 ? '#334155' : '#475569', 0, r() < 0.15 ? 0.4 : 0);
+          B.put(cx, g + h + 0.3, cz, w * 0.6, 0.6, d * 0.6, '#52525b');
+          continue;
+        }
+        const [ni] = sfNearest(cx, cz), yaw = Math.round(Math.atan2(cx - TK.X[ni], cz - TK.Z[ni]) / (Math.PI / 2)) * (Math.PI / 2);
+        sfHouse(B, cx, cz, yaw, w, 6 + r() * 7, d, ROW[Math.floor(r() * ROW.length)], r() < 0.5 ? '#f8fafc' : ROW[Math.floor(r() * ROW.length)], r);
+      }
+      // ---- street lamps and trash piles between the fence and the houses ----
+      for (let i = 0; i < N; i += 21) {
+        const s = (i / 21) % 2 ? 1 : -1;
+        if ((s > 0 && nearPitArea(i)) || TK.Y[i] > 1.2 || (i > SF.TERM[0] - 4 && i < SF.TERM[1] + 4) || (i > SF.CROOK[0] - 4 && i < SF.CROOK[1] + 4)) continue;
+        const [x, z, yaw, y] = at(i, s * 15.2);
+        if (sfWet(x, z)) continue;
+        if (r() < 0.55) { B.put(x, y + 3, z, 0.25, 6, 0.25, '#14532d'); const [hx, hz] = trackPos(i, s * 14); B.put(hx, y + 6, hz, 0.7, 0.3, 0.7, '#fef3c7', 0, 1); }
+        else for (let k = 0; k < 6; k++) B.put(x + (r() - 0.5) * 3, y + 0.4 + (k > 3 ? 0.6 : 0), z + (r() - 0.5) * 3, 0.9, 0.8, 0.9, r() < 0.6 ? '#18181b' : TRASH_COLORS[Math.floor(r() * 10)], r() * 3);
+        void yaw;
+      }
+    }
+    function sfMinimap(mm) {
+      mm.fillStyle = 'rgba(58,111,143,0.85)'; mm.fillRect(0, 0, 260, 260);
+      mm.fillStyle = '#b8b2a7';
+      for (let x = -282; x < 282; x += 6) for (let z = -282; z < 282; z += 6) { if (sfWet(x + 3, z + 3)) continue; const [a, b] = mmXY(x, z), [c, d] = mmXY(x + 6, z + 6); mm.fillRect(a, b, c - a + 0.5, d - b + 0.5); }
+      mm.fillStyle = '#52525b'; { const [a, b] = mmXY(-190, SF.RUNWAY - 6), [c, d] = mmXY(190, SF.RUNWAY + 6); mm.fillRect(a, b, c - a, d - b); }
+      mm.fillStyle = '#78716c'; { const [a, b] = mmXY(SF.ALC[0], SF.ALC[1]); mm.beginPath(); mm.arc(a, b, 5, 0, 6.3); mm.fill(); }
+    }
+    function sfMmDraw(mm) { for (const c of SF.cars) { const [x, y] = mmXY(...trackPos(c.p, c.lat)); mm.fillStyle = '#dc2626'; mm.fillRect(x - 4, y - 4, 8, 8); mm.strokeStyle = '#fef3c7'; mm.lineWidth = 1.5; mm.strokeRect(x - 4, y - 4, 8, 8); } }
+    function sfSetup() {
+      SF.cars = SF.CARS.map(([a, b], k) => ({ a, b, p: k ? b : a, dir: k ? -1 : 1, wait: 1 + k, lat: SF.CAR_LAT, bellT: 0 }));
+      SF.lions = [];
+      for (const [rx, rz] of [[-42, -36], [-42, -46], [-70, -40], [-14, -44]]) for (let k = 0; k < 4; k++) SF.lions.push({ x: rx + rand(-2.6, 2.6), z: rz + rand(-1.6, 1.6), yaw: rand(0, 6.28), ph: rand(0, 10) });
+      SF.hornT = 0; SF.barkT = 0; SF.jetCyc = [-1, -1];
+      COURSE.look.fogD = 0.0026;
+      RA.gulls.forEach((g, i) => { g.r = 12 + i * 3; g.h = 13 + (i % 3) * 3; g.sp = 0.3 + (i % 3) * 0.08; });
+    }
+    // where the two jets are right now: A takes off along the runway, B crosses the taxiway bridge
+    function sfJets(T) {
+      const out = [];
+      const ta = (T + 4) % 22;
+      if (ta < 3) out.push([-182, 0, SF.RUNWAY, -Math.PI / 2, 0]);
+      else { const u = ta - 3, s = 1.6 * u * u; out.push([-182 + s, Math.max(0, (s - 140) * 0.2), SF.RUNWAY, -Math.PI / 2, 0]); }
+      const tb = T % 26;
+      if (tb < 20) {
+        const [bx] = trackPos(SF.TAXI, -4), z = -128 - tb * 5.2, inside = Math.min(z + 214, -144 - z);
+        out.push([bx, 10 * sfSS((inside + 12) / 12), z, 0, 1]);
+      }
+      return out;
+    }
+    function sfTick(dt) {
+      const me = RA.me, T = RA.t;
+      // cable cars shuttle up and down their line, ringing the bell at each end
+      for (const c of SF.cars) {
+        if (c.wait > 0) { c.wait -= dt; if (c.wait <= 0) { c.dir *= -1; if (me && Math.hypot(me.x - trackPos(c.p, c.lat)[0], me.z - trackPos(c.p, c.lat)[1]) < 70) SFX.bell(); } }
+        else {
+          c.p += (c.dir * 7.5 * dt) / TK.step;
+          if (c.p >= c.b) { c.p = c.b; c.wait = 2.5; } else if (c.p <= c.a) { c.p = c.a; c.wait = 2.5; }
+        }
+        c.bellT -= dt;
+        for (const r of RA.racers) {
+          if (r.done || r.spin > 0) continue;
+          const dp = modN(r.prog) - c.p;
+          if (Math.abs(dp) < 5.2 && Math.abs(r.lat - c.lat) < 2.9) {
+            hitRacer(r, 'oil');
+            const nl = c.lat + (r.lat >= c.lat ? 3.4 : -3.4);
+            if (r.me) { r.x += TK.NX[r.idx] * (nl - r.lat); r.z += TK.NZ[r.idx] * (nl - r.lat); toast('🔔 CLANG! YOU HIT A CABLE CAR!', 1.6); }
+            r.lat = nl; r.tLat = nl;
+            if (c.bellT <= 0 && me && Math.hypot(me.x - r.x, me.z - r.z) < 60) { SFX.bell(); c.bellT = 1; }
+          }
+        }
+        if (me && c.wait <= 0 && c.bellT <= 0) { const d = Math.hypot(me.x - trackPos(c.p, c.lat)[0], me.z - trackPos(c.p, c.lat)[1]); if (d < 34) { SFX.bell(); c.bellT = 3.5; } }
+      }
+      // the fog rolls thick around the Golden Grime Bridge
+      const d = Math.hypot(cam.eye[0] + 138, cam.eye[2] + 70);
+      COURSE.look.fogD = 0.0026 + 0.016 * sfSS((115 - d) / 85);
+      if (!me) return;
+      SF.hornT -= dt; SF.barkT -= dt;
+      if (Math.hypot(me.x + 138, me.z + 70) < 75 && SF.hornT <= 0) { SFX.horn(); SF.hornT = 11; }
+      if (Math.hypot(me.x - SF.WHARF[0], me.z - SF.WHARF[1]) < 70 && SF.barkT <= 0) { SFX.bark(); SF.barkT = rand(1.4, 3.2); }
+      sfJets(T).forEach((j, k) => {
+        const cyc = Math.floor((T + (k ? 0 : 4)) / (k ? 26 : 22));
+        if (SF.jetCyc[k] !== cyc && Math.hypot(j[0] - me.x, j[2] - me.z) < 70 && (k === 1 || j[0] > -150)) { SF.jetCyc[k] = cyc; SFX.jet(); }
+      });
+    }
+    function sfShot(shot, k, dt) {
+      if (shot === 'bridge') return camTo([-92, 15, -30], [-138, 22, -78], k) || true;
+      if (shot === 'cablecar') {
+        const c = SF.cars[0], [x, z] = trackPos(c.p, c.lat), y = trackY(c.p), [ex, ez] = trackPos(c.p + 16, 3);
+        return camTo([ex, y + 5, ez], [x, y + 2, z], Math.min(1, dt * 4)) || true;
+      }
+      if (shot === 'airport') { const [ex, ez] = trackPos(360, 4), [tx, tz] = trackPos(392, 0); return camTo([ex, 5, ez], [tx, 7, tz - 10], k) || true; }
+      if (shot === 'crooked') return camTo([58, 40, 138], [38, 6, 76], k) || true;
+      return false;
+    }
+    function sfDraw(w, now) {
+      const T = RA.t, ex = cam.eye[0], ez = cam.eye[2];
+      // cable cars: red and cream, open ends, a bell on the roof
+      for (const c of SF.cars) {
+        const [x, z, yaw] = trackPos(c.p, c.lat), y = trackY(c.p) + 0.15;
+        const P = (fx, fy, fz, sx, sy, sz, col, g) => { const [px, pz] = lw(x, z, yaw, fx, fz); w.put(px, y + fy, pz, sx, sy, sz, col, yaw, g || 0); };
+        P(0, 0.9, 0, 3, 1.2, 8.6, '#b91c1c'); P(0, 0.35, 0, 2.6, 0.5, 8, '#292524');
+        P(0, 2.35, 0, 3, 1.7, 5.2, '#fef3c7'); for (const sd of [-1.52, 1.52]) for (const fz of [-1.6, 0, 1.6]) P(sd, 2.5, fz, 0.08, 1.0, 1.1, '#1e3a5f', 0.2);
+        for (const e of [-1, 1]) { P(0, 2.4, e * 3.6, 3, 0.15, 1.6, '#7f1d1d'); for (const sd of [-1.3, 1.3]) P(sd, 2.3, e * 4.1, 0.15, 1.8, 0.15, '#facc15'); P(0, 1.95, e * 4.32, 1.4, 0.5, 0.1, '#fef9c3', 0.9); }
+        P(0, 3.35, 0, 3.3, 0.3, 9, '#7c2d12'); P(0, 3.7, 0, 0.5, 0.45, 0.5, '#facc15', 0.5);
+        for (const fz of [-3, 3]) for (const sd of [-1, 1]) P(sd * 1.2, 0.2, fz, 0.4, 0.5, 0.9, '#111');
+        if (c.wait <= 0 && Math.random() < 0.05) burst(x, y + 0.2, z, '#fde68a', 2, 2, 0.25, 0.1, 1, 6);
+      }
+      // jets
+      sfJets(T).forEach((j, k) => { if (Math.hypot(j[0] - ex, j[2] - ez) < 520) sfJet(w, j[0], j[1], j[2], j[3], k ? 0.9 : 1.05, k ? '#dc2626' : '#16a34a'); });
+      // the ferry going round Alcatrash
+      { const a = T * 0.1, fx = SF.ALC[0] + Math.cos(a) * 36, fz = SF.ALC[1] + Math.sin(a) * 22, yaw = Math.atan2(Math.sin(a) * 36, -Math.cos(a) * 22) + Math.PI;
+        const P = (lx, fy, lz, sx, sy, sz, col) => { const [px, pz] = lw(fx, fz, yaw, lx, lz); w.put(px, fy, pz, sx, sy, sz, col, yaw); };
+        P(0, -0.2, 0, 4.4, 1.4, 12, '#f8fafc'); P(0, 0.4, 0, 4.5, 0.4, 12.1, '#15803d'); P(0, 1.6, 0.8, 3.8, 1.8, 7, '#f1f5f9'); P(0, 2.7, -1.2, 3, 0.8, 2.4, '#1e3a5f'); }
+      // sea lions on the wharf docks, barking
+      for (const l of SF.lions) {
+        if (Math.hypot(l.x - ex, l.z - ez) > 200) continue;
+        const up = Math.max(0, Math.sin(T * 1.7 + l.ph)), fx = -Math.sin(l.yaw), fz = -Math.cos(l.yaw);
+        w.put(l.x, -0.05, l.z, 1.1, 0.7, 2.4, '#6b4423', l.yaw);
+        w.put(l.x + fx * 1.3, 0.25 + up * 0.7, l.z + fz * 1.3, 0.8, 0.8 + up * 0.5, 0.8, '#7c4f2c', l.yaw);
+        w.put(l.x + fx * 1.75, 0.35 + up * 1.0, l.z + fz * 1.75, 0.45, 0.3, 0.45, '#3b2414', l.yaw);
+        w.put(l.x - fx * 1.4, -0.1, l.z - fz * 1.4, 1.4, 0.15, 0.5, '#3b2414', l.yaw);
+      }
+      // gulls over the wharf
+      const [wx, wz] = SF.WHARF;
+      for (const s of RA.gulls) {
+        const x = wx + Math.cos(s.a) * s.r, z = wz + Math.sin(s.a) * s.r, y = s.h + Math.sin(s.a * 3) * 1.5, yaw = -s.a, flap = Math.sin(now * 0.012 + s.r) * 0.5, rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        w.put(x, y, z, 0.5, 0.4, 1.1, '#f5f5f4', yaw); w.put(x + rx * 0.9, y + flap * 0.5, z + rz * 0.9, 1.3, 0.1, 0.5, '#d6d3d1', yaw); w.put(x - rx * 0.9, y + flap * 0.5, z - rz * 0.9, 1.3, 0.1, 0.5, '#d6d3d1', yaw);
+      }
+    }
+    // the bots steer around the cable cars (they pass on the right)
+    function sfAvoid(b, t) {
+      for (const c of SF.cars) { const ahead = c.p - modN(b.prog); if (ahead > -7 && ahead < 42 && t < c.lat + 3.6) t = c.lat + 4.4; }
+      return t;
+    }
+    function sfIntro() {
+      return [
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to SAN FRANTRASHCO! Steep hills, thick fog, cable cars and a bay full of trash. Welcome to the SAN FRANTRASHCO GRAND PRIX!' },
+        { who: 'boss', shot: 'bridge', text: 'That is the GOLDEN GRIME BRIDGE. You race right across it. The fog up there is so thick you can barely see your own vacuum.' },
+        { who: 'circuits', mood: 'good', shot: 'cablecar', text: 'Watch out for the CABLE CARS! They ring their bells and they do NOT stop for garbage bots. Hit one and you SPIN OUT. Pass them on the right!' },
+        { who: 'boss', shot: 'airport', text: 'Then you race straight through the AIRPORT, under the taxiway, while the jets take off. No, you may NOT check your bag. It is full of garbage.' },
+        { who: 'boss', shot: 'crooked', text: 'Back over the Bay Bridge, up the big hill, and down the CROOKEDEST STREET in the world. Zig, zag, zig... Do not get dizzy.' },
+        ...raceRuleLines(),
+        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums!' }
+      ];
+    }
     // Each course: its track, dump stations, look, and the hooks that build and animate its world.
     const COURSES = {
       city: { key: 'city', pts: TRACK_PTS, stations: [255, 535, 805], trash: 340, seed: 2026, far: 520, mm: 160, orbit: [150, 95, 0], gantry: 'GARBAGE GP',
         look: { sky: ['#1e1b3a', '#b45309'], fog: '#5b4636', fogD: 0.0062 }, ground: cityGround, build: cityBuild, tick: cityTick, draw: cityDraw, bridge: (x, z) => Math.abs(z - riverZ(x)) < 7.5, intro: cityIntro },
       island: { key: 'island', pts: ISLAND_PTS, stations: [220, 470, 740], trash: 340, seed: 808, far: 900, mm: 250, orbit: [330, 130, 20], gantry: 'ALOHA GP',
-        look: { sky: ['#0284c7', '#cdeefa'], fog: '#cdeefa', fogD: 0.0021 }, ground: islandGround, build: islandBuild, tick: islandTick, draw: islandDraw, shot: islandShot, setup: islandSetup, minimap: islandMinimap, intro: islandIntro }
+        look: { sky: ['#0284c7', '#cdeefa'], fog: '#cdeefa', fogD: 0.0021 }, ground: islandGround, build: islandBuild, tick: islandTick, draw: islandDraw, shot: islandShot, setup: islandSetup, minimap: islandMinimap, intro: islandIntro },
+      sf: { key: 'sf', pts: SF_PTS, stations: [40, 400, 735], trash: 360, seed: 415, far: 900, mm: 160, mmC: [14, -34], orbit: [250, 110, 0], gantry: 'FRANTRASHCO GP',
+        look: { sky: ['#5b9bd5', '#e3edf5'], fog: '#d3dee8', fogD: 0.0026 }, ground: sfGround, height: sfHeight, build: sfBuild, tick: sfTick, draw: sfDraw, shot: sfShot, setup: sfSetup, minimap: sfMinimap, mmDraw: sfMmDraw, avoid: sfAvoid, intro: sfIntro,
+        water: sfWet, bridge: (x, z) => sfBridgeY(x, z) > 2, railLat: 13.3, deckCol: (x) => (x < 0 ? '#9a3412' : '#64748b'), roadCol: (i) => (i >= SF.CROOK[0] && i <= SF.CROOK[1] ? (i % 2 ? '#9a3b2e' : '#a3412f') : null) }
     };
     let COURSE = COURSES.city;
     function setCourse(key) {
       COURSE = COURSES[key] || COURSES.city;
       TK = buildTrack(COURSE.pts);
+      if (COURSE.height) COURSE.height(TK);
       makeStations(COURSE.stations);
     }
     function buildCourse() {
@@ -1766,57 +2202,62 @@
       }
     }
     function buildRoad(B, r) {
-      // the road
-      const N = TK.N;
+      // the road (raised by TK.Y on hills and bridges)
+      const N = TK.N, rail = COURSE.railLat || 8.3;
       for (let i = 0; i < N; i++) {
-        const x = TK.X[i], z = TK.Z[i], yaw = TK.YAW[i], nx = TK.NX[i], nz = TK.NZ[i];
-        B.put(x, 0.06, z, RC.ROAD * 2, 0.12, 1.7, '#2b2d33', yaw);
-        B.put(x, 0.13, z, 0.7, 0.04, 1.3, '#facc15', yaw, 0.75); // THE YELLOW LINE
-        if (i % 4 < 2) for (const s of [-1, 1]) B.put(x + nx * s * 6.5, 0.125, z + nz * s * 6.5, 0.25, 0.03, 2.0, '#e7e5e4', yaw, 0.2);
-        for (const s of [-1, 1]) B.put(x + nx * s * 7.4, 0.16, z + nz * s * 7.4, 0.9, 0.3, 1.2, Math.floor(i / 3) % 2 ? '#dc2626' : '#f5f5f4', yaw);
-        // bridge railings over the river
+        const x = TK.X[i], z = TK.Z[i], yaw = TK.YAW[i], nx = TK.NX[i], nz = TK.NZ[i], y = TK.Y[i];
+        if (y > 0.05) { // embankment on land, a deck over water
+          if (COURSE.water && COURSE.water(x, z)) B.put(x, y - 0.55, z, 27.4, 0.9, 1.7, COURSE.deckCol ? COURSE.deckCol(x, z) : '#57534e', yaw);
+          else B.put(x, (y - 1.2) / 2, z, 27.4, y + 1.2, 1.7, i % 2 ? '#8a8172' : '#857c6d', yaw);
+        }
+        B.put(x, y + 0.06, z, RC.ROAD * 2, 0.12, 1.7, (COURSE.roadCol && COURSE.roadCol(i)) || '#2b2d33', yaw);
+        B.put(x, y + 0.13, z, 0.7, 0.04, 1.3, '#facc15', yaw, 0.75); // THE YELLOW LINE
+        if (i % 4 < 2) for (const s of [-1, 1]) B.put(x + nx * s * 6.5, y + 0.125, z + nz * s * 6.5, 0.25, 0.03, 2.0, '#e7e5e4', yaw, 0.2);
+        for (const s of [-1, 1]) B.put(x + nx * s * 7.4, y + 0.16, z + nz * s * 7.4, 0.9, 0.3, 1.2, Math.floor(i / 3) % 2 ? '#dc2626' : '#f5f5f4', yaw);
+        // bridge railings
         if (COURSE.bridge && COURSE.bridge(x, z) && i % 2 === 0) for (const s of [-1, 1]) {
-          B.put(x + nx * s * 8.3, 0.7, z + nz * s * 8.3, 0.3, 1.2, 0.3, '#78716c', yaw);
-          B.put(x + nx * s * 8.3, 1.3, z + nz * s * 8.3, 0.25, 0.2, 2.1, '#a8a29e', yaw);
+          B.put(x + nx * s * rail, y + 0.7, z + nz * s * rail, 0.3, 1.2, 0.3, '#78716c', yaw);
+          B.put(x + nx * s * rail, y + 1.3, z + nz * s * rail, 0.25, 0.2, 2.1, '#a8a29e', yaw);
         }
         // shock fence posts (the zap line)
         if (i % 9 === 0) for (const s of [-1, 1]) {
           const lim = s > 0 && nearPitArea(i) ? RC.PIT_SHOCK : RC.SHOCK;
-          const px = x + nx * s * (lim + 0.7), pz = z + nz * s * (lim + 0.7);
-          B.put(px, 0.9, pz, 0.32, 1.8, 0.32, '#27272a', yaw);
-          B.put(px, 1.95, pz, 0.45, 0.3, 0.45, '#22d3ee', yaw, 1);
-          B.put(px, 1.1, pz, 0.6, 0.3, 0.06, '#facc15', yaw);
+          const px = x + nx * s * (lim + 0.7), pz = z + nz * s * (lim + 0.7), py = TK.Y[i];
+          B.put(px, py + 0.9, pz, 0.32, 1.8, 0.32, '#27272a', yaw);
+          B.put(px, py + 1.95, pz, 0.45, 0.3, 0.45, '#22d3ee', yaw, 1);
+          B.put(px, py + 1.1, pz, 0.6, 0.3, 0.06, '#facc15', yaw);
         }
       }
+      const y0 = TK.Y[0];
       // start / finish line, checkered
       for (let k = -7; k < 7; k++) for (let j = 0; j < 2; j++) {
         const [x, z] = trackPos(0.5 + j * 0.9 - 1, k + 0.5);
-        B.put(x, 0.14, z, 1, 0.04, 0.9, (k + j) & 1 ? '#111' : '#f5f5f4', TK.YAW[0]);
+        B.put(x, y0 + 0.14, z, 1, 0.04, 0.9, (k + j) & 1 ? '#111' : '#f5f5f4', TK.YAW[0]);
       }
       // gantry over the line
       {
         const yaw = TK.YAW[0], face = Math.atan2(TK.DX[0], TK.DZ[0]);
-        for (const s of [-1, 1]) { const [x, z] = trackPos(0, s * 9.2); B.put(x, 4, z, 0.8, 8, 0.8, '#3f3f46', yaw); }
+        for (const s of [-1, 1]) { const [x, z] = trackPos(0, s * 9.2); B.put(x, y0 + 4, z, 0.8, 8, 0.8, '#3f3f46', yaw); }
         const [x, z] = trackPos(0, 0);
-        B.put(x, 8.2, z, 19.2, 1.6, 0.9, '#18181b', yaw);
-        voxText(B, COURSE.gantry, x - TK.DX[0] * 0.5, 7.65, z - TK.DZ[0] * 0.5, face, 0.24, '#facc15', 0.9);
+        B.put(x, y0 + 8.2, z, 19.2, 1.6, 0.9, '#18181b', yaw);
+        voxText(B, COURSE.gantry, x - TK.DX[0] * 0.5, y0 + 7.65, z - TK.DZ[0] * 0.5, face, 0.24, '#facc15', 0.9);
       }
       // dump station lanes (the PIT is the last one)
       for (const st of STATIONS) {
         for (let i = st.a - 6; i <= Math.min(st.b + 6, st === PIT ? N - 1 : 1e9); i += 1) {
-          const [x, z, yaw] = trackPos(i, 13);
-          B.put(x, 0.05, z, 8.6, 0.1, 1.7, st === PIT ? '#34343a' : '#2f3b2f', yaw);
-          if (i % 4 < 2) { const [lx, lz] = trackPos(i, 9.0); B.put(lx, 0.115, lz, 0.25, 0.03, 1.8, '#f5f5f4', yaw, 0.2); }
+          const [x, z, yaw] = trackPos(i, 13), y = trackY(i);
+          B.put(x, y - 0.4, z, 8.6, 1, 1.7, st === PIT ? '#34343a' : '#2f3b2f', yaw);
+          if (i % 4 < 2) { const [lx, lz] = trackPos(i, 9.0); B.put(lx, y + 0.115, lz, 0.25, 0.03, 1.8, '#f5f5f4', yaw, 0.2); }
         }
         for (const i of st.dumps) {
           const [x, z] = trackPos(i, 17.6);
-          dumpster(B, x, 0.1, z, Math.atan2(TK.NX[wrapI(i)], TK.NZ[wrapI(i)]), 1.3, st === PIT ? '#15803d' : ['#1d4ed8', '#b45309', '#7e22ce'][st.k]);
+          dumpster(B, x, trackY(i) + 0.1, z, Math.atan2(TK.NX[wrapI(i)], TK.NZ[wrapI(i)]), 1.3, st === PIT ? '#15803d' : ['#1d4ed8', '#b45309', '#7e22ce'][st.k]);
         }
-        const i = wrapI(st.a - 2); const [x, z] = trackPos(i, 17.6);
+        const i = wrapI(st.a - 2); const [x, z] = trackPos(i, 17.6), y = trackY(i);
         const face = Math.atan2(TK.DX[i], TK.DZ[i]);
         const w2 = st.name.length * 0.9 + 0.6;
-        B.put(x, 2.2, z, 0.3, 4.4, 0.3, '#3f3f46'); B.put(x, 4.6, z, w2, 1.6, 0.3, '#111', face);
-        voxText(B, st.name, x - TK.DX[i] * 0.2, 4.1, z - TK.DZ[i] * 0.2, face, 0.22, '#a3e635', 1);
+        B.put(x, y + 2.2, z, 0.3, 4.4, 0.3, '#3f3f46'); B.put(x, y + 4.6, z, w2, 1.6, 0.3, '#111', face);
+        voxText(B, st.name, x - TK.DX[i] * 0.2, y + 4.1, z - TK.DZ[i] * 0.2, face, 0.22, '#a3e635', 1);
       }
     }
     function cityBuild(B, r) {
@@ -2244,7 +2685,7 @@
         w.put(x - rx2 * 1.2, y + flap * 0.6, z - rz2 * 1.2, 1.8, 0.12, 0.7, bc[(i + 2) % 7], yaw);
       });
     }
-    function mmXY(x, z) { return [130 + (x / COURSE.mm) * 120, 130 + (z / COURSE.mm) * 120]; }
+    function mmXY(x, z) { const c = COURSE.mmC || [0, 0]; return [130 + ((x - c[0]) / COURSE.mm) * 120, 130 + ((z - c[1]) / COURSE.mm) * 120]; }
 
     const RA = { racers: [], trash: [], me: null, count: 0, lastCount: 0, t: 0, endT: 0, finishOrder: [], spawnT: 0, gulls: [], smoke: 0, zapFx: [], warnT: 0, autoGas: false, pitFx: [], haz: [], shots: [] };
     function raceAddTrash(prog, lat, drop) {
@@ -2357,10 +2798,10 @@
       SFX.zap(); flash(); bigMsg('ZAP!', 1.1, 'zap');
       const i = me.idx;
       const nx = TK.X[i], nz = TK.Z[i];
-      for (let k = 0; k <= 16; k++) { const t = k / 16; RA.zapFx.push({ x: lerp(me.x, nx, t) + rand(-0.6, 0.6), y: 1 + Math.sin(t * Math.PI) * 4 + rand(-0.5, 0.5), z: lerp(me.z, nz, t) + rand(-0.6, 0.6), life: 0.5 }); }
-      burst(me.x, 1, me.z, [0.5, 0.95, 1], 18, 6, 0.6, 0.2, 1, 6);
+      for (let k = 0; k <= 16; k++) { const t = k / 16; RA.zapFx.push({ x: lerp(me.x, nx, t) + rand(-0.6, 0.6), y: TK.Y[i] + 1 + Math.sin(t * Math.PI) * 4 + rand(-0.5, 0.5), z: lerp(me.z, nz, t) + rand(-0.6, 0.6), life: 0.5 }); }
+      burst(me.x, TK.Y[i] + 1, me.z, [0.5, 0.95, 1], 18, 6, 0.6, 0.2, 1, 6);
       me.x = nx; me.z = nz; me.yaw = TK.YAW[i]; me.speed = 0; me.stun = 1.1;
-      burst(nx, 1, nz, [0.99, 0.9, 0.3], 14, 5, 0.6, 0.2, 1, 6);
+      burst(nx, TK.Y[i] + 1, nz, [0.99, 0.9, 0.3], 14, 5, 0.6, 0.2, 1, 6);
       toast('⚡ ZAPPED BACK TO THE YELLOW LINE!', 1.8);
     }
     // ---------- power-ups ----------
@@ -2386,7 +2827,7 @@
       if (k === 'oil' || k === 'tacks') {
         const lat = clamp(r.lat, -6.3, 6.3);
         const [x, z] = trackPos(r.prog - 3, lat);
-        RA.haz.push({ k, x, z, owner: r, t: 0, life: 35, yaw: rand(0, 6) });
+        RA.haz.push({ k, x, z, y: trackY(r.prog - 3), owner: r, t: 0, life: 35, yaw: rand(0, 6) });
         if (r.me) toast(`${POWERUPS[k].icon} ${POWERUPS[k].name} DROPPED BEHIND YOU!`, 1.4);
         SFX.clunk();
       } else if (k === 'gum' || k === 'hair') {
@@ -2413,7 +2854,7 @@
       else if (k === 'hair') { r.clogT = 3.6; r.speed *= 0.6; }
       const msg = { oil: 'SPIN OUT!', tacks: 'FLAT TIRE!', gum: 'GUMMED UP!', hair: 'GEARS CLOGGED!' }[k];
       const col = { oil: '#1c1917', tacks: '#e5e7eb', gum: '#f472b6', hair: '#92400e' }[k];
-      burst(r.x, 1, r.z, col, 12, 4, 0.6, 0.25, 0, 8);
+      burst(r.x, racerY(r) + 1, r.z, col, 12, 4, 0.6, 0.25, 0, 8);
       if (r.me) { bigMsg(msg, 1.3, 'small'); SFX.zap(); }
       else if (by && by.me) { toast(`${POWERUPS[k].icon} HIT ${r.name}! ${msg}`, 1.4); SFX.clunk(); }
     }
@@ -2441,7 +2882,7 @@
           sh.x += sh.vx * dt; sh.z += sh.vz * dt; sh.y += (Math.max(1.2, 2 + Math.min(d, 40) * 0.12) - sh.y) * Math.min(1, dt * 3);
         } else { sh.x += sh.vx * dt; sh.z += sh.vz * dt; sh.y -= dt * 2.5; }
         if (sh.t > 6 || sh.y <= 0.2) {
-          if (sh.k === 'gum') { const ii = trackNearest(sh.x, sh.z, -1); const lat = clamp(latOf(ii, sh.x, sh.z), -6, 6); const [x, z] = trackPos(ii, lat); RA.haz.push({ k: 'gum', x, z, owner: sh.owner, t: 0, life: 30, yaw: 0 }); }
+          if (sh.k === 'gum') { const ii = trackNearest(sh.x, sh.z, -1); const lat = clamp(latOf(ii, sh.x, sh.z), -6, 6); const [x, z] = trackPos(ii, lat); RA.haz.push({ k: 'gum', x, z, y: TK.Y[ii], owner: sh.owner, t: 0, life: 30, yaw: 0 }); }
           RA.shots.splice(i, 1);
         }
       }
@@ -2475,7 +2916,7 @@
         if (f.t >= 1) { RA.pitFx.splice(i, 1); continue; }
       }
       // falling trash lands
-      for (const q of RA.trash) if (q.y > 0) { q.vy -= 30 * dt; q.y = Math.max(0, q.y + q.vy * dt); q.yaw += dt * 5; if (q.y === 0) burst(q.x, 0.3, q.z, '#78716c', 3, 2, 0.3, 0.12); }
+      for (const q of RA.trash) if (q.y > 0) { q.vy -= 30 * dt; q.y = Math.max(0, q.y + q.vy * dt); q.yaw += dt * 5; if (q.y === 0) burst(q.x, TK.Y[q.idx] + 0.3, q.z, '#78716c', 3, 2, 0.3, 0.12); }
 
       if (G.mode === 'countdown') {
         RA.count -= dt;
@@ -2523,7 +2964,7 @@
             const dx = q.x - r.x, dz = q.z - r.z;
             if (dx * dx + dz * dz < rad2) {
               RA.trash.splice(i, 1); r.bag++; r.boost = Math.min(1.6, r.boost + 0.45);
-              if (r.me) { SFX.vacuum(); burst(q.x, 1, q.z, TRASH_COLORS[q.type], 4, 2, 0.3, 0.14, 0, 4); if (r.bag >= r.bagMax) { toast('🗑️ BAG FULL! PULL INTO THE NEXT DUMP STATION!', 2.5); } }
+              if (r.me) { SFX.vacuum(); burst(q.x, TK.Y[q.idx] + 1, q.z, TRASH_COLORS[q.type], 4, 2, 0.3, 0.14, 0, 4); if (r.bag >= r.bagMax) { toast('🗑️ BAG FULL! PULL INTO THE NEXT DUMP STATION!', 2.5); } }
               if (r.bag >= r.bagMax) break;
             }
           }
@@ -2541,7 +2982,7 @@
               if (r.items.length < 2) { r.meter++; if (r.meter >= RC.PU_EVERY) { r.meter = 0; giveItem(r); } }
               if (r.me && r.lapDump === RC.QUOTA) { toast('✅ LAP QUOTA DONE! 30 PIECES DUMPED', 2); SFX.lap(); }
               const [dx, dz] = trackPos(best, 17.6);
-              RA.pitFx.push({ sx: r.x, sz: r.z, tx: dx, tz: dz, t: 0, type: Math.floor(Math.random() * 10) });
+              RA.pitFx.push({ sx: r.x, sz: r.z, tx: dx, tz: dz, y0: trackY(r.prog), t: 0, type: Math.floor(Math.random() * 10) });
               if (r.me) { SFX.vacuum(); if (r.bag === 0) { SFX.dump(); if (r.lapDump < RC.QUOTA) toast(`🗑️ BAG EMPTY! LAP DUMP ${r.lapDump}/${RC.QUOTA}`, 1.8); } }
             }
           }
@@ -2657,6 +3098,7 @@
         if (b.pit && b.bag === 0 && cur && b.lat > 9) b.pit = false;
         const pitOK = b.pit && (cur || ns.d < 14);
         if (!pitOK && b.tLat > 6.4) b.tLat = 4;
+        if (COURSE.avoid) b.tLat = COURSE.avoid(b, b.tLat);
         b.lat += clamp(b.tLat - b.lat, -6 * dt, 6 * dt);
         const hi = pitOK ? 14 : 6.6;
         if (b.lat > hi) b.lat = Math.max(hi, b.lat - 7 * dt);
@@ -2690,7 +3132,8 @@
       }
       const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
       const a = canvas.width / Math.max(1, canvas.height), dist = a < 0.8 ? 11 : 9;
-      camTo([me.x - fx * dist, 4.6 + (a < 0.8 ? 1.2 : 0), me.z - fz * dist], [me.x + fx * 5, 1.2, me.z + fz * 5], Math.min(1, dt * (G.mode === 'countdown' ? 2 : 6)));
+      const gy = racerY(me);
+      camTo([me.x - fx * dist, gy + 4.6 + (a < 0.8 ? 1.2 : 0), me.z - fz * dist], [me.x + fx * 5, gy + 1.2, me.z + fz * 5], Math.min(1, dt * (G.mode === 'countdown' ? 2 : 6)));
     }
     function bossSpot() { const [x, z] = trackPos(10, 15); return [x, z]; }
     function cityDraw(w, now) {
@@ -2710,42 +3153,46 @@
       for (const q of RA.trash) {
         const dx = q.x - camX, dz = q.z - camZ;
         if (dx * dx + dz * dz > 175 * 175) continue;
-        drawTrash(w, q.x, 0.12 + q.y, q.z, q.type, q.yaw, 1.5);
+        drawTrash(w, q.x, TK.Y[q.idx] + 0.12 + q.y, q.z, q.type, q.yaw, 1.5);
       }
       for (const f of RA.pitFx) {
         const t = f.t;
-        drawTrash(w, lerp(f.sx, f.tx, t), 1 + Math.sin(t * Math.PI) * 4, lerp(f.sz, f.tz, t), f.type, t * 9, 1.2);
+        drawTrash(w, lerp(f.sx, f.tx, t), (f.y0 || 0) + 1 + Math.sin(t * Math.PI) * 4, lerp(f.sz, f.tz, t), f.type, t * 9, 1.2);
       }
       for (const r of RA.racers) {
-        const sparky = r.me && r.stun > 0;
-        drawBot(w, r.x, 0.12, r.z, r.yaw + r.spinA, r.shell, r.eye, now, { s: RC.SCALE, bag: r.bag, bagMax: r.bagMax, stunned: (!r.me && r.stun > 0) || r.spin > 0, sparky: sparky || r.clogT > 0 });
-        if (r.slowT > 0) for (let k = 0; k < 4; k++) w.put(r.x + Math.cos(k * 1.6 + 1) * 0.8, 0.5 + (k % 2) * 0.4, r.z + Math.sin(k * 1.6 + 1) * 0.8, 0.45, 0.35, 0.45, '#f472b6', k, 0.3);
-        if (r.clogT > 0) for (let k = 0; k < 6; k++) { const a = now * 0.004 + k; w.put(r.x + Math.cos(a) * 0.6, 1.3 + Math.sin(a * 2) * 0.2, r.z + Math.sin(a) * 0.6, 0.35, 0.3, 0.35, k % 2 ? '#92400e' : '#78350f', a); }
-        if (r.flatT > 0 && Math.random() < 0.4) burst(r.x, 0.3, r.z, '#fde68a', 1, 3, 0.25, 0.1, 1, 6);
-        if (r.magT > 0) for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.28 + now * 0.004; w.put(r.x + Math.cos(a) * 5.4, 0.4, r.z + Math.sin(a) * 7.5, 0.4, 0.15, 0.4, k % 2 ? '#ef4444' : '#e5e7eb', a, 0.8); }
-        if (r.boost > 0.2) burst(r.x + Math.sin(r.yaw) * 1.1, 0.5, r.z + Math.cos(r.yaw) * 1.1, [0.64, 0.9, 0.2], 1, 1, 0.25, 0.2, 0.8, 0);
+        const sparky = r.me && r.stun > 0, ry = racerY(r);
+        r.gy = ry;
+        drawBot(w, r.x, ry + 0.12, r.z, r.yaw + r.spinA, r.shell, r.eye, now, { s: RC.SCALE, bag: r.bag, bagMax: r.bagMax, stunned: (!r.me && r.stun > 0) || r.spin > 0, sparky: sparky || r.clogT > 0 });
+        if (r.slowT > 0) for (let k = 0; k < 4; k++) w.put(r.x + Math.cos(k * 1.6 + 1) * 0.8, ry + 0.5 + (k % 2) * 0.4, r.z + Math.sin(k * 1.6 + 1) * 0.8, 0.45, 0.35, 0.45, '#f472b6', k, 0.3);
+        if (r.clogT > 0) for (let k = 0; k < 6; k++) { const a = now * 0.004 + k; w.put(r.x + Math.cos(a) * 0.6, ry + 1.3 + Math.sin(a * 2) * 0.2, r.z + Math.sin(a) * 0.6, 0.35, 0.3, 0.35, k % 2 ? '#92400e' : '#78350f', a); }
+        if (r.flatT > 0 && Math.random() < 0.4) burst(r.x, ry + 0.3, r.z, '#fde68a', 1, 3, 0.25, 0.1, 1, 6);
+        if (r.magT > 0) for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.28 + now * 0.004; w.put(r.x + Math.cos(a) * 5.4, ry + 0.4, r.z + Math.sin(a) * 7.5, 0.4, 0.15, 0.4, k % 2 ? '#ef4444' : '#e5e7eb', a, 0.8); }
+        if (r.boost > 0.2) burst(r.x + Math.sin(r.yaw) * 1.1, ry + 0.5, r.z + Math.cos(r.yaw) * 1.1, [0.64, 0.9, 0.2], 1, 1, 0.25, 0.2, 0.8, 0);
       }
       for (const h of RA.haz) {
-        if (h.k === 'oil') { w.put(h.x, 0.14, h.z, 3.2, 0.04, 2.4, '#0c0a09', h.yaw, 0.15); w.put(h.x + 0.5, 0.16, h.z - 0.3, 1.2, 0.03, 0.8, '#7c3aed', h.yaw, 0.4); }
-        else if (h.k === 'tacks') { for (let k = 0; k < 9; k++) { const a = h.yaw + k * 2.4, rr = (k % 3) * 0.55 + 0.3; w.put(h.x + Math.cos(a) * rr, 0.22, h.z + Math.sin(a) * rr, 0.22, 0.2, 0.22, '#d1d5db', a, 0.6); } }
-        else { w.put(h.x, 0.16, h.z, 2.2, 0.12, 2.0, '#f472b6', 0.4, 0.3); w.put(h.x - 0.3, 0.25, h.z + 0.2, 1.0, 0.15, 0.9, '#f9a8d4', 0.8, 0.3); }
+        const hy = h.y || 0;
+        if (h.k === 'oil') { w.put(h.x, hy + 0.14, h.z, 3.2, 0.04, 2.4, '#0c0a09', h.yaw, 0.15); w.put(h.x + 0.5, hy + 0.16, h.z - 0.3, 1.2, 0.03, 0.8, '#7c3aed', h.yaw, 0.4); }
+        else if (h.k === 'tacks') { for (let k = 0; k < 9; k++) { const a = h.yaw + k * 2.4, rr = (k % 3) * 0.55 + 0.3; w.put(h.x + Math.cos(a) * rr, hy + 0.22, h.z + Math.sin(a) * rr, 0.22, 0.2, 0.22, '#d1d5db', a, 0.6); } }
+        else { w.put(h.x, hy + 0.16, h.z, 2.2, 0.12, 2.0, '#f472b6', 0.4, 0.3); w.put(h.x - 0.3, hy + 0.25, h.z + 0.2, 1.0, 0.15, 0.9, '#f9a8d4', 0.8, 0.3); }
       }
       for (const sh of RA.shots) {
-        if (sh.k === 'gum') w.put(sh.x, sh.y, sh.z, 0.8, 0.8, 0.8, '#f472b6', now * 0.01, 0.5);
-        else for (let k = 0; k < 5; k++) w.put(sh.x + Math.cos(k * 1.3) * 0.3, sh.y + Math.sin(k * 2.1) * 0.3, sh.z + Math.sin(k * 1.3) * 0.3, 0.55, 0.55, 0.55, k % 2 ? '#92400e' : '#a16207', now * 0.01 + k);
+        sh.gi = trackNearest(sh.x, sh.z, sh.gi === undefined ? -1 : sh.gi); const sy = sh.y + TK.Y[sh.gi];
+        if (sh.k === 'gum') w.put(sh.x, sy, sh.z, 0.8, 0.8, 0.8, '#f472b6', now * 0.01, 0.5);
+        else for (let k = 0; k < 5; k++) w.put(sh.x + Math.cos(k * 1.3) * 0.3, sy + Math.sin(k * 2.1) * 0.3, sh.z + Math.sin(k * 1.3) * 0.3, 0.55, 0.55, 0.55, k % 2 ? '#92400e' : '#a16207', now * 0.01 + k);
       }
       // the boss on his podium by the start line
       const [bx, bz] = bossSpot();
       const bFace = Math.atan2(TK.NX[10], TK.NZ[10]);
-      w.put(bx, 1, bz, 3.4, 2, 3.4, '#3f3f46', bFace); w.put(bx, 2.05, bz, 3.6, 0.1, 3.6, '#facc15', bFace);
-      drawBoss(w, [bx, 2.1, bz], bFace, 1.1, { mood: G.mode === 'result' && RA.won ? 'happy' : (G.mode === 'result' ? 'angry' : 'happy'), talking: bossTalking(), armRaise: G.mode === 'finish' || (G.mode === 'result' && RA.won) ? 1 : 0.3, flag: G.mode === 'finish' }, now);
+      const by = TK.Y[10];
+      w.put(bx, by + 1, bz, 3.4, 2, 3.4, '#3f3f46', bFace); w.put(bx, by + 2.05, bz, 3.6, 0.1, 3.6, '#facc15', bFace);
+      drawBoss(w, [bx, by + 2.1, bz], bFace, 1.1, { mood: G.mode === 'result' && RA.won ? 'happy' : (G.mode === 'result' ? 'angry' : 'happy'), talking: bossTalking(), armRaise: G.mode === 'finish' || (G.mode === 'result' && RA.won) ? 1 : 0.3, flag: G.mode === 'finish' }, now);
       // start lights on the gantry
       const [gx, gz] = trackPos(0, 0);
       const lights = G.mode === 'countdown' ? clamp(4 - Math.ceil(RA.count - 0.9), 0, 3) : -1;
       for (let k = 0; k < 3; k++) {
         const [lx, lz] = trackPos(-0.6, -2 + k * 2);
         const col = G.mode === 'countdown' ? (RA.count <= 0.9 ? '#22c55e' : k < lights ? '#ef4444' : '#3f0d0d') : '#22c55e';
-        w.put(lx, 6.6, lz, 1.1, 1.1, 0.5, col, TK.YAW[0], col === '#3f0d0d' ? 0 : 1);
+        w.put(lx, TK.Y[0] + 6.6, lz, 1.1, 1.1, 0.5, col, TK.YAW[0], col === '#3f0d0d' ? 0 : 1);
       }
       void gx; void gz;
       if (COURSE.draw) COURSE.draw(w, now);
@@ -2755,7 +3202,7 @@
         for (let k = 0; k < 6; k++) {
           const s = Math.sign(me.lat), lim = s > 0 && nearPitArea(me.prog) ? RC.PIT_SHOCK : RC.SHOCK;
           const [x, z] = trackPos(me.prog + rand(-8, 8), s * (lim + 0.7));
-          w.put(x + rand(-0.4, 0.4), rand(0.4, 2.4), z + rand(-0.4, 0.4), 0.08, 0.6, 0.08, Math.random() < 0.5 ? '#67e8f9' : '#ecfeff', rand(0, 6), 1);
+          w.put(x + rand(-0.4, 0.4), me.gy + rand(0.4, 2.4), z + rand(-0.4, 0.4), 0.08, 0.6, 0.08, Math.random() < 0.5 ? '#67e8f9' : '#ecfeff', rand(0, 6), 1);
         }
       }
       for (const z2 of RA.zapFx) w.put(z2.x, z2.y, z2.z, 0.3, 0.3, 0.3, Math.random() < 0.5 ? '#67e8f9' : '#fef9c3', Math.random() * 6, 1);
@@ -2764,12 +3211,14 @@
         const ns = stationAt(me.prog) || nextStation(me.prog).s;
         const [ax, az] = trackPos(ns.dumps[1], 15);
         const bo = Math.abs(Math.sin(now * 0.006)) * 1.5;
-        w.put(ax, 7 + bo, az, 1.2, 1.2, 1.2, '#facc15', now * 0.003, 1); w.put(ax, 6 + bo, az, 0.6, 1.0, 0.6, '#facc15', now * 0.003, 1);
+        const ay = trackY(ns.dumps[1]);
+        w.put(ax, ay + 7 + bo, az, 1.2, 1.2, 1.2, '#facc15', now * 0.003, 1); w.put(ax, ay + 6 + bo, az, 0.6, 1.0, 0.6, '#facc15', now * 0.003, 1);
       }
     }
     function drawMinimap() {
       const mm = ui.minimap.getContext('2d');
       if (RC.mmBg) mm.putImageData(RC.mmBg, 0, 0);
+      if (COURSE.mmDraw) COURSE.mmDraw(mm);
       const [px, py] = mmXY(...trackPos(TK.N - 36, 14)); mm.fillStyle = '#a3e635'; mm.font = 'bold 18px sans-serif'; mm.fillText('PIT', px - 16, py + 26);
       for (const r of RA.racers) {
         const [x, y] = mmXY(r.x, r.z);
@@ -2786,8 +3235,9 @@
       const byPts = rows.slice().sort((a, b) => b.pts - a.pts || a.place - b.place);
       const champ = byPts[0], mine = rows.find((r) => r.me);
       RA.won = champ.me;
-      const isl = COURSE.key === 'island';
-      if (isl) { if (RA.won) save.islandWins = (save.islandWins || 0) + 1; save.bestIslandPoints = Math.max(save.bestIslandPoints || 0, mine.pts); }
+      const isl = COURSE.key === 'island', sfc = COURSE.key === 'sf';
+      if (sfc) { if (RA.won) save.sfWins = (save.sfWins || 0) + 1; save.bestSfPoints = Math.max(save.bestSfPoints || 0, mine.pts); }
+      else if (isl) { if (RA.won) { save.islandWins = (save.islandWins || 0) + 1; save.sfUnlocked = true; } save.bestIslandPoints = Math.max(save.bestIslandPoints || 0, mine.pts); }
       else { if (RA.won) { save.raceWins++; save.islandUnlocked = true; } save.bestRacePoints = Math.max(save.bestRacePoints || 0, mine.pts); }
       writeSave();
       const table = resultsTable(byPts, [['BOT', (r) => `<span class="dot" style="background:${r.color}"></span>${r.name}`], ['FINISH', (r) => ordinal(r.place) + (r.pen ? ` <small style="color:#fca5a5">(${r.pen} lap${r.pen > 1 ? 's' : ''} not counted)</small>` : '')], ['DUMPED', (r) => '🗑️' + r.dumped], ['POINTS', (r) => `<b>${r.pts}</b>`]]);
@@ -2799,9 +3249,16 @@
       ];
       runDialog(RA.won ? [
         { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: table },
-        ...(isl ? [
+        ...(sfc ? [
+          { who: 'boss', mood: 'gold', text: 'Up the hills, through the fog, past the cable cars AND through the airport. San Frantrashco is yours, Garbage Bot!' },
+          { who: 'boss', mood: 'gold', text: 'The next challenge is still being built. When it is ready... I will call you. Until then, go ride a cable car. On the INSIDE.', choices: again }
+        ] : isl ? [
           { who: 'boss', mood: 'gold', text: 'You beat them on MY island. Even the dolphins were impressed. Mahalo, Garbage Bot!' },
-          { who: 'boss', mood: 'gold', text: 'The next challenge is still being built. When it is ready... I will call you. Until then, enjoy the beach!', choices: again }
+          { who: 'boss', mood: 'gold', text: 'Next stop: SAN FRANTRASHCO. A foggy city of steep hills. You race across the Golden Grime Bridge, straight through the airport, past the cable cars and down the crookedest street in the world.', choices: [
+            { label: '🌉 SAN FRANTRASHCO GP', fn: () => startRace('sf') },
+            { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('island') },
+            { label: 'MENU', alt: true, fn: () => goTitle(true) }
+          ] }
         ] : [
           { who: 'boss', mood: 'gold', text: "Fast AND tidy. I didn't think a roomba could do both." },
           { who: 'boss', mood: 'gold', text: 'Pack your sunscreen. The next race is on ALOHA ISLAND: a giant tropical island with a VOLCANO in the middle, the ocean all around, dolphins, and a rainbow the size of the sky.', choices: [
@@ -3381,6 +3838,7 @@
       if (toMenu) openMenu(); else showOnly(ui.title);
     }
     const islandOpen = () => !!(save.islandUnlocked || save.raceWins > 0);
+    const sfOpen = () => !!(save.sfUnlocked || save.islandWins > 0);
     function openMenu() {
       showOnly(ui.menu);
       const rc = $('card-race');
@@ -3395,6 +3853,12 @@
       $('island-desc').textContent = iOpen
         ? `Race 3 bots around a giant tropical island: beaches, palm trees, a smoking volcano in the middle, dolphins in the ocean and a huge rainbow. Same race rules as Trash City.${save.bestIslandPoints ? ' Best: ' + save.bestIslandPoints + ' pts.' : ''}`
         : 'Win Board 2 to unlock. Race around a giant tropical island with a volcano in the middle, the ocean all around and a huge rainbow.';
+      const sc = $('card-sf'), sOpen = sfOpen();
+      sc.classList.toggle('locked', !sOpen);
+      sc.classList.toggle('ready', sOpen);
+      $('sf-desc').textContent = sOpen
+        ? `Race 3 bots through a foggy city of hills: over the Golden Grime Bridge, through the airport while jets take off, past the cable cars and down the crookedest street in the world.${save.bestSfPoints ? ' Best: ' + save.bestSfPoints + ' pts.' : ''}`
+        : 'Win Board 3 to unlock. Race over the Golden Grime Bridge, through the airport, past the cable cars and down the crookedest street.';
     }
     const RULES = {
       office: { kicker: 'BOARD 1 · HOW TO PLAY', title: "THE BOSS'S OFFICE", body: `
@@ -3420,7 +3884,15 @@
         <div>• Empty your bag at the <b>4 DUMP STATIONS</b> on the beach side of the track (the last one is the PIT by the finish). <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
         <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>: 🛢️ Oil Spill, 📌 Tacks, 🍬 Gum Wad, 🧶 Hairball, 🎒 Bigger Bag, 🧲 Trash Magnet. Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>
-        <div>• Look out to sea for <b>jumping dolphins</b>, and up for the <b>giant rainbow</b>. (Then look back at the road.)</div>` }
+        <div>• Look out to sea for <b>jumping dolphins</b>, and up for the <b>giant rainbow</b>. (Then look back at the road.)</div>
+        <div>• Win to unlock <b>Board 4: the San Frantrashco Grand Prix</b>.</div>` },
+      sf: { kicker: 'BOARD 4 · PROTOTYPE', title: 'SAN FRANTRASHCO GRAND PRIX', body: `
+        <div>• Race <b>3 laps</b> around a foggy city of steep <b>hills</b> against 3 garbage bots.</div>
+        <div>• Cross the <b>Golden Grime Bridge</b> (thick fog!), race <b>through the airport</b> and under the taxiway while jets take off, come back over the <b>Bay Bridge</b>, climb the big hill and wind down the <b>crookedest street</b> in the world.</div>
+        <div>• 🔔 <b>CABLE CARS</b> run up and down the hill in the left lane. They don't stop for bots: hit one and you <b>SPIN OUT</b>. Pass them on the right!</div>
+        <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the 4 DUMP STATIONS (the wharf, the airport's baggage claim, the hill, and the PIT).</div>
+        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` }
     };
     let rulesBoard = 'office';
     function openRules(board) {
@@ -3435,8 +3907,9 @@
     $('card-office').addEventListener('click', () => openRules('office'));
     $('card-race').addEventListener('click', () => { if (save.raceUnlocked) openRules('race'); else toast('🔒 WIN BOARD 1 FIRST!', 1.5); });
     $('card-island').addEventListener('click', () => { if (islandOpen()) openRules('island'); else toast('🔒 WIN BOARD 2 FIRST!', 1.5); });
+    $('card-sf').addEventListener('click', () => { if (sfOpen()) openRules('sf'); else toast('🔒 WIN BOARD 3 FIRST!', 1.5); });
     $('btn-rules-back').addEventListener('click', () => openMenu());
-    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : rulesBoard === 'island' ? startRace('island') : startOffice(); });
+    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : rulesBoard === 'island' || rulesBoard === 'sf' ? startRace(rulesBoard) : startOffice(); });
     ui.pause.addEventListener('click', () => goTitle(true));
 
     // =====================================================================
@@ -3467,7 +3940,7 @@
       render(G.scene === 'race' ? COURSE.far : G.scene === 'battle' ? 320 : 200);
     }
     goTitle(false);
-    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
+    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
     requestAnimationFrame(frame);
     } catch (err) { showFatalError(err && err.stack ? err.stack : err); }
   })();
