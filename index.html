@@ -1792,9 +1792,15 @@
       gum: { icon: '🍬', name: 'GUM WAD', tip: 'Flies at the bot ahead of you and gums it up.' },
       hair: { icon: '🧶', name: 'HAIRBALL', tip: 'Flies at the leader and CLOGS its gears.' },
       bag: { icon: '🎒', name: 'BIGGER BAG', tip: '+10 bag space for the rest of the race.' },
-      magnet: { icon: '🧲', name: 'TRASH MAGNET', tip: 'Sucks up trash from far away for 7 seconds.' }
+      magnet: { icon: '🧲', name: 'TRASH MAGNET', tip: 'Sucks up trash from far away for 7 seconds.' },
+      shield: { icon: '🟢', name: 'BUBBLE SHIELD', tip: 'A green bubble for 12 seconds. It blocks the next hit, then pops.' },
+      bshield: { icon: '🔵', name: 'MEGA BUBBLE', tip: 'A blue bubble that lasts until something hits you. It blocks that hit, then pops.' }
     };
     const PU_KEYS = Object.keys(POWERUPS);
+    // how often each one comes up (the blue Mega Bubble is the rare one)
+    const PU_WEIGHT = { oil: 3, tacks: 3, gum: 3, hair: 2, bag: 2, magnet: 2, shield: 2, bshield: 1 };
+    const SHIELD_T = 12;
+    const shieldOf = (k) => (k === 'shield' ? { k: 'green', t: SHIELD_T } : { k: 'blue', t: Infinity });
     const RACE_SPOTS = { landfill: [5, 45], incin: [-92, -68], stands: [10, 152] };
 
     // ---------------------------------------------------------------------
@@ -2083,9 +2089,9 @@
           if (r.done || r.spin > 0) continue;
           const dp = modN(r.prog) - c.p;
           if (Math.abs(dp) < 5.2 && Math.abs(r.lat - c.lat) < 2.9) {
-            hitRacer(r, 'oil');
+            const blocked = hitRacer(r, 'oil') === 'blocked';
             const nl = c.lat + (r.lat >= c.lat ? 3.4 : -3.4);
-            if (r.me) { r.x += TK.NX[r.idx] * (nl - r.lat); r.z += TK.NZ[r.idx] * (nl - r.lat); toast('🔔 CLANG! YOU HIT A CABLE CAR!', 1.6); }
+            if (r.me) { r.x += TK.NX[r.idx] * (nl - r.lat); r.z += TK.NZ[r.idx] * (nl - r.lat); if (!blocked) toast('🔔 CLANG! YOU HIT A CABLE CAR!', 1.6); }
             r.lat = nl; r.tLat = nl;
             if (c.bellT <= 0 && me && Math.hypot(me.x - r.x, me.z - r.z) < 60) { SFX.bell(); c.bellT = 1; }
           }
@@ -2718,7 +2724,7 @@
         return { name: o.name, color: o.body, shell: me ? PLAYER_SHELL : rgb(o.body), eye: me ? PLAYER_EYE : rgb(o.visor), me, base: o.race || 0, greed: o.greed || 0,
           x, z, yaw, speed: 0, prog: grid[i][0], idx: wrapI(grid[i][0]), lat: grid[i][1], tLat: grid[i][1], bag: 0, dumped: 0, stun: 0, boost: 0,
           done: false, place: 0, think: 0, pit: false, dumpT: 0, bump: 0,
-          bagMax: RC.BAG, items: [], meter: 0, lapDump: 0, pen: 0, spin: 0, spinA: 0, slowT: 0, flatT: 0, clogT: 0, magT: 0, useT: rand(1, 4) };
+          bagMax: RC.BAG, items: [], shield: null, meter: 0, lapDump: 0, pen: 0, spin: 0, spinA: 0, slowT: 0, flatT: 0, clogT: 0, magT: 0, useT: rand(1, 4) };
       };
       RA.racers = [mk(RIVALS[0], 0), mk(RIVALS[2], 1), mk({ name: 'YOU', body: '#38bdf8' }, 2, true), mk(RIVALS[1], 3)];
       RA.me = RA.racers[2];
@@ -2753,7 +2759,7 @@
         { who: 'boss', shot: 'fence', text: 'See those blue posts? Drive too far from the yellow line and the shock fence ZAPS you right back onto it. Trust me. It tickles. A LOT.' },
         { who: 'boss', shot: 'pit', text: 'Vacuum up trash while you race. Your bag holds 20 pieces. Empty it at a DUMP STATION: there are 4 of them on the right side of the track. The last one is the PIT by the finish line.' },
         { who: 'boss', shot: 'pit', text: 'And here is the catch: you must DUMP at least 30 pieces EVERY lap. Miss the quota and that lap DOES NOT COUNT!' },
-        { who: 'circuits', mood: 'good', shot: 'pit', text: 'Every 8 pieces you dump earns a POWER-UP: Oil Spill, Tacks, Gum Wad, Hairball, Bigger Bag or Trash Magnet. ' + (isTouch ? 'Tap the purple button to use it.' : 'Press E (or Shift) to use it.') + ' The other bots get them too!' },
+        { who: 'circuits', mood: 'good', shot: 'pit', text: 'Every 8 pieces you dump earns a POWER-UP: Oil Spill, Tacks, Gum Wad, Hairball, Bigger Bag, Trash Magnet, or a SHIELD: a green Bubble Shield for 12 seconds, or the rare blue Mega Bubble that lasts until something hits you. A shield blocks one hit. ' + (isTouch ? 'Tap the purple button to use it.' : 'Press E (or Shift) to use it.') + ' The other bots get them too!' },
         { who: 'circuits', mood: 'good', shot: 'grid', text: 'SCORING: 1st place = 30 points, 2nd = 20, 3rd = 10, 4th = 5. PLUS 1 point for every piece you DUMP. Trash still in your bag at the finish does not count!' },
         { who: 'circuits', mood: 'good', shot: 'grid', text: isTouch ? 'Gas is automatic. Steer with the stick, hold BRAKE to slow down, tap STUN to zap nearby bots so they spill their trash. Each piece you grab gives a little TRASH TURBO!' : 'Steer: A/D or ←/→. Gas: W/↑. Brake: S/↓. Space = STUN (nearby bots spill their trash). Each piece you grab gives a little TRASH TURBO!' },
       ];
@@ -2814,7 +2820,9 @@
     }
     // ---------- power-ups ----------
     function giveItem(r) {
-      const k = PU_KEYS[Math.floor(Math.random() * PU_KEYS.length)];
+      let tot = 0; for (const q of PU_KEYS) tot += PU_WEIGHT[q];
+      let roll = Math.random() * tot, k = PU_KEYS[0];
+      for (const q of PU_KEYS) { roll -= PU_WEIGHT[q]; if (roll < 0) { k = q; break; } }
       r.items.push(k);
       if (r.me) { SFX.win(); toast(`${POWERUPS[k].icon} ${POWERUPS[k].name}! ${POWERUPS[k].tip}`, 3); }
     }
@@ -2829,8 +2837,17 @@
     }
     function leaderOther(r) { const st = standings().filter((o) => o !== r && !o.done); return st.length ? st[0] : null; }
     function useItem(r) {
+      if ((r.items[0] === 'shield' || r.items[0] === 'bshield') && r.shield) {
+        if (r.shield.k === 'blue' || r.items[0] === 'shield') { if (r.me) toast('🫧 YOUR SHIELD IS STILL UP! SAVE THIS ONE FOR LATER.', 1.6); return; }
+      }
       const k = r.items.shift();
       if (!k) return;
+      if (k === 'shield' || k === 'bshield') {
+        r.shield = shieldOf(k);
+        burst(r.x, racerY(r) + 1.2, r.z, k === 'shield' ? '#4ade80' : '#60a5fa', 14, 3, 0.5, 0.2, 1, 0);
+        if (r.me) { toast(k === 'shield' ? `🟢 BUBBLE SHIELD ON FOR ${SHIELD_T} SECONDS!` : '🔵 MEGA BUBBLE ON! IT LASTS UNTIL SOMETHING HITS YOU.', 2); SFX.lap(); }
+        return;
+      }
       const name = r.me ? 'YOU' : r.name;
       if (k === 'oil' || k === 'tacks') {
         const lat = clamp(r.lat, -6.3, 6.3);
@@ -2856,6 +2873,14 @@
     }
     function hitRacer(r, k, by) {
       if (r.done) return;
+      if (r.shield) { // the bubble takes the hit and pops
+        const col = r.shield.k === 'green' ? '#4ade80' : '#60a5fa';
+        r.shield = null;
+        burst(r.x, racerY(r) + 1.4, r.z, col, 24, 6, 0.6, 0.22, 1, 3);
+        if (r.me) { bigMsg('SHIELD BLOCKED IT!', 1.3, 'small'); SFX.clunk(); }
+        else if (by && by.me) { toast(`🫧 ${r.name}'S SHIELD BLOCKED YOUR ${POWERUPS[k].name}!`, 1.6); SFX.clunk(); }
+        return 'blocked';
+      }
       if (k === 'oil') { r.spin = 1.4; r.speed *= 0.35; }
       else if (k === 'tacks') { r.spin = 0.9; r.flatT = 4; r.speed *= 0.5; }
       else if (k === 'gum') { r.slowT = 3.2; }
@@ -2870,6 +2895,7 @@
       for (const r of RA.racers) {
         if (r.spin > 0) { r.spin -= dt; r.spinA += dt * 14; r.speed *= 1 - Math.min(1, dt * 3); } else r.spinA = 0;
         for (const k of ['slowT', 'flatT', 'clogT', 'magT']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
+        if (r.shield && r.shield.k === 'green') { r.shield.t -= dt; if (r.shield.t <= 0) { r.shield = null; if (r.me) toast('🟢 YOUR BUBBLE SHIELD WORE OFF', 1.4); } }
       }
       for (let i = RA.haz.length - 1; i >= 0; i--) {
         const h = RA.haz[i]; h.t += dt;
@@ -3087,7 +3113,7 @@
           b.useT -= 0.25;
           if (b.items.length && b.useT <= 0 && b.spin <= 0) {
             const k = b.items[0];
-            const go = k === 'bag' || k === 'magnet' || ((k === 'oil' || k === 'tacks') && racerBehind(b, 45)) || (k === 'gum' && racerAhead(b, 150)) || (k === 'hair' && leaderOther(b) && effProg(leaderOther(b)) > effProg(b));
+            const go = k === 'bag' || k === 'magnet' || ((k === 'shield' || k === 'bshield') && !b.shield) || ((k === 'oil' || k === 'tacks') && racerBehind(b, 45)) || (k === 'gum' && racerAhead(b, 150)) || (k === 'hair' && leaderOther(b) && effProg(leaderOther(b)) > effProg(b));
             if (go && Math.random() < 0.5) { useItem(b); b.useT = rand(2, 5); }
           }
           if (laneSoon) b.tLat = 13;
@@ -3174,6 +3200,19 @@
         if (r.slowT > 0) for (let k = 0; k < 4; k++) w.put(r.x + Math.cos(k * 1.6 + 1) * 0.8, ry + 0.5 + (k % 2) * 0.4, r.z + Math.sin(k * 1.6 + 1) * 0.8, 0.45, 0.35, 0.45, '#f472b6', k, 0.3);
         if (r.clogT > 0) for (let k = 0; k < 6; k++) { const a = now * 0.004 + k; w.put(r.x + Math.cos(a) * 0.6, ry + 1.3 + Math.sin(a * 2) * 0.2, r.z + Math.sin(a) * 0.6, 0.35, 0.3, 0.35, k % 2 ? '#92400e' : '#78350f', a); }
         if (r.flatT > 0 && Math.random() < 0.4) burst(r.x, ry + 0.3, r.z, '#fde68a', 1, 3, 0.25, 0.1, 1, 6);
+        if (r.shield) { // a bubble of glowing bits around the bot: green = temporary (blinks before it ends), blue = until hit
+          const green = r.shield.k === 'green', blink = green && r.shield.t < 2.5 && Math.floor(now / 120) % 2;
+          if (!blink) {
+            const c1 = green ? '#4ade80' : '#60a5fa', c2 = green ? '#dcfce7' : '#dbeafe', R = 2.2, spin = now * 0.0008;
+            for (let ring = 0; ring < 9; ring++) {
+              const el = -1.05 + ring * 0.3, rr = R * Math.cos(el), yy = ry + 1.0 + R * Math.sin(el), n = Math.max(5, Math.round(rr * 9));
+              for (let q = 0; q < n; q++) { const a = (q / n) * 6.283 + spin; w.put(r.x + Math.cos(a) * rr, yy, r.z + Math.sin(a) * rr, 0.17, 0.17, 0.17, c1, a, 0.55); }
+            }
+            const ha = -0.7 - spin * 0; // a shine spot, like light on a soap bubble
+            for (let q = 0; q < 4; q++) w.put(r.x + Math.cos(ha + q * 0.12) * R * 0.75, ry + 1.0 + R * 0.6 + q * 0.05, r.z + Math.sin(ha + q * 0.12) * R * 0.75, 0.24, 0.24, 0.24, '#ffffff', 0, 1);
+            w.put(r.x, ry + 1.0 + R, r.z, 0.24, 0.24, 0.24, c2, 0, 0.8);
+          }
+        }
         if (r.magT > 0) for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.28 + now * 0.004; w.put(r.x + Math.cos(a) * 5.4, ry + 0.4, r.z + Math.sin(a) * 7.5, 0.4, 0.15, 0.4, k % 2 ? '#ef4444' : '#e5e7eb', a, 0.8); }
         if (r.boost > 0.2) burst(r.x + Math.sin(r.yaw) * 1.1, ry + 0.5, r.z + Math.cos(r.yaw) * 1.1, [0.64, 0.9, 0.2], 1, 1, 0.25, 0.2, 0.8, 0);
       }
@@ -3882,7 +3921,7 @@
         <div>• Vacuum trash as you drive. Your bag holds <b>20 pieces</b>. Each piece gives a little <b>TRASH TURBO</b>.</div>
         <div>• Empty your bag at one of the <b>4 DUMP STATIONS</b> (right side of the track; the last one is the PIT by the finish).</div>
         <div>• <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
-        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet, 🟢 Bubble Shield (blocks one hit, lasts 12 s), 🔵 Mega Bubble (rare: blocks one hit, lasts until you're hit). Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>. Most points wins!</div>
         <div>• Keys: <b>A/D</b> steer, <b>W</b> gas, <b>S</b> brake, <b>Space</b> STUN. On touch, gas is automatic.</div>
         <div>• Win to unlock <b>Board 3: the Aloha Island Grand Prix</b>.</div>` },
@@ -3890,7 +3929,7 @@
         <div>• Race <b>3 laps</b> around a giant tropical island against 3 garbage bots. <b>Mount Kaboom</b>, the volcano, smokes in the middle.</div>
         <div>• Same rules as Trash City: follow the <b>yellow line</b> or get <b>ZAPPED</b> back to it. Your bag holds <b>20 pieces</b>.</div>
         <div>• Empty your bag at the <b>4 DUMP STATIONS</b> on the beach side of the track (the last one is the PIT by the finish). <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
-        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>: 🛢️ Oil Spill, 📌 Tacks, 🍬 Gum Wad, 🧶 Hairball, 🎒 Bigger Bag, 🧲 Trash Magnet. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>: 🛢️ Oil Spill, 📌 Tacks, 🍬 Gum Wad, 🧶 Hairball, 🎒 Bigger Bag, 🧲 Trash Magnet, 🟢 Bubble Shield, 🔵 Mega Bubble. Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>
         <div>• Look out to sea for <b>jumping dolphins</b>, and up for the <b>giant rainbow</b>. (Then look back at the road.)</div>
         <div>• Win to unlock <b>Board 4: the San Frantrashco Grand Prix</b>.</div>` },
@@ -3899,7 +3938,7 @@
         <div>• Cross the <b>Golden Grime Bridge</b> (thick fog!), race <b>through the airport</b> and under the taxiway while jets take off, come back over the <b>Bay Bridge</b>, climb the big hill and wind down the <b>crookedest street</b> in the world.</div>
         <div>• 🔔 <b>CABLE CARS</b> run up and down the hill in the left lane. They don't stop for bots: hit one and you <b>SPIN OUT</b>. Pass them on the right!</div>
         <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the 4 DUMP STATIONS (the wharf, the airport's baggage claim, the hill, and the PIT).</div>
-        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>, including 🟢/🔵 <b>shields</b> that block one hit (even a cable car!). Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` }
     };
     let rulesBoard = 'office';
