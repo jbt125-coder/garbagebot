@@ -248,6 +248,16 @@
         <div class="name">SAN FRANTRASHCO GRAND PRIX</div>
         <div class="desc" id="sf-desc">Win Board 3 to unlock. Race over the Golden Grime Bridge, through the airport, past the cable cars and down the crookedest street.</div>
       </button>
+      <button class="board-card locked" id="card-grave">
+        <div class="num">BOARD 5 · PROTOTYPE</div>
+        <div class="name">HAUNTED GRAVEYARD GRAND PRIX</div>
+        <div class="desc" id="grave-desc">Win Board 4 to unlock. Race through a haunted junkyard graveyard at midnight: ghosts, a zombie hand, a secret crypt and a jump over an open grave.</div>
+      </button>
+      <button class="board-card locked" id="card-space">
+        <div class="num">BOARD 6 · PROTOTYPE</div>
+        <div class="name">SPACE STATION SCRAPYARD GP</div>
+        <div class="desc" id="space-desc">Win Board 5 to unlock. Race around a space station in orbit: a boost tube, low-gravity jumps, an airlock and floating space junk.</div>
+      </button>
       <div class="menu-sep">🥊 BOT BRAWL · BATTLE BOARDS</div>
       <button class="board-card ready" id="card-bt-junk">
         <div class="num">BATTLE 1 · PROTOTYPE</div>
@@ -710,7 +720,91 @@
           if (step === 128) foghorn(c, o, t);
         }
       };
-      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle };
+      // ---- Graveyard Shift (the haunted graveyard): a spooky swing in D minor, 16 bars ----
+      // a creaky pipe organ, a skeleton xylophone, a wobbly theremin, knocking bones, a church bell, a wolf howl
+      function howl(c, o, t) {
+        const x = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+        x.type = 'sine'; x.frequency.setValueAtTime(330, t); x.frequency.exponentialRampToValueAtTime(700, t + 0.7); x.frequency.setValueAtTime(700, t + 1.4); x.frequency.exponentialRampToValueAtTime(430, t + 2.4);
+        lfo.frequency.value = 5; lg.gain.value = 12; lfo.connect(lg); lg.connect(x.frequency);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.4); g.gain.setValueAtTime(0.09, t + 1.8); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.5);
+        x.connect(g); g.connect(o); x.start(t); lfo.start(t); x.stop(t + 2.6); lfo.stop(t + 2.6);
+      }
+      function churchBell(c, o, t, v) { for (const [f, k, d] of [[196, 1, 2.6], [466, 0.5, 1.8], [740, 0.3, 1.2], [1046, 0.15, 0.8]]) osc(c, o, t, 'sine', f, d, v * k, 0.004); }
+      function bone(c, o, t, m, v) { osc(c, o, t, 'triangle', mf(m), 0.13, v, 0.002); osc(c, o, t, 'sine', mf(m) * 3.01, 0.05, v * 0.35, 0.001); hit(c, o, t, 0.02, v * 0.5, 'highpass', 5200); }
+      let thereminLast = 74;
+      function theremin(c, o, t, m, dur) {
+        const x = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), f = mf(m);
+        x.type = 'sine'; x.frequency.setValueAtTime(mf(thereminLast), t); x.frequency.exponentialRampToValueAtTime(f, t + 0.12); thereminLast = m;
+        lfo.frequency.value = 6.2; lg.gain.value = f * 0.018; lfo.connect(lg); lg.connect(x.frequency);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.075, t + 0.06); g.gain.setTargetAtTime(0.0001, t + dur * 0.92, 0.05);
+        x.connect(g); g.connect(o); x.start(t); lfo.start(t); x.stop(t + dur + 0.3); lfo.stop(t + dur + 0.3);
+      }
+      const GHOUL_CH = [[38, 'm'], [38, 'm'], [34, 'M'], [33, 'M'], [38, 'm'], [38, 'm'], [31, 'm'], [33, 'M'], [34, 'M'], [34, 'M'], [31, 'm'], [31, 'm'], [38, 'm'], [33, 'M'], [38, 'm'], [33, 'M']];
+      const GHOUL_T = { m: [0, 3, 7], M: [0, 4, 7] };
+      const GHOUL_MEL = (() => {
+        const L = [];
+        [[[0, 74, 8], [8, 77, 8]], [[0, 76, 4], [4, 74, 4], [8, 69, 8]], [[0, 70, 6], [6, 74, 2], [8, 77, 8]], [[0, 76, 12], [12, 73, 4]],
+          [[0, 74, 8], [8, 81, 8]], [[0, 79, 4], [4, 77, 4], [8, 76, 4], [12, 74, 4]], [[0, 70, 8], [8, 74, 4], [12, 79, 4]], [[0, 76, 16]],
+          [[0, 77, 6], [6, 74, 2], [8, 70, 8]], [[0, 72, 4], [4, 74, 4], [8, 77, 8]], [[0, 79, 8], [8, 82, 8]], [[0, 81, 4], [4, 79, 4], [8, 74, 8]],
+          [[0, 77, 8], [8, 74, 8]], [[0, 73, 8], [8, 76, 8]], [[0, 74, 12], [12, 69, 4]], [[0, 73, 8], [8, 64, 8]]].forEach((bar, b) => bar.forEach(([s, m, d]) => (L[b * 16 + s] = [m, d])));
+        return L;
+      })();
+      const ghoul = {
+        bpm: 112, swing: 0.2, bars: 16, start: howl, lead: 2.2,
+        play(c, o, step, t, d16) {
+          const bar = step >> 4, s = step & 15, [root, q] = GHOUL_CH[bar], tones = GHOUL_T[q];
+          // a low tom on 1 and 3, knocking bones on 2 and 4, rattles on the 8ths
+          if (s === 0 || s === 8) { const x = osc(c, o, t, 'sine', 110, 0.25, 0.35, 0.002); x.frequency.exponentialRampToValueAtTime(55, t + 0.2); }
+          if (s === 4 || s === 12) { osc(c, o, t, 'sine', 820, 0.06, 0.18, 0.001); osc(c, o, t + 0.07, 'sine', 640, 0.05, 0.1, 0.001); }
+          if (s % 2 === 0) hit(c, o, t, 0.04, s % 4 ? 0.02 : 0.035, 'bandpass', 3800, 2);
+          // pizzicato bass on the beats
+          if (s % 4 === 0) { const iv = [0, 7, 12, 7][s >> 2]; osc(c, o, t, 'triangle', mf(root + iv), d16 * 2.2, 0.26, 0.004, 700); }
+          // the pipe organ holds each chord
+          if (s === 0) for (const iv of tones) { osc(c, o, t, 'square', mf(root + 24 + iv), d16 * 15, 0.016, 0.09, 1300); osc(c, o, t, 'sine', mf(root + 36 + iv), d16 * 15, 0.02, 0.09); }
+          // the skeleton xylophone riff
+          const xi = [0, null, null, 1, null, null, 2, null, null, null, 3, null, 2, null, null, null][s];
+          if (xi !== null && bar % 4 !== 3) bone(c, o, t, root + 36 + [0, tones[2], 12, tones[1] + 12][xi], 0.08);
+          // the theremin sings the tune
+          const n = GHOUL_MEL[step];
+          if (n) theremin(c, o, t, n[0], n[1] * d16);
+          if (step % 128 === 0) churchBell(c, o, t, 0.09);
+        }
+      };
+      // ---- Orbital Junk Drift (the space station): synthwave in A minor, 16 bars ----
+      // a four-on-the-floor kick, an octave bass, a bubbling arpeggio, a wide pad, a laser zap and a space lead
+      function riser(c, o, t) { const s = c.createBufferSource(); s.buffer = nbuf(c); const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(5000, t + 1.6); const g = c.createGain(); env(c, g, t, 1.4, 0.12, 0.3); s.connect(f); f.connect(g); g.connect(o); s.start(t); s.stop(t + 1.9); }
+      const ORBIT_CH = [[45, 'm'], [41, 'M'], [48, 'M'], [43, 'M'], [45, 'm'], [41, 'M'], [48, 'M'], [43, 'M'], [45, 'm'], [41, 'M'], [48, 'M'], [43, 'M'], [45, 'm'], [41, 'M'], [48, 'M'], [43, 'M']];
+      const ORBIT_ARP = [0, 7, 12, 7, 3, 7, 12, 15, 0, 7, 12, 7, 3, 12, 7, 15];
+      const ORBIT_MEL = (() => {
+        const L = [];
+        [[[0, 76, 6], [6, 72, 2], [8, 74, 4], [12, 76, 4]], [[0, 77, 8], [8, 76, 4], [12, 72, 4]], [[0, 79, 6], [6, 76, 2], [8, 72, 8]], [[0, 74, 12], [12, 71, 4]],
+          [[0, 81, 6], [6, 79, 2], [8, 76, 8]], [[0, 77, 4], [4, 76, 4], [8, 74, 8]], [[0, 72, 4], [4, 74, 4], [8, 76, 4], [12, 79, 4]], [[0, 74, 16]]].forEach((bar, b) => bar.forEach(([s, m, d]) => (L[(b + 8) * 16 + s] = [m, d])));
+        return L;
+      })();
+      const orbit = {
+        bpm: 116, swing: 0, bars: 16, start: riser, lead: 1.7,
+        play(c, o, step, t, d16) {
+          const bar = step >> 4, s = step & 15, [root, q] = ORBIT_CH[bar], third = q === 'm' ? 3 : 4;
+          if (s % 4 === 0) DR.kick(c, o, t, 0.5);
+          if (s === 4 || s === 12) { DR.clap(c, o, t, 0.13); hit(c, o, t, 0.5, 0.03, 'bandpass', 1800, 0.8); }
+          DR.hat(c, o, t, s % 4 === 2 ? 0.045 : 0.018, s % 4 === 2);
+          // octave bass
+          if (s % 2 === 0) osc(c, o, t, 'sawtooth', mf(root - 12 + (s % 4 === 2 ? 12 : 0)), d16 * 1.7, 0.16, 0.004, 520, 6);
+          // the arpeggio, with an echo three steps later
+          const iv = ORBIT_ARP[s] === 3 ? third : ORBIT_ARP[s] === 15 ? 12 + third : ORBIT_ARP[s], cut = 900 + 1800 * (0.5 + 0.5 * Math.sin(step * 0.07));
+          osc(c, o, t, 'square', mf(root + 24 + iv), d16 * 0.8, 0.04, 0.003, cut, 3);
+          osc(c, o, t + d16 * 3, 'square', mf(root + 24 + iv), d16 * 0.8, 0.014, 0.003, cut * 0.7, 3);
+          // the pad
+          if (s === 0) for (const p of [0, third, 7]) for (const dt of [-4, 4]) { const x = osc(c, o, t, 'sawtooth', mf(root + 12 + p), d16 * 15.5, 0.012, 0.35, 1400); x.detune.value = dt; }
+          // a laser zap every other bar
+          if (s === 14 && bar % 2 === 1) { const x = osc(c, o, t, 'square', 1900, 0.16, 0.04, 0.002, 4000); x.frequency.exponentialRampToValueAtTime(180, t + 0.16); }
+          // the space lead in the second half
+          const n = ORBIT_MEL[step];
+          if (n) { const dur = n[1] * d16 * 0.92, x = osc(c, o, t, 'sawtooth', mf(n[0]), dur, 0.045, 0.02, 2600, 2); const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5; lg.gain.value = mf(n[0]) * 0.007; lfo.connect(lg); lg.connect(x.frequency); lfo.start(t + 0.15); lfo.stop(t + dur + 0.1); osc(c, o, t, 'sine', mf(n[0] + 12), dur, 0.02, 0.02); }
+          if (step === 240) riser(c, o, t);
+        }
+      };
+      const SONGS = { city: funk, island: hula, title: groove, office: boss, battle: mayhem, sf: shuffle, grave: ghoul, space: orbit };
       const M = { want: null, song: null, step: 0, next: 0, timer: 0, out: null };
       function musicStop() {
         if (M.timer) clearInterval(M.timer); M.timer = 0; M.song = null;
@@ -783,6 +877,12 @@
         horn() { const c = ac(); if (!c) return; foghorn(c, c.destination, c.currentTime); },
         bark() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.2]) { const x = osc(c, c.destination, t + d, 'square', 470, 0.1, 0.07, 0.005, 1300, 2); x.frequency.exponentialRampToValueAtTime(260, t + d + 0.11); } },
         jet() { const c = ac(); if (!c) return; const t = c.currentTime; const s = c.createBufferSource(); s.buffer = nbuf(c); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(1800, t + 1.2); f.frequency.linearRampToValueAtTime(300, t + 3); const g = c.createGain(); env(c, g, t, 0.9, 0.22, 2.2); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t + 3.2); osc(c, c.destination, t, 'sawtooth', 1900, 2.4, 0.012, 0.6, 3000); },
+        thunder() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.25, 0.35, 'highpass', 1500); noise(c, t + 0.05, 2.2, 0.4, 'lowpass', 260); tone(c, 'sine', 60, 30, t, 1.6, 0.25); },
+        ghost() { const c = ac(); if (!c) return; const t = c.currentTime; const x = osc(c, c.destination, t, 'sine', 520, 1.1, 0.08, 0.25); x.frequency.linearRampToValueAtTime(760, t + 0.5); x.frequency.linearRampToValueAtTime(380, t + 1.3); osc(c, c.destination, t, 'triangle', 1040, 1.0, 0.02, 0.3); },
+        grab() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.18, 0.25, 'lowpass', 600); tone(c, 'sawtooth', 160, 60, t, 0.3, 0.12); tone(c, 'square', 900, 300, t + 0.05, 0.2, 0.05); },
+        rumble() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 1.0, 0.3, 'lowpass', 180); tone(c, 'sine', 45, 35, t, 1.0, 0.2); },
+        airlock() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.7, 0.22, 'highpass', 2500); tone(c, 'square', 220, 220, t, 0.12, 0.06); tone(c, 'square', 220, 220, t + 0.25, 0.12, 0.06); },
+        thrust() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.6, 0.18, 'lowpass', 900); tone(c, 'sawtooth', 120, 70, t, 0.5, 0.06); },
         engineSet(on, speed01) {
           const c = on ? ac() : ctx;
           if (!c) return;
@@ -1754,7 +1854,7 @@
     const wrapI = (i) => ((Math.floor(i) % TK.N) + TK.N) % TK.N;
     // road height (TK.Y: hills and bridges; flat courses keep it at 0)
     function trackY(prog) { const i0 = wrapI(prog), f = prog - Math.floor(prog); return lerp(TK.Y[i0], TK.Y[(i0 + 1) % TK.N], f); }
-    const racerY = (r) => (r.me ? trackY(r.idx + ((r.x - TK.X[r.idx]) * TK.DX[r.idx] + (r.z - TK.Z[r.idx]) * TK.DZ[r.idx]) / TK.step) : trackY(r.prog));
+    const racerY = (r) => (r.sc ? scGroundY(r.sc, r.scj) : r.me ? trackY(r.idx + ((r.x - TK.X[r.idx]) * TK.DX[r.idx] + (r.z - TK.Z[r.idx]) * TK.DZ[r.idx]) / TK.step) : trackY(r.prog));
     function trackPos(prog, lat) {
       const i0 = wrapI(prog), i1 = (i0 + 1) % TK.N, f = prog - Math.floor(prog);
       const x = lerp(TK.X[i0], TK.X[i1], f), z = lerp(TK.Z[i0], TK.Z[i1], f);
@@ -2171,6 +2271,444 @@
         { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums!' }
       ];
     }
+    // ---------------------------------------------------------------------
+    // BOARD 5 (PROTOTYPE): HAUNTED JUNKYARD GRAVEYARD. Night, a full moon, lightning.
+    // Shortcuts: the CRYPT (its gate opens 9 seconds out of every 20) cuts across the
+    // big north bend; the GRAVE JUMP cuts the east bulge but you need speed to clear
+    // the open grave. Ghosts float across the road and steal 3 pieces from your bag;
+    // a zombie hand bursts out of the road on the northwest corner and grabs bots.
+    // ---------------------------------------------------------------------
+    const GRAVE_PTS = [[40, 110], [-20, 110], [-80, 110], [-125, 95], [-148, 60], [-150, 10], [-148, -40], [-135, -85], [-105, -118], [-70, -132], [-46, -152], [-42, -185], [-36, -218], [-12, -240], [16, -240], [38, -220], [44, -185], [48, -152], [72, -132], [110, -124], [140, -100], [152, -60], [172, -38], [198, -14], [204, 18], [192, 50], [166, 66], [150, 90], [120, 108], [80, 112]];
+    const GV = { ghosts: [], hand: null, bolt: 0, boltT: 4, boltPts: null, wisps: [], CHAPEL: [8, -22], MOON: [260, 230, -720], GATE_J: 16, HAND_I: [352, 380], GHOST_I: [80, 290, 620, 990] };
+    const graveGateOpen = () => (RA.t % 20) < 9;
+    const GRAVE_SC = [
+      { a: 440, b: 740, mid: [[-40, -137], [0, -141], [40, -137]], name: 'CRYPT', col: '#a855f7', road: 5.5, w: 8.5, open: graveGateOpen, closedMsg: '🔒 THE CRYPT GATE IS CLOSED! IT OPENS EVERY 20 SECONDS.' },
+      { a: 850, b: 1040, mid: [[156, -20], [158, 20], [156, 55]], name: 'GRAVE JUMP', col: '#f97316', road: 5.5, w: 8.5, jump: { at: 0, gap: [0, 0], min: 13, vy: 9, fallMsg: 'INTO THE GRAVE!', tip: '🪦 Too slow! Hit the GRAVE JUMP at full speed to fly over the open grave.' } }
+    ];
+    function graveSetJump() { const sc = GRAVE_SC[1], at = Math.round(sc.L * 0.47); sc.jump.at = at; sc.jump.gap = [at + 1, at + 9]; }
+    function graveGround(B, r) {
+      for (let x = -320; x < 320; x += 8) for (let z = -320; z < 320; z += 8) {
+        const cx = x + 4, cz = z + 4, d = distToTrack(cx, cz), v = r();
+        let col = d < 15 ? (v < 0.5 ? '#3b342c' : '#362f28') : v < 0.33 ? '#1e2a1a' : v < 0.66 ? '#22301d' : '#1a2517';
+        if (d > 16 && r() < 0.07) col = '#2d2418';
+        B.put(cx, -0.5, cz, 8, 1, 8, col);
+      }
+    }
+    function tomb(B, x, z, yaw, r) {
+      const k = r(), c = r() < 0.5 ? '#6b7280' : '#57534e';
+      if (k < 0.45) { B.put(x, 0.8, z, 1.4, 1.6, 0.4, c, yaw); B.put(x, 1.7, z, 1.0, 0.3, 0.4, c, yaw); }
+      else if (k < 0.75) { B.put(x, 1.1, z, 0.35, 2.2, 0.35, c, yaw); B.put(x, 1.55, z, 1.3, 0.35, 0.35, c, yaw); }
+      else { B.put(x, 0.5, z, 1.1, 1.0, 1.1, c, yaw); B.put(x, 1.3, z, 0.5, 0.6, 0.5, c, yaw); }
+      if (r() < 0.25) B.put(x + 0.4, 0.15, z + 0.6, 0.5, 0.3, 0.9, '#4d7c0f', yaw);
+    }
+    function deadTree(B, x, z, h, r) {
+      B.put(x, h / 2, z, 0.9, h, 0.9, '#2a1d14', r() * 3);
+      for (let k = 0; k < 5; k++) {
+        const a = r() * 6.28, y = h * (0.5 + r() * 0.45), len = 1.5 + r() * 2.5;
+        for (let q = 0; q < 3; q++) B.put(x + Math.cos(a) * len * (q + 1) / 3, y + q * 0.5, z + Math.sin(a) * len * (q + 1) / 3, 0.35, 0.35, 0.35 + len / 3, '#2a1d14', -a + Math.PI / 2);
+      }
+    }
+    function pumpkin(B, x, y, z, yaw) {
+      B.put(x, y + 0.5, z, 1.2, 1.0, 1.2, '#ea580c', yaw); B.put(x, y + 1.1, z, 0.2, 0.3, 0.2, '#365314');
+      const [ex, ez] = lw(x, z, yaw, 0, -0.62);
+      B.put(ex, y + 0.6, ez, 0.7, 0.15, 0.05, '#fde047', yaw, 1); B.put(ex, y + 0.35, ez, 0.5, 0.1, 0.05, '#fde047', yaw, 1);
+    }
+    function graveBuild(B, r) {
+      const N = TK.N;
+      // the full moon, fixed far away in the sky
+      { const [mx, my, mz] = GV.MOON; for (let k = -9; k <= 9; k++) { const hw = Math.sqrt(81 - k * k) * 6.4; B.put(mx, my + k * 6.4, mz, hw * 2, 6.5, 2, k % 3 ? '#fef9c3' : '#fde68a', 0, 1); }
+        for (const [a, b2, s] of [[-14, 10, 9], [18, -16, 7], [6, 22, 6]]) B.put(mx + a, my + b2, mz + 1.4, s, s, 0.5, '#e7e0b0', 0, 1); }
+      // the haunted chapel in the middle
+      {
+        const [cx, cz] = GV.CHAPEL;
+        B.put(cx, 6, cz, 18, 12, 30, '#3f3a44'); for (let k = 0; k < 6; k++) B.put(cx, 12.4 + k * 1.1, cz, 18 - k * 3.2, 1.1, 30.4, '#1c1917');
+        B.put(cx, 13, cz + 12, 6, 26, 6, '#45404b'); for (let k = 0; k < 5; k++) B.put(cx, 26.5 + k * 1.6, cz + 12, 6 - k * 1.2, 1.6, 6 - k * 1.2, '#1c1917');
+        B.put(cx, 36, cz + 12, 0.4, 3.6, 0.4, '#57534e'); B.put(cx, 36.8, cz + 12, 2, 0.4, 0.4, '#57534e');
+        for (const sd of [-9.05, 9.05]) for (let k = -10; k <= 10; k += 5) { B.put(cx + sd, 6, cz + k, 0.1, 4.4, 1.8, '#facc15', 0, 0.7); B.put(cx + sd, 8.4, cz + k, 0.1, 0.6, 1.2, '#facc15', 0, 0.7); }
+        B.put(cx, 20, cz + 15.05, 2.6, 2.6, 0.1, '#facc15', 0, 0.8);
+        B.put(cx, 3, cz - 15.05, 4, 6, 0.1, '#1c1917'); B.put(cx, 0.15, cz - 18, 8, 0.3, 5, '#44403c');
+      }
+      // mausoleums, iron fences and tombstones everywhere off the road
+      const crypt = GRAVE_SC[0], jumpSc = GRAVE_SC[1];
+      const nearSc = (x, z, m) => GRAVE_SC.some((sc) => { for (let i = 0; i <= sc.L; i += 3) if ((sc.X[i] - x) ** 2 + (sc.Z[i] - z) ** 2 < m * m) return true; return false; });
+      const stPts = []; for (const st of STATIONS) for (let i = st.a; i <= st.b; i += 8) stPts.push(trackPos(i, 17.6));
+      const free = (x, z, m) => distToTrack(x, z) > m && !nearSc(x, z, m - 3) && !stPts.some(([px, pz]) => Math.hypot(x - px, z - pz) < 12) && Math.hypot(x - GV.CHAPEL[0], z - GV.CHAPEL[1]) > 26;
+      for (let k = 0; k < 1100; k++) {
+        const x = (r() - 0.5) * 600, z = (r() - 0.5) * 600;
+        if (!free(x, z, 15)) continue;
+        tomb(B, x, z, (r() - 0.5) * 0.5, r);
+      }
+      for (let k = 0; k < 70; k++) { const x = (r() - 0.5) * 560, z = (r() - 0.5) * 560; if (!free(x, z, 17)) continue; deadTree(B, x, z, 7 + r() * 7, r); }
+      for (let k = 0; k < 14; k++) {
+        const x = (r() - 0.5) * 520, z = (r() - 0.5) * 520; if (!free(x, z, 24)) continue;
+        B.put(x, 3, z, 7, 6, 7, '#57534e'); B.put(x, 6.4, z, 8, 0.8, 8, '#44403c'); B.put(x, 7.3, z, 5, 1, 5, '#44403c');
+        B.put(x, 2.2, z - 3.55, 2.4, 4.4, 0.1, '#0c0a09'); for (const sd of [-2.6, 2.6]) B.put(x + sd, 3, z - 3.7, 0.8, 6, 0.8, '#78716c');
+      }
+      // junkyard bits: wrecked cars and tire stacks
+      for (let k = 0; k < 30; k++) {
+        const x = (r() - 0.5) * 560, z = (r() - 0.5) * 560; if (!free(x, z, 18)) continue;
+        if (r() < 0.5) { const yaw = r() * 6, c = ['#7f1d1d', '#1e3a8a', '#365314', '#78350f'][Math.floor(r() * 4)]; B.put(x, 0.9, z, 3.4, 1.3, 7, c, yaw); B.put(x, 1.9, z, 3, 1.0, 3.6, '#292524', yaw); B.put(x, 0.4, z, 3.6, 0.6, 1, '#111', yaw); }
+        else for (let t = 0; t < 4 + Math.floor(r() * 4); t++) B.put(x + (r() - 0.5) * 0.4, 0.4 + t * 0.7, z + (r() - 0.5) * 0.4, 2, 0.6, 2, '#18181b', r());
+      }
+      // jack-o-lanterns and green-flame lamp posts along the road
+      for (let i = 0; i < N; i += 17) {
+        const s = (i / 17) % 2 ? 1 : -1;
+        if (s > 0 && nearPitArea(i)) continue;
+        const [x, z] = trackPos(i, s * 15.5); if (nearSc(x, z, 10)) continue;
+        if (r() < 0.55) pumpkin(B, x, 0, z, Math.atan2(TK.NX[i] * s, TK.NZ[i] * s));
+        else { B.put(x, 2.6, z, 0.3, 5.2, 0.3, '#18181b'); B.put(x, 5.5, z, 0.8, 0.7, 0.8, '#22c55e', 0, 1); B.put(x, 6, z, 1, 0.2, 1, '#18181b'); }
+      }
+      // the crypt over the first shortcut: a long stone tunnel with green torches
+      {
+        const sc = crypt, j0 = GV.GATE_J, j1 = sc.L - 14;
+        for (let j = j0; j <= j1; j++) {
+          const [x, z, yaw] = scPos(sc, j, 0);
+          for (const s of [-1, 1]) { const [wx, wz] = scPos(sc, j, s * (sc.w + 1.2)); B.put(wx, 4, wz, 1.6, 8, 1.1, j % 4 ? '#4b4553' : '#3f3a46', yaw); if (j % 10 === 0) { const [tx, tz] = scPos(sc, j, s * (sc.w + 0.3)); B.put(tx, 4.5, tz, 0.4, 0.9, 0.4, '#4ade80', 0, 1); } }
+          B.put(x, 8.4, z, sc.w * 2 + 4, 0.9, 1.1, j % 6 < 3 ? '#3f3a46' : '#35303b', yaw);
+        }
+        for (const j of [j0, j1]) {
+          const [x, z, yaw] = scPos(sc, j, 0);
+          B.put(x, 10, z, sc.w * 2 + 6, 3.2, 2, '#57534e', yaw);
+          for (const s of [-1, 1]) { const [px, pz] = scPos(sc, j, s * (sc.w + 2)); B.put(px, 5, pz, 2.4, 10, 2.4, '#57534e', yaw); }
+          if (j === j0) { const face = Math.atan2(-Math.sin(yaw), -Math.cos(yaw)); voxText(B, 'CRYPT', x + Math.sin(yaw) * 1.05, 9.1, z + Math.cos(yaw) * 1.05, face, 0.36, '#c084fc', 0.9); }
+        }
+      }
+      // the open grave on the jump shortcut: a ramp, a hole with a coffin, a dirt pile
+      {
+        const sc = jumpSc, J = sc.jump;
+        for (let j = J.at - 7; j <= J.at; j++) { const [x, z, yaw] = scPos(sc, j, 0), h = (j - J.at + 7) * 0.18; B.put(x, h / 2 + 0.1, z, sc.road * 2, h + 0.1, 1.2, '#57534e', yaw); }
+        const [gx, gz, gyaw] = scPos(sc, (J.gap[0] + J.gap[1]) / 2, 0);
+        B.put(gx, -1.6, gz, sc.road * 2 + 1, 3, J.gap[1] - J.gap[0] + 1, '#0c0a09', gyaw);
+        B.put(gx, -2.6, gz, 2.2, 0.8, 5, '#5b3a1e', gyaw); B.put(gx, -2.15, gz, 1.8, 0.2, 4.6, '#78350f', gyaw);
+        const [mx, mz] = scPos(sc, J.gap[1] + 3, sc.road + 3); B.put(mx, 0.8, mz, 3, 1.6, 4, '#3b2a1a', gyaw);
+        const [sx, sz] = scPos(sc, J.gap[0], sc.road + 2.5); B.put(sx, 1.4, sz, 1.6, 2.8, 0.5, '#6b7280', gyaw); voxText(B, 'RIP', sx, 1.6, sz, gyaw + Math.PI / 2, 0.14, '#111', 0);
+      }
+    }
+    function graveMinimap(mm) { mm.fillStyle = 'rgba(20,28,18,0.85)'; mm.fillRect(0, 0, 260, 260); const [x, y] = mmXY(...GV.CHAPEL); mm.fillStyle = '#3f3a44'; mm.fillRect(x - 6, y - 9, 12, 18); }
+    function graveMmDraw(mm) { for (const g of GV.ghosts) { const [x, y] = mmXY(g.x, g.z); mm.fillStyle = '#f8fafc'; mm.beginPath(); mm.arc(x, y, 4, 0, 6.3); mm.fill(); } }
+    function graveSetup() {
+      GV.ghosts = GV.GHOST_I.map((i, k) => ({ i, lat: (k % 2 ? 1 : -1) * 10, dir: k % 2 ? -1 : 1, flee: 0, carry: 0, x: 0, z: 0, y: 2, ph: k * 1.7 }));
+      GV.hand = { t: 0, state: 'wait', wait: 6, i: 360, lat: 0, grabbed: false };
+      GV.bolt = 0; GV.boltT = 5; GV.wisps = Array.from({ length: 24 }, () => ({ x: rand(-260, 260), z: rand(-260, 260), ph: rand(0, 6) }));
+      COURSE.look = { ...COURSE.look0 }; cam.look = COURSE.look;
+      RA.gulls.forEach((g, i) => { g.r = 14 + i * 3; g.h = 30 + (i % 3) * 4; g.sp = 0.6 + (i % 3) * 0.15; });
+    }
+    function graveTick(dt) {
+      const me = RA.me, L = COURSE.look, L0 = COURSE.look0;
+      // lightning
+      GV.boltT -= dt;
+      if (GV.boltT <= 0) { GV.boltT = rand(6, 13); GV.bolt = 0.5; const bx = rand(-300, 300), bz = rand(-320, -200); GV.boltPts = [[bx, 90, bz]]; for (let k = 0; k < 8; k++) { const p = GV.boltPts[k]; GV.boltPts.push([p[0] + rand(-6, 6), p[1] - 11, p[2] + rand(-3, 3)]); } setTimeout(() => SFX.thunder(), 350); }
+      if (GV.bolt > 0) { GV.bolt -= dt; const on = GV.bolt > 0.38 || (GV.bolt > 0.12 && GV.bolt < 0.22); L.sky = on ? ['#6d5c9e', '#c4b5fd'] : L0.sky; L.fog = on ? '#5b4b80' : L0.fog; } else { L.sky = L0.sky; L.fog = L0.fog; }
+      // ghosts drift across the road and steal trash
+      for (const g of GV.ghosts) {
+        if (g.flee > 0) { g.flee -= dt; g.y += dt * 5; if (g.flee <= 0) { g.y = 2; g.carry = 0; } }
+        else {
+          g.lat += g.dir * 3.6 * dt; if (Math.abs(g.lat) > 15) g.dir *= -1;
+          const [x, z] = trackPos(g.i + Math.sin(RA.t * 0.3 + g.ph) * 6, g.lat); g.x = x; g.z = z; g.y = 2 + Math.sin(RA.t * 2 + g.ph) * 0.5;
+          for (const r of RA.racers) {
+            if (r.done || r.air > 2 || Math.hypot(r.x - g.x, r.z - g.z) > 2.4) continue;
+            if (r.shield) { hitRacer(r, 'oil'); g.flee = 2.5; break; }
+            const n = Math.min(3, r.bag); r.bag -= n; g.carry = n; g.flee = 3.5;
+            burst(g.x, g.y, g.z, '#e2e8f0', 14, 4, 0.6, 0.2, 1, 0);
+            if (r.me) { bigMsg(n ? `BOO! -${n} TRASH` : 'BOO!', 1.3, 'small'); SFX.ghost(); if (n) toast(`👻 A GHOST STOLE ${n} PIECES FROM YOUR BAG!`, 1.8); }
+            else if (me && Math.hypot(me.x - g.x, me.z - g.z) < 60) SFX.ghost();
+            break;
+          }
+        }
+      }
+      // the zombie hand on the northwest corner: cracks, then it bursts out and grabs
+      const H = GV.hand; H.t += dt;
+      if (H.state === 'wait' && H.t > H.wait) { H.state = 'crack'; H.t = 0; H.i = Math.round(rand(GV.HAND_I[0], GV.HAND_I[1])); H.lat = rand(-5.5, 5.5); H.grabbed = false; const [x, z] = trackPos(H.i, H.lat); H.x = x; H.z = z; if (me && Math.hypot(me.x - x, me.z - z) < 80) SFX.rumble(); }
+      else if (H.state === 'crack') { if (Math.random() < 0.4) burst(H.x, 0.3, H.z, '#3b2a1a', 2, 3, 0.4, 0.2, 0, 10); if (H.t > 1.3) { H.state = 'up'; H.t = 0; } }
+      else if (H.state === 'up') {
+        if (H.t < 1.8 && !H.grabbed) for (const r of RA.racers) {
+          if (r.done || r.air > 1.5 || Math.hypot(r.x - H.x, r.z - H.z) > 2.6) continue;
+          H.grabbed = true;
+          if (hitRacer(r, 'oil') === 'blocked') break;
+          r.spin = 0; r.spinA = 0; r.stun = 1.6; r.speed = 0;
+          if (r.me) { bigMsg('GRABBED!', 1.4, 'small'); SFX.grab(); }
+          break;
+        }
+        if (H.t > 2.2) { H.state = 'wait'; H.t = 0; H.wait = rand(4, 8); }
+      }
+      // fog thickens a little by the crypt
+      L.fogD = L0.fogD;
+    }
+    function graveShot(shot, k, dt) {
+      if (shot === 'crypt') { const sc = GRAVE_SC[0], [x, z] = scPos(sc, 2, -6), [tx, tz] = scPos(sc, GV.GATE_J + 4, 0); return camTo([x, 5, z], [tx, 4, tz], k) || true; }
+      if (shot === 'ghost') { const g = GV.ghosts[0], [ex, ez] = trackPos(g.i - 16, 3); return camTo([ex, 4, ez], [g.x, 2, g.z], Math.min(1, dt * 4)) || true; }
+      if (shot === 'jump') { const sc = GRAVE_SC[1], [x, z] = scPos(sc, sc.jump.at - 22, 3), [tx, tz] = scPos(sc, sc.jump.at + 4, 0); return camTo([x, 5, z], [tx, 1, tz], k) || true; }
+      if (shot === 'hand') { const [ex, ez] = trackPos(GV.HAND_I[0] - 25, 4), [tx, tz] = trackPos(GV.HAND_I[0] + 5, 0); return camTo([ex, 6, ez], [tx, 1, tz], k) || true; }
+      return false;
+    }
+    function graveDraw(w, now) {
+      const T = RA.t;
+      // the crypt gate (bars slide up when it opens)
+      { const sc = GRAVE_SC[0], [x, z, yaw] = scPos(sc, GV.GATE_J, 0), open = graveGateOpen(), left = 20 - (RA.t % 20);
+        const lift = open ? Math.min(1, (RA.t % 20) / 0.8) * 7 : 0;
+        for (let k = -6; k <= 6; k++) { const [bx, bz] = scPos(sc, GV.GATE_J, k * 1.25); w.put(bx, 3.6 + lift, bz, 0.25, 7, 0.25, '#18181b', yaw); }
+        w.put(x, 7.1 + lift, z, sc.w * 2, 0.4, 0.3, '#18181b', yaw);
+        const warn = open ? (9 - (RA.t % 20)) < 2 : left < 2;
+        for (const s of [-1, 1]) { const [lx, lz] = scPos(sc, GV.GATE_J - 1, s * (sc.w + 2)); w.put(lx, 8, lz, 0.9, 0.9, 0.9, open ? (warn && Math.floor(now / 200) % 2 ? '#facc15' : '#22c55e') : '#dc2626', 0, 1); }
+      }
+      // ghosts
+      for (const g of GV.ghosts) {
+        const yaw = T * 0.8 + g.ph, wob = Math.sin(T * 6 + g.ph) * 0.15;
+        w.put(g.x, g.y + 0.6, g.z, 1.6, 1.6, 1.6, '#f1f5f9', yaw, 0.65);
+        w.put(g.x, g.y - 0.5, g.z, 1.3 + wob, 0.9, 1.3 - wob, '#e2e8f0', yaw, 0.55);
+        w.put(g.x, g.y - 1.2, g.z, 0.8, 0.7, 0.8, '#cbd5e1', yaw + 0.5, 0.45);
+        const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        for (const s of [-1, 1]) w.put(g.x + fx * 0.82 + rx * s * 0.35, g.y + 0.85, g.z + fz * 0.82 + rz * s * 0.35, 0.3, 0.4, 0.1, '#111', yaw);
+        w.put(g.x + fx * 0.82, g.y + 0.25, g.z + fz * 0.82, 0.4, 0.35, 0.1, '#111', yaw);
+        for (let q = 0; q < g.carry; q++) drawTrash(w, g.x + Math.cos(T * 3 + q * 2) * 1.2, g.y - 0.3, g.z + Math.sin(T * 3 + q * 2) * 1.2, q * 3, T * 4, 1);
+      }
+      // the zombie hand
+      const H = GV.hand;
+      if (H.state === 'crack' || H.state === 'up') {
+        for (let k = 0; k < 6; k++) w.put(H.x + Math.cos(k) * 1.2, 0.14, H.z + Math.sin(k * 1.7) * 1.2, 1.4, 0.05, 0.2, '#0c0a09', k);
+        if (H.state === 'up') {
+          const u = Math.min(1, H.t / 0.35) * (H.t > 1.8 ? Math.max(0, 1 - (H.t - 1.8) / 0.4) : 1), c = '#65a30d', c2 = '#4d7c0f';
+          w.put(H.x, u * 1.6 - 0.2, H.z, 0.9, u * 3.4, 0.9, c2);
+          w.put(H.x, u * 3.6, H.z, 1.6, 1.0, 0.7, c);
+          for (let f = 0; f < 4; f++) w.put(H.x - 0.6 + f * 0.4, u * 4.5 + Math.sin(now * 0.02 + f) * 0.1, H.z, 0.28, 1.1, 0.3, c);
+          w.put(H.x + 0.95, u * 3.9, H.z, 0.3, 0.9, 0.3, c);
+          w.put(H.x, u * 0.6, H.z, 1.3, 0.4, 1.3, '#a8a29e');
+        }
+      }
+      // lightning bolt
+      if (GV.bolt > 0.25 && GV.boltPts) for (let k = 0; k < GV.boltPts.length - 1; k++) { const a = GV.boltPts[k], b2 = GV.boltPts[k + 1]; w.put((a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2, 1.2, 12, 1.2, '#f5f3ff', Math.atan2(b2[0] - a[0], 1), 1); }
+      // will-o'-wisps
+      for (const s of GV.wisps) w.put(s.x + Math.sin(T * 0.5 + s.ph) * 4, 1.6 + Math.sin(T * 1.7 + s.ph) * 0.7, s.z + Math.cos(T * 0.4 + s.ph) * 4, 0.35, 0.35, 0.35, '#86efac', 0, 1);
+      // bats round the chapel steeple
+      const [cx, cz] = GV.CHAPEL;
+      for (const s of RA.gulls) {
+        const x = cx + Math.cos(s.a) * s.r, z = cz + 12 + Math.sin(s.a) * s.r, y = s.h + Math.sin(s.a * 4) * 2, yaw = -s.a, flap = Math.sin(now * 0.03 + s.r) * 0.6, rx = Math.cos(yaw), rz = -Math.sin(yaw);
+        w.put(x, y, z, 0.4, 0.4, 0.6, '#0c0a09', yaw); w.put(x + rx * 0.7, y + flap * 0.5, z + rz * 0.7, 1.0, 0.1, 0.5, '#1c1917', yaw); w.put(x - rx * 0.7, y + flap * 0.5, z - rz * 0.7, 1.0, 0.1, 0.5, '#1c1917', yaw);
+      }
+    }
+    function graveIntro() {
+      return [
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome... to the HAUNTED JUNKYARD GRAVEYARD! Full moon, thunder, and trash that has been dead for a LONG time. Welcome to the GRAVEYARD GRAND PRIX!' },
+        { who: 'boss', shot: 'crypt', text: 'That is the CRYPT: a SHORTCUT across the big north bend. The gate only opens for 9 seconds out of every 20. Green light: go. Red light: it is closed.' },
+        { who: 'circuits', mood: 'good', shot: 'ghost', text: 'GHOSTS! They float across the road. Touch one and it steals 3 pieces of trash right out of your bag. A shield keeps them off!' },
+        { who: 'boss', shot: 'jump', text: 'The GRAVE JUMP is the other shortcut. Hit the ramp FAST and you fly over the open grave. Too slow and you fall in. Very embarrassing.' },
+        { who: 'circuits', mood: 'good', shot: 'hand', text: 'And on the northwest corner, watch for CRACKS in the road. A ZOMBIE HAND bursts out and grabs whoever is on top of it!' },
+        ...raceRuleLines(),
+        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! Mwa-ha-ha-ha!' }
+      ];
+    }
+    // ---------------------------------------------------------------------
+    // BOARD 6 (PROTOTYPE): SPACE STATION SCRAPYARD. The road is a metal deck floating in
+    // space, with a planet below and stars all round. Low gravity: the JUMP ramps send you
+    // floating. Shortcut: the BOOST TUBE cuts across the big west loop (and pushes you
+    // faster). The AIRLOCK doors on the north straight close for a few seconds every 11;
+    // a cargo ship docks on one half of the east straight; space junk drifts across the road.
+    // ---------------------------------------------------------------------
+    const SPACE_PTS = [[0, 120], [-60, 120], [-110, 116], [-150, 104], [-195, 98], [-235, 72], [-252, 24], [-246, -26], [-220, -66], [-180, -88], [-145, -102], [-118, -124], [-80, -132], [0, -132], [80, -132], [125, -120], [150, -88], [156, -30], [156, 30], [148, 80], [120, 110], [70, 120]];
+    const SP = { junk: [], ship: null, DOOR: 720, SHIP: [818, 872], JUNK_I: [612, 626, 1002, 1026, 1048], RING: [-20, -5], PLANET: [-160, -430, -760, 330] };
+    const SPACE_RAMPS = [640, 900];
+    const SPACE_SC = [{ a: 125, b: 490, mid: [[-150, 70], [-153, 0], [-149, -60]], name: 'BOOST TUBE', col: '#22d3ee', road: 5.5, w: 8.5, boost: 1.35 }];
+    const doorPhase = () => RA.t % 11;
+    const doorClosed = () => { const t = doorPhase(); return t > 7.5 && t < 10.4; };
+    const shipPhase = () => RA.t % 16;
+    const shipSide = () => (Math.floor(RA.t / 16) % 2 ? 1 : -1);
+    const shipBlocking = () => { const t = shipPhase(); return t > 4.2 && t < 10.8; };
+    function spaceGround(B, r) {
+      // stars all round
+      for (let k = 0; k < 900; k++) {
+        const u = r() * 2 - 1, a = r() * 6.283, s = Math.sqrt(1 - u * u), R = 880;
+        const x = Math.cos(a) * s * R, y = u * R * 0.8 + 40, z = Math.sin(a) * s * R, sz = 1.4 + r() * 2.6;
+        B.put(x, y, z, sz, sz, sz, r() < 0.8 ? '#f8fafc' : r() < 0.5 ? '#bfdbfe' : '#fde68a', 0, 1);
+      }
+      // the sun
+      for (let k = -5; k <= 5; k++) { const hw = Math.sqrt(26 - k * k) * 7; B.put(620, 260 + k * 7, -500, hw * 2, 7.2, hw * 2, '#fef08a', 0.5, 1); }
+      // the planet below: blue oceans, green and tan land, white clouds
+      {
+        const [px, py, pz, R] = SP.PLANET, st = 18;
+        for (let y = -R + st / 2; y < R; y += st) {
+          const rr = Math.sqrt(R * R - y * y);
+          for (let x = -rr; x < rr; x += st) {
+            const zz = Math.sqrt(Math.max(0, rr * rr - x * x)), n = Math.sin(x * 0.02 + y * 0.013) + Math.sin(y * 0.03 - x * 0.011) * 0.8;
+            const col = n > 0.9 ? '#f8fafc' : n > 0.35 ? (n > 0.6 ? '#a3a16a' : '#3f8f4e') : n > 0.25 ? '#e7d8a8' : r() < 0.5 ? '#1d4ed8' : '#1e40af';
+            B.put(px + x + st / 2, py + y, pz + zz, st + 0.5, st + 0.5, st, col, 0, 0.55);
+          }
+        }
+      }
+      // the metal deck under the road, wider at the dump stations, with glowing edges
+      for (let i = 0; i < TK.N; i++) {
+        const x = TK.X[i], z = TK.Z[i], yaw = TK.YAW[i], st = nearPitArea(i);
+        const lo = -15, hi = st ? 21 : 15, mid = (lo + hi) / 2, [dx, dz] = trackPos(i, mid);
+        B.put(dx, -0.35, dz, hi - lo, 0.5, 1.75, i % 8 < 4 ? '#52525b' : '#4b4b53', yaw);
+        if (i % 12 === 0) { B.put(dx, -1.1, dz, hi - lo - 2, 1, 1.2, '#3f3f46', yaw); for (const s of [lo + 2, hi - 2]) { const [bx, bz] = trackPos(i, s); B.put(bx, -3, bz, 0.8, 5, 0.8, '#3f3f46', yaw); } }
+        if (i % 2 === 0) for (const s of [lo, hi]) { const [ex, ez] = trackPos(i, s + (s < 0 ? 0.3 : -0.3)); B.put(ex, -0.05, ez, 0.5, 0.15, 1.6, '#22d3ee', yaw, 0.8); }
+      }
+    }
+    function spModule(B, x, z, y, len, rad, yaw, col) { // a cylinder module lying along yaw (an octagon made of three boxes)
+      B.put(x, y, z, rad * 1.85, rad * 0.77, len, col, yaw); B.put(x, y, z, rad * 0.77, rad * 1.85, len, col, yaw); B.put(x, y, z, rad * 1.56, rad * 1.56, len, col, yaw);
+      for (let q = -len / 2 + 2; q < len / 2 - 1; q += 2.5) for (const s of [-1, 1]) { const [wx, wz] = lw(x, z, yaw, s * (rad * 0.93 + 0.05), q); B.put(wx, y + 0.3, wz, 0.1, 0.7, 1.2, '#fde68a', yaw, 0.8); }
+      for (const e of [-1, 1]) { const [ex, ez] = lw(x, z, yaw, 0, e * (len / 2 + 0.4)); B.put(ex, y, ez, rad * 1.2, rad * 1.2, 0.8, '#71717a', yaw); }
+    }
+    function spaceBuild(B, r) {
+      const tube = SPACE_SC[0];
+      // the boost tube: glass rings and glowing chevrons, a deck under it
+      for (let j = 0; j <= tube.L; j++) {
+        const [x, z, yaw] = scPos(tube, j, 0);
+        B.put(x, -0.35, z, tube.w * 2 + 3, 0.5, 1.2, '#3f3f46', yaw);
+        if (j % 6 === 3 && j > 10 && j < tube.L - 10) {
+          for (let k = 0; k <= 12; k++) { const a = (k / 12) * Math.PI, [px, pz] = scPos(tube, j, Math.cos(a) * (tube.w + 1)); B.put(px, Math.sin(a) * 9, pz, 0.6, 0.6, 0.6, '#67e8f9', yaw, 0.55); }
+        }
+        if (j % 6 === 0 && j > 6 && j < tube.L - 6) for (const s of [-1, 1]) { const [cx, cz] = scPos(tube, j, s * 1.4); B.put(cx, 0.16, cz, 2.2, 0.04, 0.5, '#67e8f9', yaw + s * 0.6, 1); }
+      }
+      // the solar panel field inside the west loop
+      for (let gx = -238; gx <= -175; gx += 9) for (let gz = -50; gz <= 60; gz += 7) {
+        if (distToTrack(gx, gz) < 20) continue;
+        let ok = true; for (let j = 0; j <= tube.L; j += 4) if (Math.hypot(tube.X[j] - gx, tube.Z[j] - gz) < 16) ok = false; if (!ok) continue;
+        B.put(gx, 2, gz, 8, 0.25, 6, '#1e3a8a', 0, 0.25); B.put(gx, 2.15, gz, 8.2, 0.08, 0.2, '#94a3b8'); B.put(gx, 1, gz, 0.3, 2, 0.3, '#71717a');
+      }
+      // station modules, docking arms and dishes around the track
+      const spots = [];
+      for (let k = 0; k < 40; k++) {
+        const a = r() * 6.283, d = 60 + r() * 260, x = Math.cos(a) * d, z = Math.sin(a) * d;
+        if (distToTrack(x, z) < 32 || spots.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < 30) || Math.hypot(x - SP.RING[0], z - SP.RING[1]) < 70) continue;
+        let ok = true; for (let j = 0; j <= tube.L; j += 4) if (Math.hypot(tube.X[j] - x, tube.Z[j] - z) < 30) ok = false; if (!ok) continue;
+        spots.push([x, z]);
+        const y = (r() - 0.5) * 30, yaw = r() * 3.14;
+        if (r() < 0.65) spModule(B, x, z, y, 18 + r() * 20, 3 + r() * 3, yaw, ['#d4d4d8', '#e5e7eb', '#a1a1aa'][Math.floor(r() * 3)]);
+        else { B.put(x, y, z, 1, 10, 1, '#71717a'); for (let k2 = 0; k2 < 5; k2++) B.put(x, y + 5 + k2 * 0.4, z, 10 - k2 * 1.8, 0.4, 10 - k2 * 1.8, '#e5e7eb', 0.7); B.put(x, y + 8, z, 0.5, 4, 0.5, '#a1a1aa'); B.put(x, y + 10.2, z, 0.7, 0.7, 0.7, '#ef4444', 0, 1); }
+      }
+      // asteroids far out
+      for (let k = 0; k < 60; k++) { const a = r() * 6.283, d = 360 + r() * 220, s = 4 + r() * 14; B.put(Math.cos(a) * d, (r() - 0.5) * 160, Math.sin(a) * d, s, s * 0.8, s * 1.1, r() < 0.5 ? '#57534e' : '#44403c', r() * 3); }
+      // the airlock frame
+      { const i = SP.DOOR, yaw = TK.YAW[i], face = Math.atan2(TK.DX[i], TK.DZ[i]);
+        for (const s of [-1, 1]) { const [x, z] = trackPos(i, s * 15.5); B.put(x, 6, z, 3, 12, 4, '#71717a', yaw); }
+        const [x, z] = trackPos(i, 0); B.put(x, 12.6, z, 34, 1.6, 4, '#71717a', yaw);
+        voxText(B, 'AIRLOCK', x - TK.DX[i] * 2.05, 12.05, z - TK.DZ[i] * 2.05, face, 0.24, '#facc15', 0.9);
+        for (const e of [-2.2, 2.2]) { const [tx, tz] = trackPos(i + e, 0); for (let k = -7; k < 7; k++) { const [sx, sz] = trackPos(i + e, k * 2 + 1); B.put(sx, 0.14, sz, 2, 0.03, 0.4, k % 2 ? '#facc15' : '#111', yaw); } void tx; void tz; }
+      }
+      // ramps: wedges on the road with chevrons
+      for (const ri of SPACE_RAMPS) {
+        for (let k = 0; k < 7; k++) { const i = ri - 6 + k, [x, z, yaw] = trackPos(i, 0), h = 0.12 + k * 0.12; B.put(x, h / 2, z, RC.ROAD * 2, h, 1.1, '#71717a', yaw); if (k % 2) B.put(x, h + 0.01, z, 3, 0.03, 0.5, '#f97316', yaw, 0.9); }
+        const [sx, sz] = trackPos(ri - 18, 9.5), face = Math.atan2(TK.DX[ri], TK.DZ[ri]); B.put(sx, 2.4, sz, 0.3, 4.8, 0.3, '#3f3f46'); B.put(sx, 4.7, sz, 5.4, 1.5, 0.3, '#7c2d12', face); voxText(B, 'JUMP', sx - TK.DX[ri] * 0.2, 4.25, sz - TK.DZ[ri] * 0.2, face, 0.22, '#fed7aa', 1);
+      }
+      // the docking bay sign on the east straight
+      { const i = SP.SHIP[0] - 30, [x, z] = trackPos(i, -14), face = Math.atan2(TK.DX[i], TK.DZ[i]); B.put(x, 2.6, z, 0.3, 5.2, 0.3, '#3f3f46'); B.put(x, 5, z, 9, 1.5, 0.3, '#1e3a8a', face); voxText(B, 'DOCKING BAY', x - TK.DX[i] * 0.2, 4.55, z - TK.DZ[i] * 0.2, face, 0.17, '#bfdbfe', 1); }
+    }
+    function spaceMinimap(mm) { mm.fillStyle = 'rgba(2,6,23,0.85)'; mm.fillRect(0, 0, 260, 260); const [x, y] = mmXY(...SP.RING); mm.strokeStyle = '#94a3b8'; mm.lineWidth = 3; mm.beginPath(); mm.arc(x, y, 22, 0, 6.3); mm.stroke(); }
+    function spaceMmDraw(mm) {
+      const [dx, dy] = mmXY(...trackPos(SP.DOOR, 0)); mm.fillStyle = doorClosed() ? '#dc2626' : '#22c55e'; mm.fillRect(dx - 5, dy - 5, 10, 10);
+      if (shipBlocking()) { const [sx, sy] = mmXY(...trackPos((SP.SHIP[0] + SP.SHIP[1]) / 2, shipSide() * 5)); mm.fillStyle = '#f97316'; mm.fillRect(sx - 4, sy - 10, 8, 20); }
+    }
+    function spaceSetup() {
+      SP.junk = SP.JUNK_I.map((i, k) => ({ i, lat: (k % 2 ? 1 : -1) * rand(4, 14), dir: k % 2 ? -1 : 1, kind: k % 5, ph: rand(0, 6), x: 0, z: 0, hitT: 0 }));
+      RA.gulls.forEach((g, i) => { g.r = 40 + i * 4; g.h = 8 + i; g.sp = 0.2 + i * 0.02; });
+    }
+    // bots slow for a closed airlock and pass the docked ship on the open side
+    function spaceBotSpeed(b, target) {
+      const d = SP.DOOR - modN(b.prog);
+      if (d > 0 && d < 45) { const eta = d / Math.max(4, b.speed), t = (doorPhase() + eta) % 11; if (doorClosed() || (t > 7.3 && t < 10.5)) target = Math.min(target, Math.max(0, (d - 4) * 0.7)); }
+      return target;
+    }
+    function spaceAvoid(b, t) {
+      const m = modN(b.prog), ph = shipPhase();
+      if (m > SP.SHIP[0] - 45 && m < SP.SHIP[1] && ph > 3 && ph < 11) { const s = shipSide(); t = s > 0 ? Math.min(t, -4.5) : Math.max(t, 4.5); }
+      for (const j of SP.junk) { const ah = j.i - m; if (ah > 0 && ah < 22 && Math.abs(t - j.lat) < 2.5 && t < 7) t = clamp(j.lat + (t > j.lat ? 3.2 : -3.2), -6.5, 6.5); }
+      return t;
+    }
+    function spacePushBack(r, to) {
+      const m = modN(r.prog), d = to - m;
+      if (r.me) { const [x, z, yaw] = trackPos(to, r.lat); r.x = x; r.z = z; r.yaw = yaw; r.idx = wrapI(to); r.speed = -3; }
+      else r.speed = 0;
+      r.prog += d;
+    }
+    function spaceTick(dt) {
+      const me = RA.me;
+      // the airlock doors
+      const closed = doorClosed(), ph = doorPhase();
+      if (me && Math.abs(modN(me.prog) - SP.DOOR) < 90 && ((ph > 7.5 && ph - dt <= 7.5) || (ph > 10.4 && ph - dt <= 10.4))) SFX.airlock();
+      if (closed) for (const r of RA.racers) { if (r.done || r.sc) continue; const m = modN(r.prog); if (m > SP.DOOR - 1.4 && m < SP.DOOR + 0.6 && !(r.air > 6)) { spacePushBack(r, SP.DOOR - 2.4); if (r.me) { SFX.slam(); bigMsg('CLANG!', 0.9, 'small'); toast('🚪 THE AIRLOCK IS CLOSED! WAIT FOR THE GREEN LIGHT.', 1.6); } } }
+      // the docking ship blocks one half of the road
+      if (shipBlocking()) {
+        const s = shipSide();
+        for (const r of RA.racers) {
+          if (r.done || r.air > 4) continue;
+          const m = modN(r.prog);
+          if (m < SP.SHIP[0] || m > SP.SHIP[1] || r.lat * s < -1.2) continue;
+          const nl = -s * 3.6;
+          if (r.me) { r.x += TK.NX[r.idx] * (nl - r.lat); r.z += TK.NZ[r.idx] * (nl - r.lat); if ((RA.shipT || 0) <= 0) { RA.shipT = 1.2; SFX.clunk(); toast('🚀 A SHIP IS DOCKING! USE THE OTHER SIDE.', 1.4); } }
+          r.lat = nl; r.tLat = nl; r.speed *= 0.6;
+        }
+      }
+      RA.shipT = (RA.shipT || 0) - dt;
+      if (me && Math.abs(modN(me.prog) - SP.SHIP[0]) < 90 && shipPhase() >= 3 && shipPhase() - dt < 3) SFX.thrust();
+      // space junk drifting across
+      for (const j of SP.junk) {
+        j.lat += j.dir * 2.6 * dt; if (Math.abs(j.lat) > 15) j.dir *= -1;
+        const [x, z] = trackPos(j.i + Math.sin(RA.t * 0.2 + j.ph) * 4, j.lat); j.x = x; j.z = z; j.hitT -= dt;
+        if (j.hitT > 0) continue;
+        for (const r of RA.racers) {
+          if (r.done || r.air > 1.8 || Math.hypot(r.x - j.x, r.z - j.z) > 2.3) continue;
+          j.hitT = 1.5; j.dir = Math.sign(j.lat - r.lat) || 1; j.lat += j.dir * 2.5;
+          hitRacer(r, 'oil');
+          if (r.me) toast('🛰️ SPACE JUNK!', 1.2);
+          break;
+        }
+      }
+    }
+    function spaceShot(shot, k, dt) {
+      if (shot === 'tube') { const sc = SPACE_SC[0], [x, z] = scPos(sc, 30, 0), [tx, tz] = scPos(sc, 80, 0); return camTo([x, 5, z], [tx, 3, tz], k) || true; }
+      if (shot === 'ramp') { const ri = SPACE_RAMPS[0], [ex, ez] = trackPos(ri - 40, 6), [tx, tz] = trackPos(ri + 20, 0); return camTo([ex, 7, ez], [tx, 4, tz], k) || true; }
+      if (shot === 'airlock') { const [ex, ez] = trackPos(SP.DOOR - 30, 4), [tx, tz] = trackPos(SP.DOOR, 0); return camTo([ex, 6, ez], [tx, 6, tz], k) || true; }
+      if (shot === 'ship') { const [ex, ez] = trackPos(SP.SHIP[0] - 40, -6), [tx, tz] = trackPos(SP.SHIP[0] + 20, 0); return camTo([ex, 9, ez], [tx, 4, tz], k) || true; }
+      return false;
+    }
+    function spaceDraw(w, now) {
+      const T = RA.t;
+      // the big ring station, turning slowly
+      { const [cx, cz] = SP.RING, R = 46, n = 48, rot = T * 0.06;
+        for (let k = 0; k < n; k++) { const a = (k / n) * 6.283 + rot; w.put(cx + Math.cos(a) * R, 10, cz + Math.sin(a) * R, 7.2, 5, 4.6, k % 6 ? '#d4d4d8' : '#a1a1aa', -a + Math.PI / 2); if (k % 2) w.put(cx + Math.cos(a) * (R - 2.4), 10.6, cz + Math.sin(a) * (R - 2.4), 2.4, 0.8, 0.2, '#fde68a', -a + Math.PI / 2, 0.9); }
+        for (let k = 0; k < 4; k++) { const a = (k / 4) * 6.283 + rot; for (let q = 1; q < 9; q++) w.put(cx + Math.cos(a) * q * 5, 10, cz + Math.sin(a) * q * 5, 5, 1.2, 1.2, '#a1a1aa', -a); }
+        w.put(cx, 10, cz, 10, 8, 10, '#e5e7eb', rot); w.put(cx, 15, cz, 2, 6, 2, '#71717a'); w.put(cx, 18.4, cz, 1, 1, 1, '#ef4444', 0, Math.floor(now / 500) % 2);
+      }
+      // airlock doors
+      { const i = SP.DOOR, yaw = TK.YAW[i], ph = doorPhase(), close = ph > 7 && ph < 10.8 ? Math.min(1, (ph - 7) / 0.5, (10.8 - ph) / 0.4) : 0;
+        for (const s of [-1, 1]) { const off = 14 - close * 7, [x, z] = trackPos(i, s * off); w.put(x, 6, z, 14, 11.8, 1.2, '#a1a1aa', yaw); w.put(x, 6, z, 14.1, 0.8, 1.25, '#facc15', yaw); const [lx, lz] = trackPos(i - 2.4, s * 14.2); const warn = ph > 6 && ph < 7.5; w.put(lx, 9, lz, 0.9, 0.9, 0.9, doorClosed() ? '#dc2626' : warn ? (Math.floor(now / 150) % 2 ? '#facc15' : '#111') : '#22c55e', 0, 1); }
+      }
+      // the cargo ship docking on the east straight
+      { const ph = shipPhase(), s = shipSide(), mid = (SP.SHIP[0] + SP.SHIP[1]) / 2;
+        const y = ph < 3 || ph > 12 ? 60 : ph < 5 ? 3 + (5 - ph) * 28.5 : ph < 10 ? 3 : 3 + (ph - 10) * 28.5;
+        if (y < 59) {
+          const [x, z, yaw] = trackPos(mid, s * 6), len = SP.SHIP[1] - SP.SHIP[0] - 6;
+          w.put(x, y + 1.6, z, 11, 3.2, len, '#cbd5e1', yaw); w.put(x, y + 3.9, z, 8, 1.6, len - 8, '#94a3b8', yaw);
+          w.put(x, y + 2.2, z, 11.1, 0.6, len + 0.1, '#f97316', yaw);
+          for (const e of [-1, 1]) { const [ex, ez] = lw(x, z, yaw, 0, e * (len / 2 + 0.5)); w.put(ex, y + 1.6, ez, 6, 2.6, 1, e > 0 ? '#38bdf8' : '#e2e8f0', yaw, e > 0 ? 1 : 0); }
+          for (const fz of [-len / 3, len / 3]) for (const fx of [-4, 4]) { const [lx, lz] = lw(x, z, yaw, fx, fz); w.put(lx, y - 1, lz, 0.5, 2.2, 0.5, '#52525b'); if (ph > 3 && ph < 5.2 || ph > 9.8 && ph < 12) burst(lx, y - 1.6, lz, '#fb923c', 1, 3, 0.3, 0.3, 1, -4); }
+          if (ph > 3 && ph < 11) for (let q = SP.SHIP[0]; q <= SP.SHIP[1]; q += 4) { const [hx, hz, hy] = trackPos(q, s * 6); w.put(hx, 0.15, hz, 10, 0.04, 1.4, Math.floor(now / 250) % 2 ? '#f97316' : '#7c2d12', hy, 0.8); }
+        }
+      }
+      // space junk
+      for (const j of SP.junk) {
+        const y = 1.4 + Math.sin(T * 1.3 + j.ph) * 0.5, a = T * 0.7 + j.ph;
+        if (j.kind === 0) { w.put(j.x, y, j.z, 1.4, 2.4, 1.2, '#f1f5f9', a); w.put(j.x, y + 0.5, j.z, 1.45, 0.08, 1.25, '#94a3b8', a); }
+        else if (j.kind === 1) { w.put(j.x, y, j.z, 1.2, 1.2, 1.2, '#d4d4d8', a); w.put(j.x, y, j.z, 4.4, 0.1, 1.2, '#1e40af', a, 0.3); w.put(j.x, y + 1, j.z, 0.15, 1, 0.15, '#a1a1aa', a); }
+        else if (j.kind === 2) { w.put(j.x, y, j.z, 1.8, 1.8, 0.6, '#18181b', a); w.put(j.x, y, j.z, 0.8, 0.8, 0.65, '#3f3f46', a); }
+        else if (j.kind === 3) { w.put(j.x, y, j.z, 1.6, 1.2, 1.1, '#292524', a); w.put(j.x + 0.1, y, j.z, 1.2, 0.8, 1.15, '#38bdf8', a, 0.4); }
+        else { w.put(j.x, y, j.z, 0.8, 1.4, 0.8, '#7c2d12', a); w.put(j.x, y - 0.6, j.z, 1.4, 0.4, 0.8, '#7c2d12', a); }
+      }
+      // little drone bots zipping round the ring station
+      const [cx, cz] = SP.RING;
+      for (const s of RA.gulls) { const x = cx + Math.cos(s.a) * (s.r + 30), z = cz + Math.sin(s.a) * (s.r + 30), y = s.h + 6; w.put(x, y, z, 0.8, 0.5, 0.8, '#e5e7eb', -s.a); w.put(x, y - 0.3, z, 0.3, 0.2, 0.3, '#22d3ee', 0, 1); }
+    }
+    function spaceIntro() {
+      return [
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to orbit! This is the SPACE STATION SCRAPYARD, where all the junk in the galaxy ends up. Welcome to the SPACE GRAND PRIX!' },
+        { who: 'boss', shot: 'ramp', text: 'LOW GRAVITY up here. Hit a JUMP ramp and you float for a long, long time. You cannot vacuum anything while you are flying, so pick your moment.' },
+        { who: 'circuits', mood: 'good', shot: 'tube', text: 'The BOOST TUBE is a SHORTCUT across the big west loop, and it pushes you faster too! Most bots take it, so the long way round keeps more trash for you.' },
+        { who: 'boss', shot: 'airlock', text: 'The AIRLOCK doors close for 3 seconds every 11. Green light: go. Yellow: hurry. Red: you will go CLANG.' },
+        { who: 'circuits', mood: 'good', shot: 'ship', text: 'A cargo ship docks on one half of the east straight. Watch the flashing orange lane and take the other side. And dodge the floating SPACE JUNK!' },
+        ...raceRuleLines(),
+        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! 3... 2... 1... LIFTOFF!' }
+      ];
+    }
     // Each course: its track, dump stations, look, and the hooks that build and animate its world.
     const COURSES = {
       city: { key: 'city', pts: TRACK_PTS, stations: [255, 535, 805], trash: 340, seed: 2026, far: 520, mm: 160, orbit: [150, 95, 0], gantry: 'GARBAGE GP',
@@ -2179,7 +2717,12 @@
         look: { sky: ['#0284c7', '#cdeefa'], fog: '#cdeefa', fogD: 0.0021 }, ground: islandGround, build: islandBuild, tick: islandTick, draw: islandDraw, shot: islandShot, setup: islandSetup, minimap: islandMinimap, intro: islandIntro },
       sf: { key: 'sf', pts: SF_PTS, stations: [40, 400, 735], trash: 360, seed: 415, far: 900, mm: 160, mmC: [14, -34], orbit: [250, 110, 0], gantry: 'FRANTRASHCO GP',
         look: { sky: ['#5b9bd5', '#e3edf5'], fog: '#d3dee8', fogD: 0.0026 }, ground: sfGround, height: sfHeight, build: sfBuild, tick: sfTick, draw: sfDraw, shot: sfShot, setup: sfSetup, minimap: sfMinimap, mmDraw: sfMmDraw, avoid: sfAvoid, intro: sfIntro,
-        water: sfWet, bridge: (x, z) => sfBridgeY(x, z) > 2, railLat: 13.3, deckCol: (x) => (x < 0 ? '#9a3412' : '#64748b'), roadCol: (i) => (i >= SF.CROOK[0] && i <= SF.CROOK[1] ? (i % 2 ? '#9a3b2e' : '#a3412f') : null) }
+        water: sfWet, bridge: (x, z) => sfBridgeY(x, z) > 2, railLat: 13.3, deckCol: (x) => (x < 0 ? '#9a3412' : '#64748b'), roadCol: (i) => (i >= SF.CROOK[0] && i <= SF.CROOK[1] ? (i % 2 ? '#9a3b2e' : '#a3412f') : null) },
+      grave: { key: 'grave', pts: GRAVE_PTS, stations: [230, 560, 770], sc: GRAVE_SC, afterSc: graveSetJump, trash: 340, seed: 1031, far: 620, mm: 190, mmC: [26, -60], orbit: [260, 110, 0], gantry: 'GRAVEYARD GP',
+        look0: { sky: ['#0b0820', '#3b1d4a'], fog: '#1a1027', fogD: 0.0075 }, look: { sky: ['#0b0820', '#3b1d4a'], fog: '#1a1027', fogD: 0.0075 },
+        ground: graveGround, build: graveBuild, tick: graveTick, draw: graveDraw, shot: graveShot, setup: graveSetup, minimap: graveMinimap, mmDraw: graveMmDraw, intro: graveIntro, landCol: '#3b342c' },
+      space: { key: 'space', pts: SPACE_PTS, stations: [40, 540, 940], sc: SPACE_SC, ramps: SPACE_RAMPS, grav: 7, rampV: (s) => 3 + s * 0.25, rampMsg: 'LOW GRAVITY!', landCol: '#67e8f9', trash: 420, seed: 2489, far: 1000, mm: 210, mmC: [-48, -6], orbit: [300, 130, 0], gantry: 'ORBITAL GP',
+        look: { sky: ['#02010a', '#0b1030'], fog: '#05060f', fogD: 0.0018 }, ground: spaceGround, build: spaceBuild, tick: spaceTick, draw: spaceDraw, shot: spaceShot, setup: spaceSetup, minimap: spaceMinimap, mmDraw: spaceMmDraw, avoid: spaceAvoid, botSpeed: spaceBotSpeed, intro: spaceIntro }
     };
     let COURSE = COURSES.city;
     function setCourse(key) {
@@ -2187,6 +2730,8 @@
       TK = buildTrack(COURSE.pts);
       if (COURSE.height) COURSE.height(TK);
       makeStations(COURSE.stations);
+      (COURSE.sc || []).forEach(buildShortcut);
+      if (COURSE.afterSc) COURSE.afterSc();
     }
     function buildCourse() {
       G.scene = 'race';
@@ -2195,6 +2740,7 @@
       const r = seeded(COURSE.seed);
       COURSE.ground(S, r);
       buildRoad(S, r);
+      buildShortcutRoads(S);
       COURSE.build(S, r);
       S.dirty = true;
       buildMinimapBg();
@@ -2237,6 +2783,7 @@
         if (i % 9 === 0) for (const s of [-1, 1]) {
           const lim = s > 0 && nearPitArea(i) ? RC.PIT_SHOCK : RC.SHOCK;
           const px = x + nx * s * (lim + 0.7), pz = z + nz * s * (lim + 0.7), py = TK.Y[i];
+          if (COURSE.sc && scCovers(px, pz)) continue;
           B.put(px, py + 0.9, pz, 0.32, 1.8, 0.32, '#27272a', yaw);
           B.put(px, py + 1.95, pz, 0.45, 0.3, 0.45, '#22d3ee', yaw, 1);
           B.put(px, py + 1.1, pz, 0.6, 0.3, 0.06, '#facc15', yaw);
@@ -2386,9 +2933,174 @@
       for (let i = 0; i <= N; i += 3) { const [x, y] = mmXY(TK.X[i % N], TK.Z[i % N]); i ? mm.lineTo(x, y) : mm.moveTo(x, y); }
       mm.closePath(); mm.stroke();
       mm.lineWidth = 2; mm.strokeStyle = '#facc15'; mm.stroke();
+      for (const sc of COURSE.sc || []) {
+        mm.beginPath(); for (let i = 0; i <= sc.L; i += 3) { const [x, y] = mmXY(sc.X[i], sc.Z[i]); i ? mm.lineTo(x, y) : mm.moveTo(x, y); }
+        mm.lineWidth = 6; mm.strokeStyle = '#3b0764'; mm.setLineDash([]); mm.stroke(); mm.lineWidth = 2; mm.strokeStyle = sc.col || '#c084fc'; mm.setLineDash([5, 4]); mm.stroke(); mm.setLineDash([]);
+      }
       const [px, py] = mmXY(TK.X[0], TK.Z[0]); mm.fillStyle = '#fff'; mm.fillRect(px - 2, py - 7, 4, 14);
       for (const st of STATIONS) { const [sx2, sy2] = mmXY(...trackPos((st.a + st.b) / 2, 16)); mm.fillStyle = st === PIT ? '#a3e635' : '#4ade80'; mm.fillRect(sx2 - 6, sy2 - 6, 12, 12); mm.strokeStyle = '#111'; mm.lineWidth = 2; mm.strokeRect(sx2 - 6, sy2 - 6, 12, 12); }
       RC.mmBg = mm.getImageData(0, 0, 260, 260);
+    }
+    // ---------------------------------------------------------------------
+    // SHORTCUTS AND JUMPS (any course can have them)
+    // COURSE.sc: side paths that leave the track at sample a and rejoin at sample b.
+    //   { a, b, mid: [[x,z]...], road (half width of the paved part), w (zap half width),
+    //     name, col, open() (false = closed, e.g. a gate), boost (speed x), jump: { at, gap, min } }
+    //   A racer on one has r.sc (the shortcut), r.scj (samples along it, about 1 unit each),
+    //   r.scBase (the lap's start prog); its prog moves from a to b as it goes.
+    // COURSE.ramps: track samples that launch racers into the air (r.air, r.vy, COURSE.grav).
+    // ---------------------------------------------------------------------
+    const crPt = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return [0, 1].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)); };
+    function buildShortcut(sc) {
+      const A0 = trackPos(sc.a - 10, 0), A = trackPos(sc.a, 0), B = trackPos(sc.b, 0), B1 = trackPos(sc.b + 10, 0);
+      const P = [A0, A, ...sc.mid, B, B1].map((p) => [p[0], p[1]]), dense = [];
+      for (let i = 1; i < P.length - 2; i++) for (let j = 0; j < 40; j++) dense.push(crPt(P[i - 1], P[i], P[i + 1], P[i + 2], j / 40));
+      dense.push(P[P.length - 2]);
+      let L = 0; const cum = [0];
+      for (let i = 1; i < dense.length; i++) { L += Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]); cum.push(L); }
+      const n = Math.max(2, Math.round(L)) + 1, X = new Float32Array(n), Z = new Float32Array(n), YAW = new Float32Array(n), NX = new Float32Array(n), NZ = new Float32Array(n);
+      let j = 0;
+      for (let i = 0; i < n; i++) {
+        const d = (i * L) / (n - 1); while (j < cum.length - 2 && cum[j + 1] < d) j++;
+        const t = clamp((d - cum[j]) / (cum[j + 1] - cum[j] || 1), 0, 1);
+        X[i] = lerp(dense[j][0], dense[j + 1][0], t); Z[i] = lerp(dense[j][1], dense[j + 1][1], t);
+      }
+      for (let i = 0; i < n; i++) {
+        const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2); let dx = X[b] - X[a], dz = Z[b] - Z[a]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+        YAW[i] = Math.atan2(-dx, -dz); NX[i] = -dz; NZ[i] = dx;
+      }
+      Object.assign(sc, { X, Z, YAW, NX, NZ, L: n - 1, road: sc.road || 5.5, w: sc.w || 8.5 });
+    }
+    function scNearest(sc, x, z, from, to) {
+      let best = 0, bd = 1e12;
+      for (let i = Math.max(0, Math.floor(from)); i <= Math.min(sc.L, Math.ceil(to)); i++) { const d = (sc.X[i] - x) ** 2 + (sc.Z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } }
+      return [best, Math.sqrt(bd)];
+    }
+    function scPos(sc, j, lat) {
+      const i0 = clamp(Math.floor(j), 0, sc.L - 1), f = clamp(j - i0, 0, 1);
+      return [lerp(sc.X[i0], sc.X[i0 + 1], f) + sc.NX[i0] * lat, lerp(sc.Z[i0], sc.Z[i0 + 1], f) + sc.NZ[i0] * lat, sc.YAW[i0]];
+    }
+    const scProg = (sc, j) => sc.a + ((sc.b - sc.a) * j) / sc.L;
+    const scGroundY = (sc, j) => lerp(TK.Y[wrapI(sc.a)], TK.Y[wrapI(sc.b)], j / sc.L);
+    const scOpen = (sc) => !sc.open || sc.open();
+    // is a fence post spot on a shortcut's paved part? (the main fence leaves a gap there)
+    function scCovers(x, z) {
+      for (const sc of COURSE.sc || []) for (let i = 0; i <= sc.L; i += 2) if ((sc.X[i] - x) ** 2 + (sc.Z[i] - z) ** 2 < (sc.w + 1.5) ** 2) return true;
+      return false;
+    }
+    function buildShortcutRoads(B) {
+      for (const sc of COURSE.sc || []) {
+        for (let i = 0; i <= sc.L; i++) {
+          const x = sc.X[i], z = sc.Z[i], yaw = sc.YAW[i], y = scGroundY(sc, i), nx = sc.NX[i], nz = sc.NZ[i];
+          if (sc.jump && i > sc.jump.gap[0] && i < sc.jump.gap[1]) continue;
+          B.put(x, y + 0.07, z, sc.road * 2, 0.12, 1.4, sc.roadCol || '#26262c', yaw);
+          if (i % 3 < 2) B.put(x, y + 0.14, z, 0.5, 0.04, 1.1, sc.col || '#c084fc', yaw, 0.8);
+          for (const s of [-1, 1]) B.put(x + nx * s * (sc.road + 0.3), y + 0.16, z + nz * s * (sc.road + 0.3), 0.7, 0.3, 1.1, Math.floor(i / 3) % 2 ? (sc.col || '#a855f7') : '#f5f5f4', yaw);
+          if (i % 9 === 4 && i > 14 && i < sc.L - 14) for (const s of [-1, 1]) {
+            const px = x + nx * s * (sc.w + 0.7), pz = z + nz * s * (sc.w + 0.7);
+            B.put(px, y + 0.9, pz, 0.32, 1.8, 0.32, '#27272a', yaw); B.put(px, y + 1.95, pz, 0.45, 0.3, 0.45, '#22d3ee', yaw, 1);
+          }
+        }
+        // a sign at the fork
+        const i = 6, [x, z] = scPos(sc, i, sc.road + 3.2), y = scGroundY(sc, 0), face = Math.atan2(-Math.sin(sc.YAW[i]), -Math.cos(sc.YAW[i]));
+        B.put(x, y + 2.4, z, 0.3, 4.8, 0.3, '#3f3f46');
+        const txt = sc.name || 'SHORTCUT', wd = txt.length * 0.8 + 0.8;
+        B.put(x, y + 4.7, z, wd, 1.5, 0.3, '#1e1b4b', face);
+        voxText(B, txt, x + Math.sin(sc.YAW[i]) * 0.2, y + 4.25, z + Math.cos(sc.YAW[i]) * 0.2, face, 0.19, sc.col || '#e9d5ff', 1);
+      }
+    }
+    // ---- the player on a shortcut ----
+    function scLeave(me, i) {
+      me.sc = null; me.idx = i;
+      let p = me.scBase + i; if (Math.abs(p - me.prog) > TK.N / 2) p += p < me.prog ? TK.N : -TK.N;
+      me.prog = p; me.lat = latOf(i, me.x, me.z);
+    }
+    function scPlayerTick(me, dt) { // returns true while the player is on a shortcut
+      const sc = me.sc;
+      const [j, d] = scNearest(sc, me.x, me.z, me.scj - 12, me.scj + 12);
+      me.scj = j; me.scD = d;
+      if (j >= sc.L - 1) { scLeave(me, trackNearest(me.x, me.z, sc.b)); return false; }
+      if (j <= 0 && d > 2) { scLeave(me, trackNearest(me.x, me.z, sc.a)); return false; }
+      const mp = scProg(sc, j); me.prog = me.scBase + mp; me.idx = wrapI(mp); me.lat = 0;
+      if (sc.jump) scJumpCheck(me, sc, j);
+      if (d > sc.w) {
+        const i = trackNearest(me.x, me.z, me.idx), lm = latOf(i, me.x, me.z);
+        if ((j < 26 || j > sc.L - 26) && Math.abs(lm) < RC.SHOCK - 0.5) { scLeave(me, i); return false; }
+        SFX.zap(); flash(); bigMsg('ZAP!', 1.1, 'zap');
+        burst(me.x, scGroundY(sc, j) + 1, me.z, [0.5, 0.95, 1], 18, 6, 0.6, 0.2, 1, 6);
+        me.x = sc.X[j]; me.z = sc.Z[j]; me.yaw = sc.YAW[j]; me.speed = 0; me.stun = 1.1;
+      }
+      return true;
+    }
+    function scTryEnter(me) { // the player steers off the track into a shortcut
+      for (const sc of COURSE.sc || []) {
+        const m = modN(me.prog);
+        if (m < sc.a - 4 || m > sc.a + 45) continue;
+        const [j, d] = scNearest(sc, me.x, me.z, 0, 50);
+        if (j < 3 || d > 3.6 || Math.abs(me.lat) < 6) continue;
+        if (!scOpen(sc)) { if ((RA.scWarnT || 0) <= 0) { RA.scWarnT = 2; toast(sc.closedMsg || '🔒 THAT SHORTCUT IS CLOSED RIGHT NOW!', 1.6); } continue; }
+        me.sc = sc; me.scj = j; me.scD = d; me.scBase = me.prog - m;
+        if (me.me) toast(`⚡ ${sc.name || 'SHORTCUT'}!`, 1.2);
+        return true;
+      }
+      return false;
+    }
+    // jumping a gap on a shortcut: fast enough flies over, too slow falls in
+    function scJumpCheck(r, sc, j) {
+      const J = sc.jump;
+      if (r.scJumped === sc || j < J.at || j > J.gap[1]) { if (j < J.at - 4) r.scJumped = null; return; }
+      r.scJumped = sc;
+      if (Math.abs(r.speed) >= J.min) { r.vy = J.vy || 10; r.air = 0.05; if (r.me) SFX.flip(); }
+      else {
+        r.fallT = 1.6; r.speed = 0; r.stun = 1.6;
+        const [x, z, yaw] = scPos(sc, J.gap[1] + 2, 0);
+        r.x = x; r.z = z; r.yaw = yaw; r.scj = J.gap[1] + 2;
+        if (r.me) { bigMsg(J.fallMsg || 'FELL IN!', 1.4, 'small'); SFX.slam(); toast(J.tip || `Too slow! You need speed to make the jump.`, 2); }
+      }
+    }
+    // ---- bots on shortcuts ----
+    function scBotMaybeEnter(b) {
+      for (const sc of COURSE.sc || []) {
+        const m = modN(b.prog), k = COURSE.sc.indexOf(sc);
+        if (m > sc.a - 70 && m < sc.a - 50) { b.scWant = b.scWant || []; if (b.scWant[k] === undefined || b.scWant[k] === null) b.scWant[k] = Math.random() < 0.55 + b.greed * 0.3; }
+        if (m >= sc.a && m < sc.a + 3 && b.scWant && b.scWant[k] && !b.pit && scOpen(sc)) {
+          b.scWant[k] = null; b.sc = sc; b.scj = 0; b.scBase = b.prog - m; b.lat = clamp(b.lat, -sc.road + 1, sc.road - 1); b.tLat = 0;
+          return;
+        }
+        if (m >= sc.a + 3 && m < sc.a + 10 && b.scWant) b.scWant[k] = null;
+      }
+    }
+    function scBotTick(b, dt) {
+      const sc = b.sc, me = RA.me;
+      if (b.stun > 0) { b.stun -= dt; b.speed *= 1 - Math.min(1, dt * 4); }
+      const gap = effProg(b) - effProg(me);
+      let target = b.base * (sc.boost || 1) * (gap > 60 ? 0.9 : gap < -60 ? 1.1 : 1) * (b.boost > 0 ? 1.15 : 1) * effMul(b);
+      if (b.spin > 0 || b.fallT > 0) target = 0;
+      if (sc.jump && b.scj < sc.jump.at && b.scj > sc.jump.at - 30) target = Math.max(target, sc.jump.min + 1.5);
+      if (b.stun <= 0) b.speed += clamp(target - b.speed, -25 * dt, 14 * dt);
+      if (b.boost > 0) b.boost = Math.max(0, b.boost - dt);
+      b.scj += Math.max(0, b.speed) * dt;
+      b.lat += clamp(-b.lat, -3 * dt, 3 * dt);
+      if (sc.jump) scJumpCheck(b, sc, b.scj);
+      if (b.scj >= sc.L) { b.prog = b.scBase + sc.b; b.lat = clamp(b.lat, -6, 6); b.tLat = b.lat; b.sc = null; return; }
+      const [x, z, yaw] = scPos(sc, b.scj, b.lat);
+      b.x = x; b.z = z; b.yaw = yaw + (b.clogT > 0 ? Math.sin(G.t * 11) * 0.25 : 0);
+      b.prog = b.scBase + scProg(sc, b.scj); b.idx = wrapI(b.prog);
+    }
+    // ---- air time: ramps on the track and jumps on shortcuts ----
+    function airTick(dt) {
+      const g = COURSE.grav || 30;
+      for (const r of RA.racers) {
+        if (r.fallT > 0) r.fallT -= dt;
+        const m = modN(r.prog), pm = r.pm === undefined ? m : r.pm; r.pm = m;
+        if (COURSE.ramps && !r.sc && !(r.air > 0) && Math.abs(r.speed) > 7) for (const ri of COURSE.ramps) {
+          if (pm < ri && m >= ri && m - pm < 20 && Math.abs(r.lat) < RC.ROAD + 1) { r.vy = COURSE.rampV ? COURSE.rampV(r.speed) : 8; r.air = 0.05; if (r.me) { SFX.flip(); bigMsg(COURSE.rampMsg || 'AIR TIME!', 1, 'small'); } }
+        }
+        if (r.air > 0) {
+          r.vy -= g * dt; r.air += r.vy * dt;
+          if (r.air <= 0) { r.air = 0; r.vy = 0; burst(r.x, racerY(r) + 0.2, r.z, COURSE.landCol || '#a8a29e', 6, 3, 0.4, 0.18, 0, 8); if (r.me) SFX.clunk(); }
+        }
+      }
     }
         // ---------------------------------------------------------------------
     // BOARD 3 (PROTOTYPE): ALOHA ISLAND GRAND PRIX. A giant tropical island,
@@ -2706,6 +3418,13 @@
       const [x, z] = trackPos(prog, lat);
       RA.trash.push({ x, z, idx: wrapI(prog), lat, type: Math.floor(Math.random() * 10), yaw: rand(0, 6), y: drop ? rand(14, 22) : 0, vy: 0 });
     }
+    // trash on a shortcut road (q.sc): bots on the main road never aim for it
+    function scAddTrash(sc, drop) {
+      let j = 0, tries = 0;
+      do { j = rand(6, sc.L - 6); tries++; } while (tries < 8 && sc.jump && j > sc.jump.at - 14 && j < sc.jump.gap[1] + 4);
+      const lat = rand(-2.2, 2.2), [x, z] = scPos(sc, j, lat);
+      RA.trash.push({ x, z, idx: wrapI(scProg(sc, j)), lat, sc, type: Math.floor(Math.random() * 10), yaw: rand(0, 6), y: drop ? rand(14, 22) : 0, vy: 0 });
+    }
     function startRace(key) {
       setCourse(key || 'city');
       SFX.music(COURSE.key);
@@ -2718,11 +3437,12 @@
         if (Math.random() < 0.25) { for (let q = 0; q < 4; q++) raceAddTrash(prog + rand(-3, 3), rand(-6, 6)); k += 3; }
         else raceAddTrash(prog, rand(-6.3, 6.3));
       }
+      for (const sc of COURSE.sc || []) for (let k = 0; k < sc.L / 13; k++) scAddTrash(sc);
       const grid = [[-9, 3.2], [-9, -3.2], [-18, 3.2], [-18, -3.2]];
       const mk = (o, i, me) => {
         const [x, z, yaw] = trackPos(grid[i][0], grid[i][1]);
         return { name: o.name, color: o.body, shell: me ? PLAYER_SHELL : rgb(o.body), eye: me ? PLAYER_EYE : rgb(o.visor), me, base: o.race || 0, greed: o.greed || 0,
-          x, z, yaw, speed: 0, prog: grid[i][0], idx: wrapI(grid[i][0]), lat: grid[i][1], tLat: grid[i][1], bag: 0, dumped: 0, stun: 0, boost: 0,
+          x, z, yaw, speed: 0, sc: null, scj: 0, air: 0, vy: 0, fallT: 0, prog: grid[i][0], idx: wrapI(grid[i][0]), lat: grid[i][1], tLat: grid[i][1], bag: 0, dumped: 0, stun: 0, boost: 0,
           done: false, place: 0, think: 0, pit: false, dumpT: 0, bump: 0,
           bagMax: RC.BAG, items: [], shield: null, meter: 0, lapDump: 0, pen: 0, spin: 0, spinA: 0, slowT: 0, flatT: 0, clogT: 0, magT: 0, useT: rand(1, 4) };
       };
@@ -2851,7 +3571,7 @@
       const name = r.me ? 'YOU' : r.name;
       if (k === 'oil' || k === 'tacks') {
         const lat = clamp(r.lat, -6.3, 6.3);
-        const [x, z] = trackPos(r.prog - 3, lat);
+        const [x, z] = r.sc ? [r.x + Math.sin(r.yaw) * 3, r.z + Math.cos(r.yaw) * 3] : trackPos(r.prog - 3, lat);
         RA.haz.push({ k, x, z, y: trackY(r.prog - 3), owner: r, t: 0, life: 35, yaw: rand(0, 6) });
         if (r.me) toast(`${POWERUPS[k].icon} ${POWERUPS[k].name} DROPPED BEHIND YOU!`, 1.4);
         SFX.clunk();
@@ -2901,7 +3621,7 @@
         const h = RA.haz[i]; h.t += dt;
         if (h.t > h.life) { RA.haz.splice(i, 1); continue; }
         for (const r of RA.racers) {
-          if (r.done || (r === h.owner && h.t < 1.5)) continue;
+          if (r.done || (r === h.owner && h.t < 1.5) || r.air > 1) continue;
           if ((r.x - h.x) ** 2 + (r.z - h.z) ** 2 < 4.4) { hitRacer(r, h.k, h.owner); RA.haz.splice(i, 1); break; }
         }
       }
@@ -2969,13 +3689,16 @@
           if (RA.trash.length < COURSE.trash) {
             let prog = 0, tries = 0;
             do { prog = rand(0, TK.N); tries++; } while (tries < 10 && (Math.abs(angWrap(((prog - me.prog) / TK.N) * 6.283)) < 0.35 || inPitZone(prog)));
-            raceAddTrash(prog, rand(-6.3, 6.3), true);
+            if (COURSE.sc && Math.random() < 0.25) scAddTrash(COURSE.sc[Math.floor(Math.random() * COURSE.sc.length)], true);
+            else raceAddTrash(prog, rand(-6.3, 6.3), true);
           }
         }
         itemsTick(dt);
         if (!me.done) playerDrive(dt);
         else { me.speed *= 1 - Math.min(1, dt * 1.2); me.x += -Math.sin(me.yaw) * me.speed * dt; me.z += -Math.cos(me.yaw) * me.speed * dt; }
         for (const b of RA.racers) if (!b.me) botDrive(b, dt);
+        airTick(dt);
+        RA.scWarnT = (RA.scWarnT || 0) - dt;
         // bumping
         for (let a = 0; a < RA.racers.length; a++) for (let b = a + 1; b < RA.racers.length; b++) {
           const A = RA.racers[a], Bq = RA.racers[b];
@@ -2990,7 +3713,7 @@
         // pickups
         for (const r of RA.racers) {
           r.bump -= dt;
-          if (r.done || r.stun > 0 || r.clogT > 0 || r.bag >= r.bagMax) continue;
+          if (r.done || r.stun > 0 || r.clogT > 0 || r.bag >= r.bagMax || r.air > 1.2 || r.fallT > 0) continue;
           const rad2 = r.magT > 0 ? 30 : 4.0;
           for (let i = RA.trash.length - 1; i >= 0; i--) {
             const q = RA.trash[i];
@@ -3064,12 +3787,15 @@
       if (input.keys.KeyS || input.keys.ArrowDown) brake = true;
       if (brake) gas = false;
       steer = clamp(steer, -1, 1);
-      const lat = latOf(me.idx, me.x, me.z);
-      const offRoad = Math.abs(lat) > RC.ROAD + 0.6 && !(lat > 9 && inPitZone(me.prog));
-      const pitLane = lat > 9 && inPitZone(me.prog);
+      const lat = me.sc ? 0 : latOf(me.idx, me.x, me.z);
+      const offRoad = me.sc ? me.scD > me.sc.road + 0.6 : Math.abs(lat) > RC.ROAD + 0.6 && !(lat > 9 && inPitZone(me.prog));
+      const pitLane = !me.sc && lat > 9 && inPitZone(me.prog);
+      if (me.air > 0.3) steer *= 0.35;
+      if (me.fallT > 0) gas = false;
       if (me.clogT > 0) steer = clamp(steer + Math.sin(G.t * 9) * 0.7, -1, 1);
       if (me.spin > 0) { steer = 0; gas = false; }
-      let maxS = RC.MAXS * (me.boost > 0 ? 1.22 : 1) * (offRoad ? 0.55 : 1) * effMul(me);
+      let maxS = RC.MAXS * (me.boost > 0 ? 1.22 : 1) * (offRoad ? 0.55 : 1) * effMul(me) * (me.sc && me.sc.boost ? me.sc.boost : 1);
+      if (COURSE.playerMax) maxS = COURSE.playerMax(me, maxS);
       if (pitLane && me.bag > 0) maxS = Math.min(maxS, 11);
       if (me.boost > 0) me.boost = Math.max(0, me.boost - dt);
       if (me.stun > 0) { me.stun -= dt; me.speed *= 1 - Math.min(1, dt * 5); }
@@ -3080,11 +3806,13 @@
       me.speed = Math.max(-8, me.speed);
       if (me.stun <= 0) me.yaw -= steer * 2.35 * clamp(Math.abs(me.speed) / 6, 0, 1) * Math.sign(me.speed || 1) * dt;
       me.x += -Math.sin(me.yaw) * me.speed * dt; me.z += -Math.cos(me.yaw) * me.speed * dt;
+      if (me.sc && scPlayerTick(me, dt)) return;
       const old = me.idx;
       me.idx = trackNearest(me.x, me.z, old);
       let dIdx = me.idx - old; if (dIdx > TK.N / 2) dIdx -= TK.N; if (dIdx < -TK.N / 2) dIdx += TK.N;
       me.prog += dIdx;
       me.lat = latOf(me.idx, me.x, me.z);
+      if (COURSE.sc && scTryEnter(me)) return;
       if (nearPitArea(me.prog) && me.lat > 16.2) { const push = me.lat - 16.2; me.x -= TK.NX[me.idx] * push; me.z -= TK.NZ[me.idx] * push; me.lat = 16.2; me.speed *= 0.9; }
       const lim = me.lat > 0 && nearPitArea(me.prog) ? RC.PIT_SHOCK : RC.SHOCK;
       if (Math.abs(me.lat) > lim) zapBack(me);
@@ -3097,6 +3825,7 @@
       if (b.done) { // cruise to a stop after the line
         b.speed = Math.max(0, b.speed - dt * 6); b.prog += b.speed * dt;
       } else {
+        if (b.sc) { scBotTick(b, dt); return; }
         if (b.stun > 0) { b.stun -= dt; b.speed *= 1 - Math.min(1, dt * 4); }
         b.think -= dt;
         const cur = stationAt(b.prog), ns = nextStation(b.prog);
@@ -3120,7 +3849,7 @@
           else if (b.bag < b.bagMax && b.clogT <= 0) {
             let best = null, bd = 1e9;
             for (const q of RA.trash) {
-              if (q.y > 2) continue;
+              if (q.y > 2 || q.sc) continue;
               let ahead = q.idx - wrapI(b.prog); if (ahead < -TK.N / 2) ahead += TK.N; if (ahead > TK.N / 2) ahead -= TK.N;
               if (ahead < 4 || ahead > (b.magT > 0 ? 20 : 34)) continue;
               const cost = ahead + Math.abs(q.lat - b.lat) * (2.6 - b.greed * 1.6);
@@ -3142,11 +3871,13 @@
         const bend = Math.abs(angWrap(TK.YAW[j] - TK.YAW[i]));
         const gap = effProg(b) - effProg(me);
         let target = b.base * (1 - Math.min(0.32, bend * 0.38)) * (gap > 60 ? 0.9 : gap < -60 ? 1.1 : 1) * (b.boost > 0 ? 1.15 : 1) * effMul(b);
-        if (b.spin > 0) target = 0;
+        if (b.spin > 0 || b.fallT > 0) target = 0;
         if (b.lat > 9 && inPitZone(b.prog) && b.bag > 0) target = Math.min(target, 10.5);
+        if (COURSE.botSpeed) target = COURSE.botSpeed(b, target);
         if (b.stun <= 0) b.speed += clamp(target - b.speed, -25 * dt, 12 * dt);
         if (b.boost > 0) b.boost = Math.max(0, b.boost - dt);
         b.prog += b.speed * dt / TK.step;
+        if (COURSE.sc) scBotMaybeEnter(b);
       }
       const [x, z, yaw] = trackPos(b.prog, b.lat);
       const latYaw = Math.atan2(b.tLat - b.lat, 8) * 0.5;
@@ -3166,7 +3897,7 @@
       }
       const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
       const a = canvas.width / Math.max(1, canvas.height), dist = a < 0.8 ? 11 : 9;
-      const gy = racerY(me);
+      const gy = racerY(me) + (me.air || 0) * 0.6;
       camTo([me.x - fx * dist, gy + 4.6 + (a < 0.8 ? 1.2 : 0), me.z - fz * dist], [me.x + fx * 5, gy + 1.2, me.z + fz * 5], Math.min(1, dt * (G.mode === 'countdown' ? 2 : 6)));
     }
     function bossSpot() { const [x, z] = trackPos(10, 15); return [x, z]; }
@@ -3196,7 +3927,9 @@
       for (const r of RA.racers) {
         const sparky = r.me && r.stun > 0, ry = racerY(r);
         r.gy = ry;
-        drawBot(w, r.x, ry + 0.12, r.z, r.yaw + r.spinA, r.shell, r.eye, now, { s: RC.SCALE, bag: r.bag, bagMax: r.bagMax, stunned: (!r.me && r.stun > 0) || r.spin > 0, sparky: sparky || r.clogT > 0 });
+        const ay = (r.air || 0) + (r.fallT > 0 ? -1.5 : 0);
+        if (r.air > 0.4) w.put(r.x, ry + 0.14, r.z, 2.4, 0.04, 2.4, '#0a0a0a', r.yaw);
+        drawBot(w, r.x, ry + ay + 0.12, r.z, r.yaw + r.spinA, r.shell, r.eye, now, { s: RC.SCALE, bag: r.bag, bagMax: r.bagMax, stunned: (!r.me && r.stun > 0) || r.spin > 0, sparky: sparky || r.clogT > 0 });
         if (r.slowT > 0) for (let k = 0; k < 4; k++) w.put(r.x + Math.cos(k * 1.6 + 1) * 0.8, ry + 0.5 + (k % 2) * 0.4, r.z + Math.sin(k * 1.6 + 1) * 0.8, 0.45, 0.35, 0.45, '#f472b6', k, 0.3);
         if (r.clogT > 0) for (let k = 0; k < 6; k++) { const a = now * 0.004 + k; w.put(r.x + Math.cos(a) * 0.6, ry + 1.3 + Math.sin(a * 2) * 0.2, r.z + Math.sin(a) * 0.6, 0.35, 0.3, 0.35, k % 2 ? '#92400e' : '#78350f', a); }
         if (r.flatT > 0 && Math.random() < 0.4) burst(r.x, ry + 0.3, r.z, '#fde68a', 1, 3, 0.25, 0.1, 1, 6);
@@ -3282,8 +4015,10 @@
       const byPts = rows.slice().sort((a, b) => b.pts - a.pts || a.place - b.place);
       const champ = byPts[0], mine = rows.find((r) => r.me);
       RA.won = champ.me;
-      const isl = COURSE.key === 'island', sfc = COURSE.key === 'sf';
-      if (sfc) { if (RA.won) save.sfWins = (save.sfWins || 0) + 1; save.bestSfPoints = Math.max(save.bestSfPoints || 0, mine.pts); }
+      const isl = COURSE.key === 'island', sfc = COURSE.key === 'sf', grv = COURSE.key === 'grave', spc = COURSE.key === 'space';
+      if (spc) { if (RA.won) save.spaceWins = (save.spaceWins || 0) + 1; save.bestSpacePoints = Math.max(save.bestSpacePoints || 0, mine.pts); }
+      else if (grv) { if (RA.won) { save.graveWins = (save.graveWins || 0) + 1; save.spaceUnlocked = true; } save.bestGravePoints = Math.max(save.bestGravePoints || 0, mine.pts); }
+      else if (sfc) { if (RA.won) { save.sfWins = (save.sfWins || 0) + 1; save.graveUnlocked = true; } save.bestSfPoints = Math.max(save.bestSfPoints || 0, mine.pts); }
       else if (isl) { if (RA.won) { save.islandWins = (save.islandWins || 0) + 1; save.sfUnlocked = true; } save.bestIslandPoints = Math.max(save.bestIslandPoints || 0, mine.pts); }
       else { if (RA.won) { save.raceWins++; save.islandUnlocked = true; } save.bestRacePoints = Math.max(save.bestRacePoints || 0, mine.pts); }
       writeSave();
@@ -3296,9 +4031,23 @@
       ];
       runDialog(RA.won ? [
         { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: table },
-        ...(sfc ? [
+        ...(spc ? [
+          { who: 'boss', mood: 'gold', text: 'You won a race IN SPACE. Through the airlock, past the cargo ship and over the junk. The whole galaxy is a little cleaner now.' },
+          { who: 'boss', mood: 'gold', text: 'More tracks are still being built: a volcano mine, a frozen tundra and a jungle temple. When they are ready... I will call you.', choices: again }
+        ] : grv ? [
+          { who: 'boss', mood: 'gold', text: 'You beat the ghosts, dodged the zombie hand AND flew over the open grave. Not bad for a vacuum.' },
+          { who: 'boss', mood: 'gold', text: 'Now for the big one: a race in SPACE. The Space Station Scrapyard has a boost tube, low-gravity jumps, an airlock that slams shut and a cargo ship that docks right on the track.', choices: [
+            { label: '🚀 SPACE STATION GP', fn: () => startRace('space') },
+            { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('grave') },
+            { label: 'MENU', alt: true, fn: () => goTitle(true) }
+          ] }
+        ] : sfc ? [
           { who: 'boss', mood: 'gold', text: 'Up the hills, through the fog, past the cable cars AND through the airport. San Frantrashco is yours, Garbage Bot!' },
-          { who: 'boss', mood: 'gold', text: 'The next challenge is still being built. When it is ready... I will call you. Until then, go ride a cable car. On the INSIDE.', choices: again }
+          { who: 'boss', mood: 'gold', text: 'Next up... a HAUNTED GRAVEYARD at midnight. Ghosts steal from your bag, a zombie hand grabs bots, and the crypt is a shortcut, if its gate is open. Are you scared?', choices: [
+            { label: '🎃 HAUNTED GRAVEYARD GP', fn: () => startRace('grave') },
+            { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('sf') },
+            { label: 'MENU', alt: true, fn: () => goTitle(true) }
+          ] }
         ] : isl ? [
           { who: 'boss', mood: 'gold', text: 'You beat them on MY island. Even the dolphins were impressed. Mahalo, Garbage Bot!' },
           { who: 'boss', mood: 'gold', text: 'Next stop: SAN FRANTRASHCO. A foggy city of steep hills. You race across the Golden Grime Bridge, straight through the airport, past the cable cars and down the crookedest street in the world.', choices: [
@@ -3886,6 +4635,8 @@
     }
     const islandOpen = () => !!(save.islandUnlocked || save.raceWins > 0);
     const sfOpen = () => !!(save.sfUnlocked || save.islandWins > 0);
+    const graveOpen = () => !!(save.graveUnlocked || save.sfWins > 0);
+    const spaceOpen = () => !!(save.spaceUnlocked || save.graveWins > 0);
     function openMenu() {
       showOnly(ui.menu);
       const rc = $('card-race');
@@ -3906,6 +4657,18 @@
       $('sf-desc').textContent = sOpen
         ? `Race 3 bots through a foggy city of hills: over the Golden Grime Bridge, through the airport while jets take off, past the cable cars and down the crookedest street in the world.${save.bestSfPoints ? ' Best: ' + save.bestSfPoints + ' pts.' : ''}`
         : 'Win Board 3 to unlock. Race over the Golden Grime Bridge, through the airport, past the cable cars and down the crookedest street.';
+      const gc = $('card-grave'), gOpen = graveOpen();
+      gc.classList.toggle('locked', !gOpen);
+      gc.classList.toggle('ready', gOpen);
+      $('grave-desc').textContent = gOpen
+        ? `Race 3 bots through a haunted junkyard graveyard at midnight. Ghosts steal from your bag, a zombie hand grabs bots, and two shortcuts: the CRYPT (when its gate is open) and the GRAVE JUMP.${save.bestGravePoints ? ' Best: ' + save.bestGravePoints + ' pts.' : ''}`
+        : 'Win Board 4 to unlock. Race through a haunted junkyard graveyard at midnight: ghosts, a zombie hand, a secret crypt and a jump over an open grave.';
+      const pc = $('card-space'), pOpen = spaceOpen();
+      pc.classList.toggle('locked', !pOpen);
+      pc.classList.toggle('ready', pOpen);
+      $('space-desc').textContent = pOpen
+        ? `Race 3 bots around a space station in orbit: take the BOOST TUBE, float off the low-gravity ramps, beat the airlock before it slams shut and dodge the cargo ship and space junk.${save.bestSpacePoints ? ' Best: ' + save.bestSpacePoints + ' pts.' : ''}`
+        : 'Win Board 5 to unlock. Race around a space station in orbit: a boost tube, low-gravity jumps, an airlock and floating space junk.';
     }
     const RULES = {
       office: { kicker: 'BOARD 1 · HOW TO PLAY', title: "THE BOSS'S OFFICE", body: `
@@ -3939,6 +4702,22 @@
         <div>• 🔔 <b>CABLE CARS</b> run up and down the hill in the left lane. They don't stop for bots: hit one and you <b>SPIN OUT</b>. Pass them on the right!</div>
         <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the 4 DUMP STATIONS (the wharf, the airport's baggage claim, the hill, and the PIT).</div>
         <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>, including 🟢/🔵 <b>shields</b> that block one hit (even a cable car!). Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` },
+      grave: { kicker: 'BOARD 5 · PROTOTYPE', title: 'HAUNTED GRAVEYARD GRAND PRIX', body: `
+        <div>• Race <b>3 laps</b> through a haunted junkyard graveyard at midnight against 3 garbage bots. Watch for lightning!</div>
+        <div>• 🟣 <b>CRYPT SHORTCUT</b>: a tunnel through the old chapel cuts the big north bend. Its gate is only open <b>9 seconds out of every 20</b>: look for the green lights.</div>
+        <div>• 🟠 <b>GRAVE JUMP</b>: a shortcut across the east side with an <b>open grave</b> in the middle. Hit the ramp at <b>full speed</b> to fly over it, or you fall in and lose time.</div>
+        <div>• 👻 <b>GHOSTS</b> float across the road. Touch one and it steals <b>3 pieces</b> from your bag. 🧟 A <b>ZOMBIE HAND</b> bursts out of the road on the northwest corner: when the road cracks, steer around it!</div>
+        <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS.</div>
+        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>. A 🟢/🔵 <b>shield</b> also blocks a ghost or the zombie hand. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` },
+      space: { kicker: 'BOARD 6 · PROTOTYPE', title: 'SPACE STATION SCRAPYARD GP', body: `
+        <div>• Race <b>3 laps</b> around a space station in orbit against 3 garbage bots.</div>
+        <div>• 🔵 <b>BOOST TUBE</b>: a glowing shortcut tube on the west side. It's a bit shorter, and it makes you <b>faster</b> while you're inside.</div>
+        <div>• 🚀 <b>LOW GRAVITY</b>: two ramps launch you into a long, floaty jump. You can steer a little in the air.</div>
+        <div>• 🚪 <b>AIRLOCK</b>: its doors slam shut every few seconds. Get stuck and you're pushed back. 📦 A <b>CARGO SHIP</b> docks on one side of the road: pass it on the open side.</div>
+        <div>• 🛰️ <b>SPACE JUNK</b> drifts across the road and spins you out if you hit it.</div>
+        <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS. Power-ups every <b>8 pieces dumped</b>.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` }
     };
     let rulesBoard = 'office';
@@ -3955,8 +4734,10 @@
     $('card-race').addEventListener('click', () => { if (save.raceUnlocked) openRules('race'); else toast('🔒 WIN BOARD 1 FIRST!', 1.5); });
     $('card-island').addEventListener('click', () => { if (islandOpen()) openRules('island'); else toast('🔒 WIN BOARD 2 FIRST!', 1.5); });
     $('card-sf').addEventListener('click', () => { if (sfOpen()) openRules('sf'); else toast('🔒 WIN BOARD 3 FIRST!', 1.5); });
+    $('card-grave').addEventListener('click', () => { if (graveOpen()) openRules('grave'); else toast('🔒 WIN BOARD 4 FIRST!', 1.5); });
+    $('card-space').addEventListener('click', () => { if (spaceOpen()) openRules('space'); else toast('🔒 WIN BOARD 5 FIRST!', 1.5); });
     $('btn-rules-back').addEventListener('click', () => openMenu());
-    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : rulesBoard === 'island' || rulesBoard === 'sf' ? startRace(rulesBoard) : startOffice(); });
+    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
     ui.pause.addEventListener('click', () => goTitle(true));
 
     // =====================================================================
