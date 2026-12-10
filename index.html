@@ -156,7 +156,7 @@
 
     /* ---------- HUD ---------- */
     #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
-    .hud-top { position: absolute; top: calc(var(--safe-top) + 8px); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .hud-top { position: absolute; top: calc(var(--safe-top) + 8px); left: 10px; right: 58px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .pill { background: rgba(10, 12, 6, 0.78); border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 12px; padding: 6px 10px; font-weight: 900; font-size: 14px; letter-spacing: 0.04em; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
     .pill small { display: block; font-size: 9px; letter-spacing: 0.14em; color: #a8a29e; }
     .pill.warn { border-color: #ef4444; animation: btnPulse 0.5s infinite; }
@@ -168,6 +168,8 @@
     .hpbar i { display: block; height: 100%; transition: width 0.15s; }
     .lb-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 2px 0; }
     .lb-row.me { color: #7dd3fc; }
+    .lb-row > span:first-child { white-space: nowrap; }
+    @media (max-width: 480px) { .lb-row { font-size: 11px; gap: 6px; } }
     .lb-row.stun { color: #fde047; }
     .lb-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
     #minimap { position: absolute; right: 10px; top: calc(var(--safe-top) + 150px); width: 110px; height: 110px; border-radius: 12px; background: rgba(10, 12, 6, 0.6); border: 2px solid rgba(255, 255, 255, 0.16); }
@@ -190,9 +192,20 @@
     #btn-stun.cd { filter: grayscale(0.8) brightness(0.7); }
     #btn-gas { right: 112px; bottom: calc(var(--safe-bottom) + 20px); background: radial-gradient(circle at 40% 35%, #d9f99d, #4d7c0f); }
     #btn-brake { right: 112px; bottom: calc(var(--safe-bottom) + 106px); width: 60px; height: 60px; font-size: 11px; background: radial-gradient(circle at 40% 35%, #fecaca, #b91c1c); }
-    #btn-mute { position: fixed; z-index: 28; right: 10px; bottom: calc(var(--safe-bottom) + 8px); width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(10, 12, 6, 0.7); font-size: 16px; cursor: pointer; }
+    #btn-cog { position: fixed; z-index: 40; right: 10px; top: calc(var(--safe-top) + 8px); width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(10, 12, 6, 0.75); color: #e7e5e4; font-size: 20px; line-height: 1; cursor: pointer; padding: 0; }
+    #settings { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); padding: 16px; }
+    .set-card { width: min(340px, 92vw); background: #1c1917; border: 2px solid #84cc16; border-radius: 16px; padding: 14px 16px 16px; color: #e7e5e4; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); }
+    .set-head { display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 900; letter-spacing: 0.06em; }
+    #set-close { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); background: #292524; color: #e7e5e4; font-size: 16px; font-weight: 900; cursor: pointer; }
+    .set-label { margin-top: 14px; font-size: 11px; font-weight: 900; letter-spacing: 0.16em; color: #a3e635; }
+    .set-toggle { margin-top: 8px; width: 100%; padding: 9px; border-radius: 10px; border: 2px solid #3f6212; background: #292524; color: #e7e5e4; font-weight: 900; font-size: 14px; cursor: pointer; }
+    .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 14px; font-weight: 700; }
+    .set-row input { width: 55%; accent-color: #84cc16; }
+    .set-code { display: flex; gap: 8px; margin-top: 8px; }
+    #set-code-in { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 2px solid #44403c; background: #0c0a09; color: #e7e5e4; font-size: 15px; }
+    #set-code-go { padding: 9px 12px; border-radius: 10px; border: 2px solid #3f6212; background: #65a30d; color: #111; font-weight: 900; cursor: pointer; }
+    #set-code-msg { min-height: 18px; margin-top: 8px; font-size: 13px; font-weight: 800; }
     #btn-pause { position: fixed; z-index: 28; left: 10px; top: calc(var(--safe-top) + 126px); padding: 5px 10px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.2); background: rgba(10, 12, 6, 0.7); color: #e7e5e4; font-weight: 900; font-size: 12px; cursor: pointer; }
-    @media (hover: none), (pointer: coarse) { #btn-mute { right: auto; left: 50%; transform: translateX(-50%); } }
     @media (hover: hover) and (pointer: fine) { #touch { display: none; } #minimap { top: auto; bottom: 58px; width: 130px; height: 130px; } #btn-pause { left: 50%; top: calc(var(--safe-top) + 8px); transform: translateX(-50%); } }
   </style>
 </head>
@@ -358,7 +371,19 @@
     <button class="tbtn hidden" id="btn-brake">BRAKE</button>
   </div>
   <button id="btn-pause" class="hidden">⏸ MENU</button>
-  <button id="btn-mute" title="Sound on/off">🔊</button>
+  <button id="btn-cog" title="Settings" aria-label="Settings">⚙️</button>
+  <div id="settings" class="hidden">
+    <div class="set-card" role="dialog" aria-label="Settings">
+      <div class="set-head"><span>⚙️ SETTINGS</span><button id="set-close" aria-label="Close">✕</button></div>
+      <div class="set-label">SOUND</div>
+      <button id="set-sound" class="set-toggle">🔊 SOUND: ON</button>
+      <label class="set-row">🎵 Music <input id="set-music" type="range" min="0" max="100" step="5"></label>
+      <label class="set-row">💥 Sound effects <input id="set-fx" type="range" min="0" max="100" step="5"></label>
+      <div class="set-label">SECRET CODE</div>
+      <div class="set-code"><input id="set-code-in" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Type a code"><button id="set-code-go">ENTER</button></div>
+      <div id="set-code-msg"></div>
+    </div>
+  </div>
   <script>
   (() => {
     'use strict';
@@ -391,10 +416,18 @@
     // 1. SOUND (synthesized, no files)
     // =====================================================================
     const SFX = (() => {
-      let ctx = null, muted = false, engine = null;
+      let ctx = null, muted = false, engine = null, fxBus = null, musBus = null;
+      // sound settings (the ⚙️ panel): on/off, music volume and sound-effects volume, kept between visits
+      const VOL = { music: 1, fx: 1 };
+      try { const o = JSON.parse(localStorage.getItem('garbagebot_sound') || '{}'); if (o.music >= 0) VOL.music = o.music; if (o.fx >= 0) VOL.fx = o.fx; muted = !!o.muted; } catch (e) {}
+      const saveSound = () => { try { localStorage.setItem('garbagebot_sound', JSON.stringify({ music: VOL.music, fx: VOL.fx, muted })); } catch (e) {} };
+      const FX = (c) => (c === ctx && fxBus) || c.destination;
       function ac() {
         if (muted) return null;
-        if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (A) ctx = new A(); }
+        if (!ctx) {
+          const A = window.AudioContext || window.webkitAudioContext;
+          if (A) { ctx = new A(); fxBus = ctx.createGain(); fxBus.gain.value = VOL.fx; fxBus.connect(ctx.destination); musBus = ctx.createGain(); musBus.gain.value = VOL.music; musBus.connect(ctx.destination); }
+        }
         if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
         return ctx;
       }
@@ -409,13 +442,13 @@
         o.type = type; o.frequency.setValueAtTime(f0, t0);
         if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
         g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-        o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+        o.connect(g); g.connect(FX(c)); o.start(t0); o.stop(t0 + dur + 0.02);
       }
       function noise(c, t0, dur, vol, type, freq) {
         const s = c.createBufferSource(); s.buffer = noiseBuf(c, dur);
         const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t0);
         const g = c.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-        s.connect(f); f.connect(g); g.connect(c.destination); s.start(t0); s.stop(t0 + dur + 0.02);
+        s.connect(f); f.connect(g); g.connect(FX(c)); s.start(t0); s.stop(t0 + dur + 0.02);
       }
       // ---------------------------------------------------------------
       // MUSIC: two looping soundtracks, played live by a step sequencer.
@@ -945,7 +978,7 @@
         const c = ac(); if (!c) return;
         const s = SONGS[name];
         M.song = s; M.step = 0; steelLast = 76;
-        M.out = c.createGain(); M.out.gain.value = 0.5; M.out.connect(c.destination);
+        M.out = c.createGain(); M.out.gain.value = 0.5; M.out.connect(musBus || c.destination);
         M.next = c.currentTime + 0.15;
         if (s.start) { s.start(c, M.out, M.next); M.next += s.lead || 0; }
         const out = M.out;
@@ -993,27 +1026,27 @@
         flame() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.26, 0.14, 'bandpass', 700); },
         flip() { const c = ac(); if (!c) return; const t = c.currentTime; tone(c, 'triangle', 180, 720, t, 0.22, 0.2); noise(c, t, 0.12, 0.2, 'lowpass', 900); },
         dash() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.55, 0.22, 'highpass', 900); tone(c, 'sawtooth', 110, 420, t, 0.5, 0.08); },
-        bell() { const c = ac(); if (!c) return; const t = c.currentTime; cbell(c, c.destination, t, 0.12); cbell(c, c.destination, t + 0.2, 0.12); },
-        horn() { const c = ac(); if (!c) return; foghorn(c, c.destination, c.currentTime); },
-        bark() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.2]) { const x = osc(c, c.destination, t + d, 'square', 470, 0.1, 0.07, 0.005, 1300, 2); x.frequency.exponentialRampToValueAtTime(260, t + d + 0.11); } },
-        jet() { const c = ac(); if (!c) return; const t = c.currentTime; const s = c.createBufferSource(); s.buffer = nbuf(c); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(1800, t + 1.2); f.frequency.linearRampToValueAtTime(300, t + 3); const g = c.createGain(); env(c, g, t, 0.9, 0.22, 2.2); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t + 3.2); osc(c, c.destination, t, 'sawtooth', 1900, 2.4, 0.012, 0.6, 3000); },
+        bell() { const c = ac(); if (!c) return; const t = c.currentTime; cbell(c, FX(c), t, 0.12); cbell(c, FX(c), t + 0.2, 0.12); },
+        horn() { const c = ac(); if (!c) return; foghorn(c, FX(c), c.currentTime); },
+        bark() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.2]) { const x = osc(c, FX(c), t + d, 'square', 470, 0.1, 0.07, 0.005, 1300, 2); x.frequency.exponentialRampToValueAtTime(260, t + d + 0.11); } },
+        jet() { const c = ac(); if (!c) return; const t = c.currentTime; const s = c.createBufferSource(); s.buffer = nbuf(c); const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(1800, t + 1.2); f.frequency.linearRampToValueAtTime(300, t + 3); const g = c.createGain(); env(c, g, t, 0.9, 0.22, 2.2); s.connect(f); f.connect(g); g.connect(FX(c)); s.start(t); s.stop(t + 3.2); osc(c, FX(c), t, 'sawtooth', 1900, 2.4, 0.012, 0.6, 3000); },
         thunder() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.25, 0.35, 'highpass', 1500); noise(c, t + 0.05, 2.2, 0.4, 'lowpass', 260); tone(c, 'sine', 60, 30, t, 1.6, 0.25); },
-        ghost() { const c = ac(); if (!c) return; const t = c.currentTime; const x = osc(c, c.destination, t, 'sine', 520, 1.1, 0.08, 0.25); x.frequency.linearRampToValueAtTime(760, t + 0.5); x.frequency.linearRampToValueAtTime(380, t + 1.3); osc(c, c.destination, t, 'triangle', 1040, 1.0, 0.02, 0.3); },
+        ghost() { const c = ac(); if (!c) return; const t = c.currentTime; const x = osc(c, FX(c), t, 'sine', 520, 1.1, 0.08, 0.25); x.frequency.linearRampToValueAtTime(760, t + 0.5); x.frequency.linearRampToValueAtTime(380, t + 1.3); osc(c, FX(c), t, 'triangle', 1040, 1.0, 0.02, 0.3); },
         grab() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.18, 0.25, 'lowpass', 600); tone(c, 'sawtooth', 160, 60, t, 0.3, 0.12); tone(c, 'square', 900, 300, t + 0.05, 0.2, 0.05); },
         rumble() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 1.0, 0.3, 'lowpass', 180); tone(c, 'sine', 45, 35, t, 1.0, 0.2); },
         airlock() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.7, 0.22, 'highpass', 2500); tone(c, 'square', 220, 220, t, 0.12, 0.06); tone(c, 'square', 220, 220, t + 0.25, 0.12, 0.06); },
         thrust() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.6, 0.18, 'lowpass', 900); tone(c, 'sawtooth', 120, 70, t, 0.5, 0.06); },
-        choo() { const c = ac(); if (!c) return; const t = c.currentTime; steamWhistle(c, c.destination, t, 0.5, 0.06); steamWhistle(c, c.destination, t + 0.6, 0.9, 0.06); },
-        ding() { const c = ac(); if (!c) return; const t = c.currentTime; osc(c, c.destination, t, 'sine', 1250, 0.25, 0.07, 0.002); osc(c, c.destination, t, 'sine', 2510, 0.12, 0.03, 0.002); },
+        choo() { const c = ac(); if (!c) return; const t = c.currentTime; steamWhistle(c, FX(c), t, 0.5, 0.06); steamWhistle(c, FX(c), t + 0.6, 0.9, 0.06); },
+        ding() { const c = ac(); if (!c) return; const t = c.currentTime; osc(c, FX(c), t, 'sine', 1250, 0.25, 0.07, 0.002); osc(c, FX(c), t, 'sine', 2510, 0.12, 0.03, 0.002); },
         sizzle() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.6, 0.2, 'highpass', 3000); tone(c, 'sawtooth', 300, 90, t, 0.4, 0.06); },
         thud() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.25, 0.3, 'lowpass', 350); tone(c, 'sine', 90, 40, t, 0.3, 0.25); },
         splash() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.7, 0.3, 'lowpass', 1400); noise(c, t + 0.05, 0.4, 0.15, 'highpass', 2500); tone(c, 'sine', 400, 120, t, 0.3, 0.1); },
         crack() { const c = ac(); if (!c) return; const t = c.currentTime; for (let k = 0; k < 4; k++) noise(c, t + k * 0.05, 0.05, 0.25, 'highpass', 2500 + k * 700); tone(c, 'square', 1800, 900, t, 0.15, 0.04); },
-        squawk() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.16]) { const x = osc(c, c.destination, t + d, 'sawtooth', 620, 0.12, 0.06, 0.004, 1800, 3); x.frequency.exponentialRampToValueAtTime(880, t + d + 0.06); x.frequency.exponentialRampToValueAtTime(500, t + d + 0.12); } },
-        plow() { const c = ac(); if (!c) return; const t = c.currentTime; for (const f of [233, 294]) osc(c, c.destination, t, 'sawtooth', f, 0.45, 0.04, 0.02, 1200); },
+        squawk() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.16]) { const x = osc(c, FX(c), t + d, 'sawtooth', 620, 0.12, 0.06, 0.004, 1800, 3); x.frequency.exponentialRampToValueAtTime(880, t + d + 0.06); x.frequency.exponentialRampToValueAtTime(500, t + d + 0.12); } },
+        plow() { const c = ac(); if (!c) return; const t = c.currentTime; for (const f of [233, 294]) osc(c, FX(c), t, 'sawtooth', f, 0.45, 0.04, 0.02, 1200); },
         click() { const c = ac(); if (!c) return; const t = c.currentTime; tone(c, 'square', 1400, 700, t, 0.05, 0.06); tone(c, 'square', 900, 500, t + 0.07, 0.06, 0.05); },
         grind() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 1.1, 0.22, 'lowpass', 350); tone(c, 'sawtooth', 55, 48, t, 1.0, 0.05); },
-        monkey() { const c = ac(); if (!c) return; const t = c.currentTime; [[0, 500, 850], [0.17, 520, 900], [0.36, 950, 520]].forEach(([d, a, b]) => { const x = osc(c, c.destination, t + d, 'sawtooth', a, 0.15, 0.04, 0.01, 1600, 2); x.frequency.exponentialRampToValueAtTime(b, t + d + 0.14); }); },
+        monkey() { const c = ac(); if (!c) return; const t = c.currentTime; [[0, 500, 850], [0.17, 520, 900], [0.36, 950, 520]].forEach(([d, a, b]) => { const x = osc(c, FX(c), t + d, 'sawtooth', a, 0.15, 0.04, 0.01, 1600, 2); x.frequency.exponentialRampToValueAtTime(b, t + d + 0.14); }); },
         bubble() { const c = ac(); if (!c) return; const t = c.currentTime; for (let k = 0; k < 5; k++) tone(c, 'sine', 300 + k * 60, 700 + k * 90, t + k * 0.09, 0.06, 0.05); },
         chomp() { const c = ac(); if (!c) return; const t = c.currentTime; for (const d of [0, 0.16]) { noise(c, t + d, 0.08, 0.3, 'lowpass', 900); tone(c, 'square', 200, 70, t + d, 0.09, 0.07); } },
         engineSet(on, speed01) {
@@ -1022,7 +1055,7 @@
           if (on && !engine) {
             const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
             o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 600;
-            g.gain.value = 0.0001; o.connect(f); o2.connect(f); f.connect(g); g.connect(c.destination); o.start(); o2.start();
+            g.gain.value = 0.0001; o.connect(f); o2.connect(f); f.connect(g); g.connect(FX(c)); o.start(); o2.start();
             engine = { o, o2, g };
           }
           if (!engine) return;
@@ -1038,9 +1071,16 @@
           muted = !muted;
           if (muted && engine && ctx) engine.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.02);
           const want = M.want; if (muted) { musicStop(); M.want = want; } else if (want) musicStart(want);
+          saveSound();
           return muted;
         },
-        isMuted: () => muted
+        isMuted: () => muted,
+        setVol(kind, v) {
+          VOL[kind] = v; saveSound();
+          const bus = kind === 'music' ? musBus : fxBus;
+          if (bus && ctx) bus.gain.setTargetAtTime(v, ctx.currentTime, 0.03);
+        },
+        getVol: (kind) => VOL[kind]
       };
       return api;
     })();
@@ -1220,7 +1260,7 @@
       dlgWho: $('dlg-who'), dlgText: $('dlg-text'), dlgExtra: $('dlg-extra'), dlgChoices: $('dlg-choices'), dlgTap: $('dlg-tap'),
       hud: $('hud'), touch: $('touch'), pillA: $('pill-a'), pillALbl: $('pill-a-lbl'), pillAVal: $('pill-a-val'), bagPill: $('pill-bag'),
       bagVal: $('bag-val'), bagBar: $('bag-bar'), board: $('board'), minimap: $('minimap'), bigMsg: $('big-msg'), toast: $('toast'),
-      flash: $('flash'), stun: $('btn-stun'), item: $('btn-item'), itemPill: $('pill-item'), itemVal: $('item-val'), itemLbl: $('item-lbl'), meterBar: $('meter-bar'), gas: $('btn-gas'), brake: $('btn-brake'), pause: $('btn-pause'), mute: $('btn-mute')
+      flash: $('flash'), stun: $('btn-stun'), item: $('btn-item'), itemPill: $('pill-item'), itemVal: $('item-val'), itemLbl: $('item-lbl'), meterBar: $('meter-bar'), gas: $('btn-gas'), brake: $('btn-brake'), pause: $('btn-pause')
     };
     // Messy title letters
     (function buildTitle() {
@@ -1251,6 +1291,7 @@
     const input = { keys: {}, sx: 0, sy: 0, gas: false, brake: false, stunPressed: false, itemPressed: false };
     const isTouch = matchMedia('(hover: none), (pointer: coarse)').matches;
     window.addEventListener('keydown', (e) => {
+      if (settingsOpen) return;
       input.keys[e.code] = true;
       if (e.code === 'Space') { input.stunPressed = true; e.preventDefault(); }
       if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.itemPressed = true;
@@ -1287,7 +1328,6 @@
     })();
     const firstTouch = () => { SFX.unlock(); window.removeEventListener('pointerdown', firstTouch); window.removeEventListener('keydown', firstTouch); };
     window.addEventListener('pointerdown', firstTouch); window.addEventListener('keydown', firstTouch);
-    ui.mute.addEventListener('click', () => { ui.mute.textContent = SFX.toggleMute() ? '🔇' : '🔊'; });
 
     // =====================================================================
     // 5. SAVE
@@ -1769,12 +1809,8 @@
       G.mode = 'intro';
       cutShot = 'boss';
       runDialog([
-        { who: 'boss', shot: 'boss', text: 'So. YOU are the new GARBAGE BOT.' },
-        { who: 'boss', shot: 'boss', text: 'Welcome to Sanitation. I make the mess. You vacuum it up.' },
-        { who: 'boss', shot: 'wide', text: 'Your bag holds 5 pieces. Then empty it in the dumpster by the door. Only DUMPED garbage counts!' },
-        { who: 'boss', shot: 'rivals', text: 'CHOP-X9, TIMBER-02 and TWIGGY-7 got demoted too. Out-clean all three of them in 60 seconds.' },
-        { who: 'circuits', mood: 'good', shot: 'you', text: 'Hit STUN (Space) to zap nearby bots. Zapped bots spill their bags! It recharges in 7 seconds.' },
-        { who: 'boss', shot: 'boss', text: 'Win, and I MIGHT have a bigger job for you. Lose, and you are SCRAP. Now MOVE!' }
+        { who: 'boss', shot: 'boss', text: 'So. YOU are the new GARBAGE BOT. I make the mess. You vacuum it up. Only DUMPED garbage counts!' },
+        { who: 'boss', shot: 'rivals', text: 'CHOP-X9, TIMBER-02 and TWIGGY-7 got demoted too. Out-clean them in 60 seconds, or you are SCRAP. Now MOVE!' }
       ], officeBegin);
     }
     function officeBegin() {
@@ -1936,10 +1972,7 @@
         SFX.win();
         runDialog([
           { who: 'boss', mood: 'gold', shot: 'win', text: "Hmph. You out-cleaned all three of them. Even I can't argue with those numbers.", extra: table },
-          { who: 'boss', mood: 'gold', shot: 'win', text: 'Maybe you are more than a roomba with an attitude...' },
-          { who: 'boss', mood: 'gold', shot: 'win', text: "I've got a NEW job for you: the TRASH CITY GRAND PRIX. A race all the way around the dirtiest city in the multiverse, against three garbage bots." },
-          { who: 'boss', mood: 'gold', shot: 'win', text: 'Bigger bag, too: 20 pieces. Empty it at the DUMP STATIONS around the track. Dump 30 pieces EVERY lap, or the lap does not count. And stay on the yellow line... or get ZAPPED.' },
-          { who: 'boss', mood: 'gold', shot: 'win', text: 'So, Garbage Bot. Are you in?', choices: [
+          { who: 'boss', mood: 'gold', shot: 'win', text: 'Maybe you are more than a roomba with an attitude. NEW job: the TRASH CITY GRAND PRIX. So, Garbage Bot. Are you in?', choices: [
             { label: '🏁 TAKE THE CHALLENGE!', fn: () => openRules('race') },
             { label: 'MAYBE LATER (MENU)', alt: true, fn: () => goTitle(true) }
           ] }
@@ -2395,13 +2428,8 @@
     }
     function sfIntro() {
       return [
-        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to SAN FRANTRASHCO! Steep hills, thick fog, cable cars and a bay full of trash. Welcome to the SAN FRANTRASHCO GRAND PRIX!' },
-        { who: 'boss', shot: 'bridge', text: 'That is the GOLDEN GRIME BRIDGE. You race right across it. The fog up there is so thick you can barely see your own vacuum.' },
-        { who: 'circuits', mood: 'good', shot: 'cablecar', text: 'Watch out for the CABLE CARS! They ring their bells and they do NOT stop for garbage bots. Hit one and you SPIN OUT. Pass them on the right!' },
-        { who: 'boss', shot: 'airport', text: 'Then you race straight through the AIRPORT, under the taxiway, while the jets take off. No, you may NOT check your bag. It is full of garbage.' },
-        { who: 'boss', shot: 'crooked', text: 'Back over the Bay Bridge, up the big hill, and down the CROOKEDEST STREET in the world. Zig, zag, zig... Do not get dizzy.' },
-        ...raceRuleLines(),
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums!' }
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to SAN FRANTRASHCO! Steep hills, thick fog, cable cars and a bay full of trash!' },
+        { who: 'boss', shot: 'cablecar', text: 'The CABLE CARS do NOT stop for garbage bots. And no, you may NOT check your bag at the airport. It is full of garbage. Racers... start your vacuums!' }
       ];
     }
     // ---------------------------------------------------------------------
@@ -2621,13 +2649,8 @@
     }
     function graveIntro() {
       return [
-        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome... to the HAUNTED JUNKYARD GRAVEYARD! Full moon, thunder, and trash that has been dead for a LONG time. Welcome to the GRAVEYARD GRAND PRIX!' },
-        { who: 'boss', shot: 'crypt', text: 'That is the CRYPT: a SHORTCUT across the big north bend. The gate only opens for 9 seconds out of every 20. Green light: go. Red light: it is closed.' },
-        { who: 'circuits', mood: 'good', shot: 'ghost', text: 'GHOSTS! They float across the road. Touch one and it steals 3 pieces of trash right out of your bag. A shield keeps them off!' },
-        { who: 'boss', shot: 'jump', text: 'The GRAVE JUMP is the other shortcut. Hit the ramp FAST and you fly over the open grave. Too slow and you fall in. Very embarrassing.' },
-        { who: 'circuits', mood: 'good', shot: 'hand', text: 'And on the northwest corner, watch for CRACKS in the road. A ZOMBIE HAND bursts out and grabs whoever is on top of it!' },
-        ...raceRuleLines(),
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! Mwa-ha-ha-ha!' }
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome... to the HAUNTED JUNKYARD GRAVEYARD! Full moon, thunder, and trash that has been dead for a LONG time.' },
+        { who: 'boss', shot: 'ghost', text: 'The ghosts steal trash, the zombie hand grabs bots, and falling into the open grave is VERY embarrassing. Racers... start your vacuums! Mwa-ha-ha-ha!' }
       ];
     }
     // ---------------------------------------------------------------------
@@ -2833,13 +2856,8 @@
     }
     function spaceIntro() {
       return [
-        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to orbit! This is the SPACE STATION SCRAPYARD, where all the junk in the galaxy ends up. Welcome to the SPACE GRAND PRIX!' },
-        { who: 'boss', shot: 'ramp', text: 'LOW GRAVITY up here. Hit a JUMP ramp and you float for a long, long time. You cannot vacuum anything while you are flying, so pick your moment.' },
-        { who: 'circuits', mood: 'good', shot: 'tube', text: 'The BOOST TUBE is a SHORTCUT across the big west loop, and it pushes you faster too! Most bots take it, so the long way round keeps more trash for you.' },
-        { who: 'boss', shot: 'airlock', text: 'The AIRLOCK doors close for 3 seconds every 11. Green light: go. Yellow: hurry. Red: you will go CLANG.' },
-        { who: 'circuits', mood: 'good', shot: 'ship', text: 'A cargo ship docks on one half of the east straight. Watch the flashing orange lane and take the other side. And dodge the floating SPACE JUNK!' },
-        ...raceRuleLines(),
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! 3... 2... 1... LIFTOFF!' }
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to orbit! This is the SPACE STATION SCRAPYARD, where all the junk in the galaxy ends up.' },
+        { who: 'boss', shot: 'airlock', text: 'Green light: go. Red light: you go CLANG. In space, no one can hear you vacuum. Racers... start your vacuums! 3... 2... 1... LIFTOFF!' }
       ];
     }
     // ---------------------------------------------------------------------
@@ -3214,14 +3232,8 @@
     }
     function volcIntro() {
       return [
-        { who: 'announcer', mood: 'gold', shot: 'volcano', text: 'Welcome to MOUNT MAGMORE, the hottest garbage dump on the planet! Lava, mine carts and a whole lot of trash. Welcome to the VOLCANO MINE EXPRESS!' },
-        { who: 'boss', shot: 'cave', text: 'That is the LAVA CAVE: a SHORTCUT through the ridge. Lava pours over the mouth most of the time. When it stops and the light is green: GO.' },
-        { who: 'circuits', mood: 'good', shot: 'rail', text: 'The MINE RAIL is the other shortcut. You ride a mine cart, and it is FAST! But every bump shakes a piece of trash out of your bag.' },
-        { who: 'boss', shot: 'train', text: 'A RUNAWAY MINE TRAIN comes out of the volcano and crosses the road. It does NOT stop. When the red lights flash, YOU stop.' },
-        { who: 'circuits', mood: 'good', shot: 'rocks', text: 'In the old mine tunnel, rocks fall from the roof. Watch for their SHADOWS on the road and steer around them!' },
-        { who: 'boss', shot: 'lava', text: 'And the LAVA RIVER rises over the low road every few seconds. Keep to the stone ledge on the LEFT, or you get SCORCHED and lose trash.' },
-        ...raceRuleLines(),
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! And try not to melt.' }
+        { who: 'announcer', mood: 'gold', shot: 'volcano', text: 'Welcome to MOUNT MAGMORE, the hottest garbage dump on the planet! Lava, mine carts and a whole lot of trash.' },
+        { who: 'boss', shot: 'train', text: 'The runaway mine train does NOT stop. When the red lights flash, YOU stop. Racers... start your vacuums! And try not to melt.' }
       ];
     }
     // ---------------------------------------------------------------------
@@ -3500,15 +3512,8 @@
     }
     function tundraIntro() {
       return [
-        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Brrr! Welcome to the FROZEN TRASH TUNDRA, where the trash never melts and the northern lights never stop. Welcome to the TUNDRA GRAND PRIX!' },
-        { who: 'boss', shot: 'ice', text: 'See the shiny ICE patches? You SLIDE on them. Steer early and gently, or you will spin into a snowbank.' },
-        { who: 'circuits', mood: 'good', shot: 'lake', text: 'The FROZEN LAKE is a SHORTCUT, and it is slippery. Keep moving FAST: if you go slow out there, the ice CRACKS and you go SPLASH!' },
-        { who: 'boss', shot: 'ski', text: 'The SKI JUMP is the other shortcut. Hit the ramp at full speed and you fly over the ridge. Too slow, and... WIPEOUT.' },
-        { who: 'circuits', mood: 'good', shot: 'plow', text: 'SNOWPLOWS push a wall of snow down one lane. Do not bump them! Pass them in the other lane.' },
-        { who: 'boss', shot: 'penguin', text: 'PENGUINS cross the road. Slow down and let them waddle. They have the right of way. Seriously.' },
-        { who: 'circuits', mood: 'good', shot: 'avalanche', text: 'And on lap 2, an AVALANCHE comes down on the west road and buries the left side. Keep RIGHT when you get there!' },
-        ...raceRuleLines(),
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! And keep your bolts warm.' }
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'Brrr! Welcome to the FROZEN TRASH TUNDRA, where the trash never melts and the northern lights never stop.' },
+        { who: 'boss', shot: 'penguin', text: 'The PENGUINS have the right of way. Seriously. They have a lawyer. Racers... start your vacuums! And keep your bolts warm.' }
       ];
     }
     // ---------------------------------------------------------------------
@@ -3877,14 +3882,7 @@
     function jungleIntro() {
       return [
         { who: 'announcer', mood: 'gold', shot: 'city', text: 'Deep in the steamy jungle, an ancient temple is FULL of trash. Welcome to the JUNGLE TEMPLE RALLY!' },
-        { who: 'boss', shot: 'waterfall', text: 'First, a WATERFALL pours right over the road. When you drive through it you can\'t see a thing. Remember: the road CURVES behind it.' },
-        { who: 'circuits', mood: 'good', shot: 'monkey', text: 'MONKEYS live in the trees. They throw BANANAS, and a banana peel spins you out. Dodge the yellow peels!' },
-        { who: 'circuits', mood: 'good', shot: 'plate', text: 'Right before the temple hallway is a golden PRESSURE PLATE. Drive over it and the SECRET DOOR into the big temple opens for a while. It is a shortcut!' },
-        { who: 'boss', shot: 'ball', text: 'Inside the temple hallway, a giant STONE BALL starts rolling behind you. Drive FAST, or it squashes you flat.' },
-        { who: 'boss', shot: 'temple', text: 'The door is on the right after the hallway. Through it, straight through the pyramid! Hurry: it shuts again.' },
-        { who: 'circuits', mood: 'good', shot: 'vine', text: 'The other shortcut is the VINE BRIDGE. It SWINGS, so steer against it or fall in the river. And when you see BUBBLES... a crocodile is about to snap!' },
-        ...raceRuleLines(),
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! And do NOT feed the monkeys.' }
+        { who: 'boss', shot: 'ball', text: 'If you hear a giant stone ball rolling behind you... do NOT stop to look. And do NOT feed the monkeys. Racers... start your vacuums!' }
       ];
     }
     // Each course: its track, dump stations, look, and the hooks that build and animate its world.
@@ -4648,29 +4646,13 @@
     function cityIntro() {
       return [
         { who: 'announcer', mood: 'gold', shot: 'city', text: 'Welcome to TRASH CITY, the dirtiest city in the multiverse! And welcome to the very first GARBAGE BOT GRAND PRIX!' },
-        { who: 'boss', shot: 'boss', text: 'Here is the deal, Garbage Bot. 3 laps around the whole city. Follow the YELLOW LINE.' },
-        ...raceRuleLines(),
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums!' }
+        { who: 'boss', shot: 'boss', text: 'Three laps, one yellow line, and a LOT of trash. Try not to vacuum up the other racers. Racers... start your vacuums!' }
       ];
     }
     function islandIntro() {
       return [
-        { who: 'announcer', mood: 'gold', shot: 'city', text: 'ALOHA! Welcome to ALOHA ISLAND: sunny beaches, a grumpy volcano, and tourists who leave their trash EVERYWHERE. Welcome to the ALOHA ISLAND GRAND PRIX!' },
-        { who: 'boss', shot: 'volcano', text: 'That is MOUNT KABOOM in the middle. Relax, it only erupts a LITTLE. And yes, the rainbow is always there. I paid for it.' },
-        { who: 'circuits', mood: 'good', shot: 'dolphins', text: 'Look! DOLPHINS jumping out in the ocean! ...Keep your eyes on the yellow line though. They do not have to drive.' },
-        { who: 'boss', shot: 'boss', text: '3 laps around the whole island, Garbage Bot. Follow the YELLOW LINE. Same rules as Trash City.' },
-        ...raceRuleLines(),
-        { who: 'boss', shot: 'boss', text: 'Racers... start your vacuums! ALOHA!' }
-      ];
-    }
-    function raceRuleLines() {
-      return [
-        { who: 'boss', shot: 'fence', text: 'See those blue posts? Drive too far from the yellow line and the shock fence ZAPS you right back onto it. Trust me. It tickles. A LOT.' },
-        { who: 'boss', shot: 'pit', text: 'Vacuum up trash while you race. Your bag holds 20 pieces. Empty it at a DUMP STATION: there are 4 of them on the right side of the track. The last one is the PIT by the finish line.' },
-        { who: 'boss', shot: 'pit', text: 'And here is the catch: you must DUMP at least 30 pieces EVERY lap. Miss the quota and that lap DOES NOT COUNT!' },
-        { who: 'circuits', mood: 'good', shot: 'pit', text: 'Every 8 pieces you dump earns a POWER-UP: Oil Spill, Tacks, Gum Wad, Hairball, Bigger Bag, Trash Magnet, or a SHIELD: a green Bubble Shield for 12 seconds, or the rare blue Mega Bubble that lasts until something hits you. A shield blocks one hit. ' + (isTouch ? 'Tap the purple button to use it.' : 'Press E (or Shift) to use it.') + ' The other bots get them too!' },
-        { who: 'circuits', mood: 'good', shot: 'grid', text: 'SCORING: 1st place = 30 points, 2nd = 20, 3rd = 10, 4th = 5. PLUS 1 point for every piece you DUMP. Trash still in your bag at the finish does not count!' },
-        { who: 'circuits', mood: 'good', shot: 'grid', text: isTouch ? 'Gas is automatic. Steer with the stick, hold BRAKE to slow down, tap STUN to zap nearby bots so they spill their trash. Each piece you grab gives a little TRASH TURBO!' : 'Steer: A/D or ←/→. Gas: W/↑. Brake: S/↓. Space = STUN (nearby bots spill their trash). Each piece you grab gives a little TRASH TURBO!' },
+        { who: 'announcer', mood: 'gold', shot: 'city', text: 'ALOHA! Welcome to ALOHA ISLAND: sunny beaches, a grumpy volcano, and tourists who leave their trash EVERYWHERE!' },
+        { who: 'boss', shot: 'volcano', text: 'That is MOUNT KABOOM. Relax, it only erupts a LITTLE. And yes, the rainbow is always there. I paid for it. Racers... start your vacuums! ALOHA!' }
       ];
     }
     function raceBegin() {
@@ -5232,53 +5214,45 @@
       runDialog(RA.won ? [
         { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: table },
         ...(jng ? [
-          { who: 'boss', mood: 'gold', text: 'You outran the stone ball, dodged the bananas AND crossed the croc bridge. That was the wildest track of them all!' },
-          { who: 'boss', mood: 'gold', text: 'Every board is open now, and the whole world is a little cleaner. Go beat your best scores, Garbage Bot!', choices: again }
+          { who: 'boss', mood: 'gold', text: 'You outran the stone ball, dodged the bananas AND crossed the croc bridge. Every board is open now. Go beat your best scores!', choices: again }
         ] : tun ? [
-          { who: 'boss', mood: 'gold', text: 'Ice, snowplows, penguins AND an avalanche, and you still won. You are one cool vacuum, Garbage Bot.' },
-          { who: 'boss', mood: 'gold', text: 'Now warm up in the JUNGLE TEMPLE RALLY: a rolling stone ball, banana-throwing monkeys, a secret temple door and a vine bridge over crocodiles. Bring bug spray.', choices: [
+          { who: 'boss', mood: 'gold', text: 'Ice, snowplows, penguins AND an avalanche, and you still won. One cool vacuum! Next: the JUNGLE TEMPLE. Bring bug spray.', choices: [
             { label: '🗿 JUNGLE TEMPLE RALLY', fn: () => startRace('jungle') },
             { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('tundra') },
             { label: 'MENU', alt: true, fn: () => goTitle(true) }
           ] }
         ] : vol ? [
-          { who: 'boss', mood: 'gold', text: 'You dodged the train, the rocks AND the lava. Mount Magmore has never seen a vacuum that fast.' },
-          { who: 'boss', mood: 'gold', text: 'Now cool off at the FROZEN TRASH TUNDRA: slippery ice, snowplows, penguins, an avalanche, a frozen lake and a SKI JUMP. Bring a sweater.', choices: [
+          { who: 'boss', mood: 'gold', text: 'You dodged the train, the rocks AND the lava. Now cool off at the FROZEN TRASH TUNDRA. Bring a sweater.', choices: [
             { label: '❄️ FROZEN TRASH TUNDRA', fn: () => startRace('tundra') },
             { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('volcano') },
             { label: 'MENU', alt: true, fn: () => goTitle(true) }
           ] }
         ] : spc ? [
-          { who: 'boss', mood: 'gold', text: 'You won a race IN SPACE. Through the airlock, past the cargo ship and over the junk. The whole galaxy is a little cleaner now.' },
-          { who: 'boss', mood: 'gold', text: 'Back down to the ground, and down INTO it: the VOLCANO MINE EXPRESS. A runaway mine train, falling rocks, a lava river, and a mine cart you can ride!', choices: [
+          { who: 'boss', mood: 'gold', text: 'You won a race IN SPACE. The whole galaxy is a little cleaner. Next: back down to the ground, and down INTO it!', choices: [
             { label: '🌋 VOLCANO MINE EXPRESS', fn: () => startRace('volcano') },
             { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('space') },
             { label: 'MENU', alt: true, fn: () => goTitle(true) }
           ] }
         ] : grv ? [
-          { who: 'boss', mood: 'gold', text: 'You beat the ghosts, dodged the zombie hand AND flew over the open grave. Not bad for a vacuum.' },
-          { who: 'boss', mood: 'gold', text: 'Now for the big one: a race in SPACE. The Space Station Scrapyard has a boost tube, low-gravity jumps, an airlock that slams shut and a cargo ship that docks right on the track.', choices: [
+          { who: 'boss', mood: 'gold', text: 'You beat the ghosts AND the zombie hand. Not bad for a vacuum. Next stop: a race in SPACE!', choices: [
             { label: '🚀 SPACE STATION GP', fn: () => startRace('space') },
             { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('grave') },
             { label: 'MENU', alt: true, fn: () => goTitle(true) }
           ] }
         ] : sfc ? [
-          { who: 'boss', mood: 'gold', text: 'Up the hills, through the fog, past the cable cars AND through the airport. San Frantrashco is yours, Garbage Bot!' },
-          { who: 'boss', mood: 'gold', text: 'Next up... a HAUNTED GRAVEYARD at midnight. Ghosts steal from your bag, a zombie hand grabs bots, and the crypt is a shortcut, if its gate is open. Are you scared?', choices: [
+          { who: 'boss', mood: 'gold', text: 'San Frantrashco is yours, Garbage Bot! Next up... a HAUNTED GRAVEYARD at midnight. Are you scared?', choices: [
             { label: '🎃 HAUNTED GRAVEYARD GP', fn: () => startRace('grave') },
             { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('sf') },
             { label: 'MENU', alt: true, fn: () => goTitle(true) }
           ] }
         ] : isl ? [
-          { who: 'boss', mood: 'gold', text: 'You beat them on MY island. Even the dolphins were impressed. Mahalo, Garbage Bot!' },
-          { who: 'boss', mood: 'gold', text: 'Next stop: SAN FRANTRASHCO. A foggy city of steep hills. You race across the Golden Grime Bridge, straight through the airport, past the cable cars and down the crookedest street in the world.', choices: [
+          { who: 'boss', mood: 'gold', text: 'You beat them on MY island. Even the dolphins were impressed. Next stop: SAN FRANTRASHCO. Bring a jacket, it is foggy.', choices: [
             { label: '🌉 SAN FRANTRASHCO GP', fn: () => startRace('sf') },
             { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('island') },
             { label: 'MENU', alt: true, fn: () => goTitle(true) }
           ] }
         ] : [
-          { who: 'boss', mood: 'gold', text: "Fast AND tidy. I didn't think a roomba could do both." },
-          { who: 'boss', mood: 'gold', text: 'Pack your sunscreen. The next race is on ALOHA ISLAND: a giant tropical island with a VOLCANO in the middle, the ocean all around, dolphins, and a rainbow the size of the sky.', choices: [
+          { who: 'boss', mood: 'gold', text: "Fast AND tidy. I didn't think a roomba could do both. Pack your sunscreen: the next race is on ALOHA ISLAND!", choices: [
             { label: '🌺 ALOHA ISLAND GP', fn: () => startRace('island') },
             { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace('city') },
             { label: 'MENU', alt: true, fn: () => goTitle(true) }
@@ -5290,8 +5264,8 @@
           { label: NEXT_RACE[COURSE.key][2], fn: () => startRace(NEXT_RACE[COURSE.key][0]) },
           { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace(COURSE.key) },
           { label: 'MENU', alt: true, fn: () => goTitle(true) }
-        ] }] : []),
-        { who: 'boss', text: mine.pen > 0 ? `You missed the 30-piece quota ${mine.pen} time${mine.pen > 1 ? 's' : ''}! Use the DUMP STATIONS every lap.` : mine.bag > 0 ? `You still had ${mine.bag} pieces in your bag! Trash in your bag does not count. Use the DUMP STATIONS!` : 'Remember: points come from your finish AND from every piece you dump. Use your power-ups!', choices: again }
+        ] }] : [
+        { who: 'boss', text: mine.pen > 0 ? `You missed the 30-piece quota ${mine.pen} time${mine.pen > 1 ? 's' : ''}! Use the DUMP STATIONS every lap.` : mine.bag > 0 ? `You still had ${mine.bag} pieces in your bag! Trash in your bag does not count. Use the DUMP STATIONS!` : 'Remember: points come from your finish AND from every piece you dump. Use your power-ups!', choices: again }])
       ]);
     }
 
@@ -6022,10 +5996,12 @@
       requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       G.t += dt;
-      dialogTick(dt);
+      const paused = settingsOpen && G.scene !== 'title';
+      if (!paused) dialogTick(dt);
       if (toastT > 0) { toastT -= dt; if (toastT <= 0) ui.toast.classList.remove('on'); }
       if (bigT > 0) { bigT -= dt; if (bigT <= 0) ui.bigMsg.classList.add('hidden'); else ui.bigMsg.classList.remove('hidden'); }
       if (G.scene === 'title') titleUpdate(dt);
+      else if (paused) { /* the settings panel pauses the board */ }
       else if (G.scene === 'office') officeUpdate(dt);
       else if (G.scene === 'race') raceUpdate(dt, now);
       else if (G.scene === 'battle') battleUpdate(dt, now);
@@ -6040,8 +6016,41 @@
       cam.fov = G.scene === 'race' && G.mode !== 'intro' ? 66 : 60;
       render(G.scene === 'race' ? COURSE.far : G.scene === 'battle' ? 320 : 200);
     }
+    // ---- the ⚙️ settings panel: sound on/off, music and effects volume, and secret codes ----
+    let settingsOpen = false;
+    function soundLabel() { $('set-sound').textContent = SFX.isMuted() ? '🔇 SOUND: OFF' : '🔊 SOUND: ON'; }
+    function openSettings() {
+      settingsOpen = true; $('settings').classList.remove('hidden');
+      $('set-music').value = Math.round(SFX.getVol('music') * 100); $('set-fx').value = Math.round(SFX.getVol('fx') * 100);
+      $('set-code-in').value = ''; $('set-code-msg').textContent = ''; soundLabel();
+      SFX.engineSet(false);
+    }
+    function closeSettings() { settingsOpen = false; $('settings').classList.add('hidden'); $('set-code-in').blur(); }
+    function unlockAllBoards() {
+      Object.assign(save, { raceUnlocked: true, islandUnlocked: true, sfUnlocked: true, graveUnlocked: true, spaceUnlocked: true, volcanoUnlocked: true, tundraUnlocked: true, jungleUnlocked: true });
+      writeSave();
+      if (!ui.menu.classList.contains('hidden')) openMenu();
+    }
+    function tryCode() {
+      const code = $('set-code-in').value.toLowerCase().replace(/\s+/g, ''), msg = $('set-code-msg');
+      if (!code) return;
+      if (code === 'yourdadacademy') { unlockAllBoards(); SFX.win(); msg.style.color = '#a3e635'; msg.textContent = '🔓 CODE ACCEPTED! EVERY BOARD IS UNLOCKED.'; }
+      else { SFX.zap(); msg.style.color = '#fca5a5'; msg.textContent = '❌ NOPE. THAT IS NOT A CODE.'; }
+      $('set-code-in').value = '';
+    }
+    $('btn-cog').addEventListener('click', (e) => { e.stopPropagation(); SFX.unlock(); settingsOpen ? closeSettings() : openSettings(); });
+    $('set-close').addEventListener('click', closeSettings);
+    $('settings').addEventListener('click', (e) => { if (e.target === $('settings')) closeSettings(); });
+    $('set-sound').addEventListener('click', () => { SFX.toggleMute(); soundLabel(); });
+    $('set-music').addEventListener('input', (e) => SFX.setVol('music', e.target.value / 100));
+    $('set-fx').addEventListener('input', (e) => SFX.setVol('fx', e.target.value / 100));
+    $('set-fx').addEventListener('change', () => SFX.dump());
+    $('set-code-go').addEventListener('click', tryCode);
+    $('set-code-in').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') tryCode(); if (e.key === 'Escape') closeSettings(); });
+    $('set-code-in').addEventListener('keyup', (e) => e.stopPropagation());
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && settingsOpen) closeSettings(); });
     goTitle(false);
-    window.__gb = { SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, TN, TJ, JUNGLE_SC, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
+    window.__gb = { get settingsOpen() { return settingsOpen; }, SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, TN, TJ, JUNGLE_SC, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
     requestAnimationFrame(frame);
     } catch (err) { showFatalError(err && err.stack ? err.stack : err); }
   })();
