@@ -104,7 +104,7 @@
     /* ---------- MENU / PANELS ---------- */
     .panel-screen { position: fixed; inset: 0; z-index: 22; display: flex; align-items: center; justify-content: center; padding: calc(var(--safe-top) + 12px) 14px calc(var(--safe-bottom) + 12px); background: rgba(8, 10, 4, 0.55); }
     .panel {
-      width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto; touch-action: pan-y;
+      width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain;
       background: rgba(22, 24, 14, 0.94); border: 3px solid #3f6212; border-radius: 16px; padding: 14px;
       box-shadow: 0 0 0 3px #111, 0 16px 40px rgba(0, 0, 0, 0.8);
     }
@@ -339,6 +339,14 @@
       b.innerHTML = '<b>Garbage Bot hit a snag (' + stage + '):</b><br>' + String(msg).replace(/</g, '&lt;');
     }
     window.addEventListener('error', (e) => showFatalError(e.message + (e.lineno ? ' @' + e.lineno : '')));
+    // Never let the page zoom (iPhone Safari ignores user-scalable=no): block double-tap zoom and pinch zoom.
+    (function noZoom() {
+      let lastTap = 0;
+      document.addEventListener('touchend', (e) => { const now = Date.now(); if (now - lastTap < 350 && e.cancelable) e.preventDefault(); lastTap = now; }, { passive: false });
+      document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+      document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+      for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+    })();
 
     try {
     // =====================================================================
@@ -1039,7 +1047,7 @@
       if (L.choices) return;
       dialogNext();
     }
-    ui.dlg.addEventListener('click', () => dialogAdvance());
+    ui.dlg.addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) dialogAdvance(); });
     function dialogTick(dt) {
       if (!dialog.active) return;
       if (dialog.talkT > 0) dialog.talkT -= dt;
