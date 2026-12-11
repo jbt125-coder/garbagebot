@@ -1028,6 +1028,7 @@
         lose() { const c = ac(); if (!c) return; const t = c.currentTime; [392, 330, 262, 196].forEach((f, i) => tone(c, 'triangle', f, f * 0.97, t + i * 0.18, 0.22, 0.12)); },
         lap() { const c = ac(); if (!c) return; const t = c.currentTime; tone(c, 'square', 784, 784, t, 0.1, 0.08); tone(c, 'square', 1046, 1046, t + 0.11, 0.18, 0.08); },
         slam() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.4, 0.4, 'lowpass', 420); tone(c, 'sine', 95, 38, t, 0.35, 0.35); },
+        crystal() { const c = ac(); if (!c) return; const t = c.currentTime; tone(c, 'triangle', 1900, 3000, t, 0.14, 0.14); tone(c, 'triangle', 2500, 3600, t + 0.05, 0.18, 0.11); tone(c, 'sine', 1200, 600, t + 0.02, 0.3, 0.08); noise(c, t, 0.35, 0.16, 'highpass', 3500); },
         boom() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.9, 0.5, 'lowpass', 900); tone(c, 'sine', 70, 28, t, 0.8, 0.4); noise(c, t + 0.1, 0.5, 0.2, 'bandpass', 2400); },
         rev() { const c = ac(); if (!c) return; const t = c.currentTime; tone(c, 'sawtooth', 180, 950, t, 0.5, 0.09); noise(c, t, 0.4, 0.08, 'bandpass', 3000); },
         grind() { const c = ac(); if (!c) return; const t = c.currentTime; noise(c, t, 0.12, 0.14, 'bandpass', 3200 + Math.random() * 1500); tone(c, 'square', 1500, 1250, t, 0.1, 0.03); },
@@ -2068,17 +2069,20 @@
       bag: { icon: '🎒', name: 'BIGGER BAG', tip: '+10 bag space for the rest of the race.' },
       magnet: { icon: '🧲', name: 'TRASH MAGNET', tip: 'Sucks up trash from far away for 7 seconds.' },
       shield: { icon: '🟢', name: 'BUBBLE SHIELD', tip: 'A green bubble for 12 seconds. It blocks the next hit, then pops.' },
-      bshield: { icon: '🔵', name: 'MEGA BUBBLE', tip: 'A blue bubble that lasts until something hits you. It blocks that hit, then pops.' }
+      bshield: { icon: '🔵', name: 'MEGA BUBBLE', tip: 'A blue bubble that lasts until something hits you. It blocks that hit, then pops.' },
+      turbo: { icon: '🚀', name: 'TURBO BOOST', tip: 'Rocket speed for 10 seconds!' },
+      dynamite: { icon: '🧨', name: 'DYNAMITE', tip: 'Throws it ahead of you. Hold S (or pull the stick back) to toss it BEHIND you. KABOOM!' },
+      warp: { icon: '🌀', name: 'WARP', tip: 'Teleports you just past the racer in front of you!' }
     };
     const PU_KEYS = Object.keys(POWERUPS);
     // how often each one comes up (the blue Mega Bubble is the rare one)
-    const PU_WEIGHT = { oil: 3, tacks: 3, gum: 3, hair: 2, bag: 2, magnet: 2, shield: 2, bshield: 1 };
+    const PU_WEIGHT = { oil: 3, tacks: 3, gum: 3, hair: 2, bag: 2, magnet: 2, shield: 2, bshield: 1, turbo: 2, dynamite: 3, warp: 1 };
     // odds by place: [leader, 2nd, 3rd, last]
     const PU_RANK = [
-      { oil: 4, tacks: 4, gum: 3, hair: 0, bag: 1, magnet: 1, shield: 2, bshield: 0 },
-      { oil: 3, tacks: 3, gum: 3, hair: 1, bag: 2, magnet: 2, shield: 2, bshield: 0.5 },
-      { oil: 2, tacks: 2, gum: 2, hair: 3, bag: 2, magnet: 3, shield: 2, bshield: 1 },
-      { oil: 1, tacks: 1, gum: 2, hair: 4, bag: 3, magnet: 3, shield: 2, bshield: 2 }];
+      { oil: 4, tacks: 4, gum: 3, hair: 0, bag: 1, magnet: 1, shield: 2, bshield: 0, turbo: 1, dynamite: 3, warp: 0 },
+      { oil: 3, tacks: 3, gum: 3, hair: 1, bag: 2, magnet: 2, shield: 2, bshield: 0.5, turbo: 2, dynamite: 3, warp: 1 },
+      { oil: 2, tacks: 2, gum: 2, hair: 3, bag: 2, magnet: 3, shield: 2, bshield: 1, turbo: 3, dynamite: 2, warp: 2 },
+      { oil: 1, tacks: 1, gum: 2, hair: 4, bag: 3, magnet: 3, shield: 2, bshield: 2, turbo: 3, dynamite: 2, warp: 3 }];
     const SHIELD_T = 12;
     const shieldOf = (k) => (k === 'shield' ? { k: 'green', t: SHIELD_T } : { k: 'blue', t: Infinity });
     const RACE_SPOTS = { landfill: [5, 45], incin: [-92, -68], stands: [10, 152] };
@@ -4631,7 +4635,7 @@
       SFX.music(COURSE.key);
       buildCourse();
       showOnly(); setHud(false); parts.length = 0;
-      RA.trash.length = 0; RA.finishOrder.length = 0; RA.zapFx.length = 0; RA.pitFx.length = 0; RA.haz.length = 0; RA.shots.length = 0;
+      RA.trash.length = 0; RA.finishOrder.length = 0; RA.zapFx.length = 0; RA.pitFx.length = 0; RA.haz.length = 0; RA.shots.length = 0; RA.dyn = []; crystalSetup();
       for (let k = 0; k < COURSE.trash; k++) {
         const prog = rand(20, TK.N - RC.PIT_A - 10);
         if (inPitZone(prog)) { k--; continue; }
@@ -4645,7 +4649,7 @@
         return { name: o.name, color: o.body, shell: me ? PLAYER_SHELL : rgb(o.body), eye: me ? PLAYER_EYE : rgb(o.visor), me, base: o.race || 0, greed: o.greed || 0,
           x, z, yaw, speed: 0, sc: null, scj: 0, air: 0, vy: 0, fallT: 0, prog: grid[i][0], idx: wrapI(grid[i][0]), lat: grid[i][1], tLat: grid[i][1], bag: 0, dumped: 0, stun: 0, boost: 0,
           done: false, place: 0, think: 0, pit: false, dumpT: 0, bump: 0,
-          bagMax: RC.BAG, items: [], shield: null, meter: 0, lapDump: 0, pen: 0, spin: 0, spinA: 0, slowT: 0, flatT: 0, clogT: 0, magT: 0, useT: rand(1, 4) };
+          bagMax: RC.BAG, items: [], shield: null, meter: 0, lapDump: 0, pen: 0, spin: 0, spinA: 0, slowT: 0, flatT: 0, clogT: 0, magT: 0, turboT: 0, roul: null, useT: rand(1, 4) };
       };
       RA.racers = [mk(RIVALS[0], 0), mk(RIVALS[2], 1), mk({ name: 'YOU', body: '#38bdf8' }, 2, true), mk(RIVALS[1], 3)];
       RA.me = RA.racers[2];
@@ -4690,11 +4694,16 @@
       ui.pillA.classList.toggle('warn', nearLine && !qOK && G.mode === 'play');
       setBag(me.bag, me.bagMax);
       const it = me.items[0];
+      if (me.roul && !it) {
+        const ic = POWERUPS[PU_KEYS[Math.floor(G.t * 14) % PU_KEYS.length]].icon;
+        ui.itemVal.textContent = `${ic} 💎 ROLLING...`; ui.itemLbl.textContent = 'ENERGY CRYSTAL!'; ui.item.textContent = ic; ui.item.classList.remove('empty'); ui.meterBar.style.width = `${Math.round((1 - me.roul.t / 1.2) * 100)}%`;
+      } else {
       ui.itemVal.textContent = it ? `${POWERUPS[it].icon} ${POWERUPS[it].name}${me.items[1] ? ' +' + POWERUPS[me.items[1]].icon : ''}` : '—';
       ui.itemLbl.textContent = it ? (isTouch ? 'POWER-UP • TAP 🟣' : 'POWER-UP • PRESS E') : `NEXT POWER-UP: DUMP ${RC.PU_EVERY - me.meter}`;
       ui.meterBar.style.width = (it && me.items.length >= 2 ? 100 : (me.meter / RC.PU_EVERY) * 100) + '%';
       ui.item.textContent = it ? POWERUPS[it].icon : '—';
       ui.item.classList.toggle('empty', !it);
+      }
       boardRows(st.map((r, i) => ({ name: `${i + 1}. ${r.name}`, color: r.color, me: r.me, stun: r.stun > 0, val: `🗑️${r.dumped}<small style="color:#a8a29e"> +${r.bag}</small>${r.items.length ? ' ' + POWERUPS[r.items[0]].icon : ''}` })));
       const sm = me.stunM || 0;
       ui.stun.classList.toggle('cd', sm < RC.STUN_N || me.bag < RC.STUN_BAG);
@@ -4729,14 +4738,137 @@
     }
     // ---------- power-ups ----------
     function giveItem(r) {
+      const k = rollItem(r);
+      r.items.push(k);
+      if (r.me) { SFX.win(); toast(`${POWERUPS[k].icon} ${POWERUPS[k].name}! ${POWERUPS[k].tip}`, 3); }
+    }
+    function rollItem(r) {
       // position-based luck: the leader gets weaker items, the back of the pack better ones
       let rank = 0; for (const o of RA.racers) if (o !== r && !o.done && effProg(o) > effProg(r)) rank++;
       const W = PU_RANK[Math.min(rank, PU_RANK.length - 1)];
       let tot = 0; for (const q of PU_KEYS) tot += W[q];
       let roll = Math.random() * tot, k = PU_KEYS[0];
       for (const q of PU_KEYS) { roll -= W[q]; if (roll < 0) { k = q; break; } }
-      r.items.push(k);
-      if (r.me) { SFX.win(); toast(`${POWERUPS[k].icon} ${POWERUPS[k].name}! ${POWERUPS[k].tip}`, 3); }
+      return k;
+    }
+    // ---------- energy crystals: floating power-up boxes in rows across the road ----------
+    const CRY_UP = ['#7c3aed', '#8b5cf6', '#a78bfa', '#c4b5fd', '#ede9fe'], CRY_DN = ['#6d28d9', '#5b21b6', '#4c1d95', '#3b0764', '#2e1065'];
+    function crystalSetup() {
+      RA.crys = [];
+      const N = TK.N, cd = (x, y) => { const d = Math.abs(modN(x) - modN(y)); return Math.min(d, N - d); };
+      const bad = (p) => !!(stationAt(p) || stationAt(p + 30) || stationAt(p - 30)) || (COURSE.sc || []).some((sc) => cd(p, sc.a) < 18 || cd(p, sc.b) < 18) || (COURSE.ramps || []).some((rp) => cd(p, rp) < 25) || p < 60;
+      for (const f of [0.12, 0.37, 0.62, 0.87]) {
+        let p = Math.round(N * f), k = 0;
+        while (bad(p) && k++ < 60) p = (p + 9) % N;
+        if (bad(p)) continue;
+        for (const lat of [-4.5, -1.5, 1.5, 4.5]) { const [x, z] = trackPos(p, lat); RA.crys.push({ prog: p, lat, x, z, y: trackY(p), down: 0, ph: Math.random() * 6.28, zapT: Math.random() }); }
+      }
+    }
+    function crystalTick(dt) {
+      for (const c of RA.crys) {
+        if (c.down > 0) { c.down -= dt; continue; }
+        for (const r of RA.racers) {
+          if (r.done || r.air > 1.2 || r.fallT > 0) continue;
+          if ((r.x - c.x) ** 2 + (r.z - c.z) ** 2 > 5.2) continue;
+          c.down = 4;
+          // shatter into hundreds of glowing bits
+          const n = r.me ? 220 : 70, cy = c.y + 2.5;
+          for (let k = 0; k < n; k++) {
+            const u = Math.random() * 6.283, v = Math.acos(rand(-1, 1)), sp = rand(4, 15);
+            parts.push({ x: c.x, y: cy, z: c.z, vx: Math.sin(v) * Math.cos(u) * sp + r.speed * -Math.sin(r.yaw) * 0.3, vy: Math.cos(v) * sp * 0.8 + 3, vz: Math.sin(v) * Math.sin(u) * sp + r.speed * -Math.cos(r.yaw) * 0.3, life: rand(0.5, 1.1), max: 1.1, c: ['#a5f3fc', '#c4b5fd', '#f0abfc', '#fef9c3', '#67e8f9'][k % 5], s: rand(0.12, 0.32), g: 1, grav: 9 });
+          }
+          if (r.me) SFX.crystal();
+          if (r.items.length + (r.roul ? 1 : 0) >= 2) { if (r.me) toast('💎 HANDS FULL! USE A POWER-UP FIRST', 1.2); }
+          else if (!r.roul) r.roul = { t: r.me ? 1.2 : 0.8, k: rollItem(r), tick: 0 };
+          break;
+        }
+      }
+      for (const r of RA.racers) {
+        if (!r.roul) continue;
+        r.roul.t -= dt;
+        if (r.me) { r.roul.tick -= dt; if (r.roul.tick <= 0) { r.roul.tick = 0.08 + Math.max(0, 0.25 - r.roul.t * 0.2); SFX.blip(260); } }
+        if (r.roul.t <= 0) {
+          const k = r.roul.k; r.roul = null;
+          if (r.items.length < 2) { r.items.push(k); if (r.me) { SFX.win(); toast(`${POWERUPS[k].icon} ${POWERUPS[k].name}! ${POWERUPS[k].tip}`, 3); } }
+        }
+      }
+    }
+    function crystalDraw(w, now) {
+      for (const c of RA.crys) {
+        if (c.down > 0.5) continue;
+        const grow = c.down > 0 ? 1 - c.down / 0.5 : 1, spin = now * 0.0021 + c.ph, cy = c.y + 2.5 + Math.sin(now * 0.003 + c.ph) * 0.3, S2 = 1.2 * grow;
+        if (S2 <= 0.05) continue;
+        // a hexagonal crystal: each layer is three boxes turned 60° apart (a hexagon); the layers taper to a point at both ends
+        for (let j = -7; j <= 7; j++) {
+          const f = 1 - Math.abs(j) / 7.6, wd = 1.55 * f * S2, q = Math.min(4, Math.floor((Math.abs(j) * 5) / 8)), col = j > 0 ? CRY_UP[q] : j < 0 ? CRY_DN[q] : '#8b5cf6';
+          for (let k = 0; k < 3; k++) w.put(c.x, cy + j * 0.2 * S2, c.z, wd, 0.21 * S2, wd * 0.577, col, spin + (k * Math.PI) / 3, j > 4 ? 0.9 : 0.55);
+        }
+        w.put(c.x, cy, c.z, 0.35 * S2, 0.35 * S2, 0.35 * S2, '#fef9c3', spin * 2, 1); // the bright core
+        // lightning jumps between two of its edges now and then
+        const vtx = (k, up) => { const a = spin + (k * Math.PI) / 3 + Math.PI / 6; return [c.x + Math.cos(a) * 0.85 * S2 * (1 - Math.abs(up) / 1.8), cy + up * S2, c.z - Math.sin(a) * 0.85 * S2 * (1 - Math.abs(up) / 1.8)]; };
+        const cyc = (now * 0.001 + c.zapT * 3) % 0.9;
+        if (cyc < 0.16) {
+          const seed = Math.floor(now * 0.001 / 0.9 + c.zapT * 3), k0 = seed % 6, k1 = (k0 + 2 + (seed % 3)) % 6;
+          const A = vtx(k0, (seed % 2 ? 0.6 : -0.6)), B = vtx(k1, (seed % 2 ? -0.5 : 0.5));
+          for (let q = 0; q <= 7; q++) { const t = q / 7, j = q === 0 || q === 7 ? 0 : 0.35; w.put(lerp(A[0], B[0], t) + rand(-j, j), lerp(A[1], B[1], t) + rand(-j, j) + Math.sin(t * Math.PI) * 0.5, lerp(A[2], B[2], t) + rand(-j, j), 0.16, 0.16, 0.16, q % 2 ? '#e0f2fe' : '#67e8f9', 0, 1); }
+        }
+        // electric sparks crackle all around it
+        for (let q = 0; q < 7; q++) {
+          if (Math.random() < 0.35) continue;
+          const u = Math.random() * 6.283, v = rand(-1, 1), rr = rand(1.2, 1.8) * S2;
+          w.put(c.x + Math.cos(u) * rr * Math.sqrt(1 - v * v), cy + v * rr, c.z + Math.sin(u) * rr * Math.sqrt(1 - v * v), 0.13, 0.13, 0.13, Math.random() < 0.5 ? '#bae6fd' : '#fde68a', u, 1);
+        }
+        w.put(c.x, c.y + 0.12, c.z, 1.1 * S2, 0.04, 1.1 * S2, '#4c1d95', spin, 0.3); // its glow on the road
+      }
+      // dynamite in the air or on the road
+      for (const d of RA.dyn) {
+        const t = Math.min(1, d.t / d.fly), x = lerp(d.sx, d.tx, t), z = lerp(d.sz, d.tz, t), y = lerp(d.sy, d.ty, t) + Math.sin(t * Math.PI) * 4 + 0.35;
+        const yw = d.t < d.fly ? now * 0.015 : d.yaw;
+        for (const o of [-0.3, 0, 0.3]) w.put(x + Math.cos(yw) * o, y, z - Math.sin(yw) * o, 0.28, 0.28, 1.2, '#dc2626', yw, 0.2);
+        w.put(x, y, z, 1, 0.12, 0.3, '#78350f', yw);
+        if (Math.floor(now / 70) % 2) w.put(x, y + 0.45, z, 0.28, 0.28, 0.28, '#fde047', now * 0.02, 1);
+        if (d.t > d.fly && Math.random() < 0.6) parts.push({ x, y: y + 0.5, z, vx: rand(-2, 2), vy: rand(2, 4), vz: rand(-2, 2), life: 0.3, max: 0.3, c: '#fde047', s: 0.15, g: 1, grav: 6 });
+      }
+    }
+    // dynamite: thrown ahead (or behind), lands on the road, then KABOOM
+    function throwDynamite(r, back) {
+      const ahead = back ? -12 : 20, lat = clamp(r.lat + rand(-1, 1), -6, 6);
+      const [tx, tz] = r.sc ? [r.x - Math.sin(r.yaw) * ahead, r.z - Math.cos(r.yaw) * ahead] : trackPos(r.prog + ahead, lat);
+      RA.dyn.push({ owner: r, sx: r.x, sz: r.z, sy: racerY(r) + 1.6, tx, tz, ty: r.sc ? racerY(r) : trackY(r.prog + ahead), t: 0, fly: back ? 0.45 : 0.6, fuse: 0.9, yaw: rand(0, 6) });
+      SFX.blip(120);
+    }
+    function dynamiteTick(dt) {
+      for (let i = RA.dyn.length - 1; i >= 0; i--) {
+        const d = RA.dyn[i]; d.t += dt;
+        if (d.t < d.fly + d.fuse) continue;
+        RA.dyn.splice(i, 1);
+        burst(d.tx, d.ty + 1, d.tz, '#f97316', 40, 12, 0.8, 0.4, 1, 6); burst(d.tx, d.ty + 1, d.tz, '#fde047', 26, 9, 0.5, 0.3, 1, 4); burst(d.tx, d.ty + 1.5, d.tz, '#44403c', 20, 5, 1.4, 0.7, 0, -1.5);
+        const me = RA.me, dm = Math.hypot(me.x - d.tx, me.z - d.tz);
+        if (dm < 60) { SFX.boom(); if (dm < 14) flash(); }
+        for (const r of RA.racers) {
+          if (r.done || r.air > 1.5 || Math.hypot(r.x - d.tx, r.z - d.tz) > 6.5) continue;
+          if (hitRacer(r, 'dynamite', d.owner) === 'blocked') continue;
+          const lose = Math.min(3, r.bag); r.bag -= lose;
+          for (let k = 0; k < lose; k++) raceAddTrash(r.prog + rand(2, 10), clamp(r.lat + rand(-4, 4), -6.5, 6.5), false);
+        }
+      }
+    }
+    // warp: jump to just past the racer in front of you
+    function doWarp(r) {
+      const T = racerAhead(r, 600);
+      const jump = T ? Math.min(effProg(T) - effProg(r) + 8, 300) : 45;
+      const fx = r.x, fz = r.z, fy = racerY(r);
+      if (r.sc) { r.sc = null; r.scj = 0; }
+      r.prog += jump;
+      const i = wrapI(r.prog);
+      let lat = clamp(r.lat, -5, 5); if (T && Math.abs(lat - T.lat) < 2.6) lat = T.lat > 0 ? T.lat - 3 : T.lat + 3; lat = clamp(lat, -5.5, 5.5);
+      const [x, z] = trackPos(r.prog, lat);
+      r.x = x; r.z = z; r.lat = lat; r.idx = i; r.yaw = TK.YAW[i]; r.mvYaw = r.yaw; r.air = 0; r.vy = 0; r.fallT = 0; if (!r.me) r.tLat = lat;
+      for (const [px, py, pz] of [[fx, fy, fz], [x, trackY(r.prog), z]]) {
+        for (let k = 0; k < 50; k++) { const a = (k / 50) * 6.283; parts.push({ x: px + Math.cos(a) * 1.8, y: py + 1 + Math.sin(k * 1.7) * 1.2, z: pz + Math.sin(a) * 1.8, vx: -Math.sin(a) * 3, vy: rand(-1, 3), vz: Math.cos(a) * 3, life: 0.7, max: 0.7, c: k % 2 ? '#c084fc' : '#22d3ee', s: 0.3, g: 1, grav: 0 }); }
+      }
+      if (r.me) { SFX.zap(); flash(); bigMsg(T ? `WARPED PAST ${T.name}!` : 'WARP!', 1.4, 'small'); }
+      else if (T && T.me) toast(`🌀 ${r.name} WARPED PAST YOU!`, 1.6);
     }
     function racerAhead(r, maxGap) {
       let best = null, bd = 1e9;
@@ -4781,7 +4913,14 @@
       } else if (k === 'magnet') {
         r.magT = 7;
         if (r.me) { toast('🧲 TRASH MAGNET ON FOR 7 SECONDS!', 2); SFX.lap(); }
-      }
+      } else if (k === 'turbo') {
+        r.turboT = 10; r.speed = Math.max(r.speed, RC.MAXS);
+        if (r.me) { toast('🚀 TURBO BOOST FOR 10 SECONDS!', 2); SFX.dash(); }
+      } else if (k === 'dynamite') {
+        const back = r.me ? !!(input.keys.KeyS || input.keys.ArrowDown || input.sy > 0.5) : !racerAhead(r, 40);
+        throwDynamite(r, back);
+        if (r.me) toast(back ? '🧨 DYNAMITE TOSSED BEHIND YOU!' : '🧨 DYNAMITE THROWN AHEAD!', 1.4);
+      } else if (k === 'warp') doWarp(r);
     }
     function hitRacer(r, k, by) {
       if (r.done) return;
@@ -4794,11 +4933,12 @@
         return 'blocked';
       }
       if (k === 'oil') { r.spin = 1.4; r.speed *= 0.35; }
+      else if (k === 'dynamite') { r.spin = 1.6; r.speed *= 0.3; r.turboT = 0; }
       else if (k === 'tacks') { r.spin = 0.9; r.flatT = 4; r.speed *= 0.5; }
       else if (k === 'gum') { r.slowT = 3.2; }
       else if (k === 'hair') { r.clogT = 3.6; r.speed *= 0.6; }
-      const msg = { oil: 'SPIN OUT!', tacks: 'FLAT TIRE!', gum: 'GUMMED UP!', hair: 'GEARS CLOGGED!' }[k];
-      const col = { oil: '#1c1917', tacks: '#e5e7eb', gum: '#f472b6', hair: '#92400e' }[k];
+      const msg = { oil: 'SPIN OUT!', tacks: 'FLAT TIRE!', gum: 'GUMMED UP!', hair: 'GEARS CLOGGED!', dynamite: 'KABOOM!' }[k];
+      const col = { oil: '#1c1917', tacks: '#e5e7eb', gum: '#f472b6', hair: '#92400e', dynamite: '#f97316' }[k];
       burst(r.x, racerY(r) + 1, r.z, col, 12, 4, 0.6, 0.25, 0, 8);
       if (r.me) { bigMsg(msg, 1.3, 'small'); SFX.zap(); }
       else if (by && by.me) { toast(`${POWERUPS[k].icon} HIT ${r.name}! ${msg}`, 1.4); SFX.clunk(); }
@@ -4806,9 +4946,10 @@
     function itemsTick(dt) {
       for (const r of RA.racers) {
         if (r.spin > 0) { r.spin -= dt; r.spinA += dt * 14; r.speed *= 1 - Math.min(1, dt * 3); } else r.spinA = 0;
-        for (const k of ['slowT', 'flatT', 'clogT', 'magT']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
+        for (const k of ['slowT', 'flatT', 'clogT', 'magT', 'turboT']) if (r[k] > 0) { r[k] = Math.max(0, r[k] - dt); if (k === 'turboT' && r[k] === 0 && r.me) toast('🚀 TURBO OVER', 1); }
         if (r.shield && r.shield.k === 'green') { r.shield.t -= dt; if (r.shield.t <= 0) { r.shield = null; if (r.me) toast('🟢 YOUR BUBBLE SHIELD WORE OFF', 1.4); } }
       }
+      crystalTick(dt); dynamiteTick(dt);
       for (let i = RA.haz.length - 1; i >= 0; i--) {
         const h = RA.haz[i]; h.t += dt;
         if (h.t > h.life) { RA.haz.splice(i, 1); continue; }
@@ -4841,7 +4982,7 @@
         toast(`⚠️ DUMP ${RC.QUOTA - r.lapDump} MORE BEFORE THE FINISH LINE! PIT AHEAD →`, 2.6);
       }
     }
-    const effMul = (r) => (r.slowT > 0 ? 0.45 : 1) * (r.flatT > 0 ? 0.6 : 1) * (r.clogT > 0 ? 0.55 : 1);
+    const effMul = (r) => (r.slowT > 0 ? 0.45 : 1) * (r.flatT > 0 ? 0.6 : 1) * (r.clogT > 0 ? 0.55 : 1) * (r.turboT > 0 ? 1.3 : 1);
     function cityTick(dt) {
       // smoke from the incinerator
       RA.smoke -= dt;
@@ -5039,10 +5180,13 @@
           b.useT -= 0.25;
           if (b.items.length && b.useT <= 0 && b.spin <= 0) {
             const k = b.items[0];
-            const go = k === 'bag' || k === 'magnet' || ((k === 'shield' || k === 'bshield') && !b.shield) || ((k === 'oil' || k === 'tacks') && racerBehind(b, 45)) || (k === 'gum' && racerAhead(b, 150)) || (k === 'hair' && leaderOther(b) && effProg(leaderOther(b)) > effProg(b));
+            const go = k === 'bag' || k === 'magnet' || ((k === 'shield' || k === 'bshield') && !b.shield) || ((k === 'oil' || k === 'tacks') && racerBehind(b, 45)) || (k === 'gum' && racerAhead(b, 150)) || (k === 'hair' && leaderOther(b) && effProg(leaderOther(b)) > effProg(b))
+              || (k === 'turbo' && !b.pit) || (k === 'dynamite' && (racerAhead(b, 35) || racerBehind(b, 25))) || (k === 'warp' && !b.sc && !b.pit && racerAhead(b, 260));
             if (go && Math.random() < 0.5) { useItem(b); b.useT = rand(2, 5); }
           }
+          const cr = !laneSoon && b.items.length + (b.roul ? 1 : 0) < 2 && Math.random() < 0.55 && RA.crys.find((c) => { let a = c.prog - wrapI(b.prog); if (a < -TK.N / 2) a += TK.N; return c.down <= 0 && a > 6 && a < 30 && Math.abs(c.lat - b.lat) < 4; });
           if (laneSoon) b.tLat = 13;
+          else if (cr) b.tLat = cr.lat;
           else if (b.bag < b.bagMax && b.clogT <= 0) {
             let best = null, bd = 1e9;
             for (const q of RA.trash) {
@@ -5145,8 +5289,10 @@
           }
         }
         if (r.magT > 0) for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.28 + now * 0.004; w.put(r.x + Math.cos(a) * 5.4, ry + 0.4, r.z + Math.sin(a) * 7.5, 0.4, 0.15, 0.4, k % 2 ? '#ef4444' : '#e5e7eb', a, 0.8); }
+        if (r.turboT > 0 && Math.random() < 0.8) parts.push({ x: r.x + Math.sin(r.yaw) * 1.3, y: ry + 0.8, z: r.z + Math.cos(r.yaw) * 1.3, vx: Math.sin(r.yaw) * 8 + rand(-1, 1), vy: rand(0, 1.5), vz: Math.cos(r.yaw) * 8 + rand(-1, 1), life: 0.3, max: 0.3, c: Math.random() < 0.5 ? '#fb923c' : '#fde047', s: 0.45, g: 1, grav: 0 });
         if (r.boost > 0.2) burst(r.x + Math.sin(r.yaw) * 1.1, ry + 0.5, r.z + Math.cos(r.yaw) * 1.1, [0.64, 0.9, 0.2], 1, 1, 0.25, 0.2, 0.8, 0);
       }
+      crystalDraw(w, now);
       for (const h of RA.haz) {
         const hy = h.y || 0;
         if (h.k === 'oil') { w.put(h.x, hy + 0.14, h.z, 3.2, 0.04, 2.4, '#0c0a09', h.yaw, 0.15); w.put(h.x + 0.5, hy + 0.16, h.z - 0.3, 1.2, 0.03, 0.8, '#7c3aed', h.yaw, 0.4); }
@@ -6151,7 +6297,7 @@
         <div>• Vacuum trash as you drive. Your bag holds <b>20 pieces</b>. Each piece gives a little <b>TRASH TURBO</b>.</div>
         <div>• Empty your bag at one of the <b>4 DUMP STATIONS</b> (right side of the track; the last one is the PIT by the finish).</div>
         <div>• <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
-        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet, 🟢 Bubble Shield (blocks one hit, lasts 12 s), 🔵 Mega Bubble (rare: blocks one hit, lasts until you're hit). Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• Smash a floating 💎 <b>ENERGY CRYSTAL</b> or dump <b>8 pieces</b> for a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet, 🟢 Bubble Shield (blocks one hit, lasts 12 s), 🔵 Mega Bubble (rare: blocks one hit, lasts until you're hit), 🚀 Turbo Boost (10 s), 🧨 Dynamite (throw it ahead, or hold S to drop it behind), 🌀 Warp (jump past the racer ahead). Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>. Most points wins!</div>
         <div>• ⚡ <b>STUN</b> charges as you vacuum: after <b>30 pieces</b>, and with <b>10+ in your bag</b>, it zaps nearby bots and makes them spill their bags. Then it charges again.</div>
         <div>• A <b>full bag</b> makes you go <b>half speed</b>. Dump it!</div>
@@ -6162,7 +6308,7 @@
         <div>• Race <b>3 laps</b> around a giant tropical island against 3 garbage bots. <b>Mount Kaboom</b>, the volcano, smokes in the middle.</div>
         <div>• Same rules as Trash City (⚡ STUN after 30 pieces vacuumed, full bag = half speed): follow the <b>yellow line</b> or get <b>ZAPPED</b> back to it. Your bag holds <b>20 pieces</b>.</div>
         <div>• Empty your bag at the <b>4 DUMP STATIONS</b> on the beach side of the track (the last one is the PIT by the finish). <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
-        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>: 🛢️ Oil Spill, 📌 Tacks, 🍬 Gum Wad, 🧶 Hairball, 🎒 Bigger Bag, 🧲 Trash Magnet, 🟢 Bubble Shield, 🔵 Mega Bubble. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• Smash a floating 💎 <b>ENERGY CRYSTAL</b> or dump <b>8 pieces</b> for a <b>POWER-UP</b>: 🛢️ Oil Spill, 📌 Tacks, 🍬 Gum Wad, 🧶 Hairball, 🎒 Bigger Bag, 🧲 Trash Magnet, 🟢 Bubble Shield, 🔵 Mega Bubble. Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>
         <div>• Look out to sea for <b>jumping dolphins</b>, and up for the <b>giant rainbow</b>. (Then look back at the road.)</div>
         <div>• Win to unlock <b>Board 4: the San Frantrashco Grand Prix</b>.</div>` },
@@ -6171,7 +6317,7 @@
         <div>• Cross the <b>Golden Grime Bridge</b> (thick fog!), race <b>through the airport</b> and under the taxiway while jets take off, come back over the <b>Bay Bridge</b>, climb the big hill and wind down the <b>crookedest street</b> in the world.</div>
         <div>• 🔔 <b>CABLE CARS</b> run up and down the hill in the left lane. They don't stop for bots: hit one and you <b>SPIN OUT</b>. Pass them on the right!</div>
         <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the 4 DUMP STATIONS (the wharf, the airport's baggage claim, the hill, and the PIT).</div>
-        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>, including 🟢/🔵 <b>shields</b> that block one hit (even a cable car!). Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• Smash a floating 💎 <b>ENERGY CRYSTAL</b> or dump <b>8 pieces</b> for a <b>POWER-UP</b>, including 🟢/🔵 <b>shields</b> that block one hit (even a cable car!). Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` },
       grave: { kicker: 'BOARD 5 · PROTOTYPE', title: 'HAUNTED GRAVEYARD GRAND PRIX', body: `
         <div>• Race <b>3 laps</b> through a haunted junkyard graveyard at midnight against 3 garbage bots. Watch for lightning!</div>
@@ -6179,7 +6325,7 @@
         <div>• 🟠 <b>GRAVE JUMP</b>: a shortcut across the east side with an <b>open grave</b> in the middle. Hit the ramp at <b>full speed</b> to fly over it, or you fall in and lose time.</div>
         <div>• 👻 <b>GHOSTS</b> float across the road. Touch one and it steals <b>3 pieces</b> from your bag. 🧟 A <b>ZOMBIE HAND</b> bursts out of the road on the northwest corner: when the road cracks, steer around it!</div>
         <div>• Same race rules: follow the <b>yellow line</b> or get <b>ZAPPED</b>. Bag holds <b>20</b>. <b>Dump at least 30 pieces every lap</b> at the DUMP STATIONS.</div>
-        <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>. A 🟢/🔵 <b>shield</b> also blocks a ghost or the zombie hand. Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• Smash a floating 💎 <b>ENERGY CRYSTAL</b> or dump <b>8 pieces</b> for a <b>POWER-UP</b>. A 🟢/🔵 <b>shield</b> also blocks a ghost or the zombie hand. Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>` },
       space: { kicker: 'BOARD 6 · PROTOTYPE', title: 'SPACE STATION SCRAPYARD GP', body: `
         <div>• Race <b>3 laps</b> around a space station in orbit against 3 garbage bots.</div>
