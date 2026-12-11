@@ -206,7 +206,8 @@
     #set-code-go { padding: 9px 12px; border-radius: 10px; border: 2px solid #3f6212; background: #65a30d; color: #111; font-weight: 900; cursor: pointer; }
     #set-code-msg { min-height: 18px; margin-top: 8px; font-size: 13px; font-weight: 800; }
     #btn-pause { position: fixed; z-index: 28; left: 10px; top: calc(var(--safe-top) + 126px); padding: 5px 10px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.2); background: rgba(10, 12, 6, 0.7); color: #e7e5e4; font-weight: 900; font-size: 12px; cursor: pointer; }
-    @media (hover: hover) and (pointer: fine) { #touch { display: none; } #minimap { top: auto; bottom: 58px; width: 130px; height: 130px; } #btn-pause { left: 50%; top: calc(var(--safe-top) + 8px); transform: translateX(-50%); } }
+    #minimap.bt { top: calc(var(--safe-top) + 214px); }
+    @media (hover: hover) and (pointer: fine) { #touch { display: none; } #minimap, #minimap.bt { top: auto; bottom: 58px; width: 130px; height: 130px; } #btn-pause { left: 50%; top: calc(var(--safe-top) + 8px); transform: translateX(-50%); } }
   </style>
 </head>
 <body>
@@ -297,6 +298,11 @@
         <div class="name">MELTDOWN PIT</div>
         <div class="desc">A round platform over a lava sea with no walls. Shove or flip bots over the edge, dodge the flame jets, and watch out when the pit in the middle opens. 1 VS 1 or 4-bot free-for-all.</div>
       </button>
+      <button class="board-card ready" id="card-bt-island">
+        <div class="num">BATTLE 3 · PROTOTYPE</div>
+        <div class="name">JUNK ISLAND</div>
+        <div class="desc">A HUGE island made of trash in the middle of the sea. Six bots, last one standing. Hide in the shipwreck, grab repair wrenches, and get off the beach when the big waves roll in.</div>
+      </button>
       <div class="board-card soon">
         <div class="num">MORE BOARDS</div>
         <div class="name">COMING SOON…</div>
@@ -314,6 +320,8 @@
       <div class="rules" id="bt-desc"></div>
       <div class="bt-label">MODE</div>
       <div class="bt-grid two" id="bt-modes"></div>
+      <div class="bt-label">DIFFICULTY</div>
+      <div class="bt-grid three" id="bt-diff"></div>
       <div class="bt-label">WEAPON</div>
       <div class="bt-grid" id="bt-weapons"></div>
       <div class="bt-label">GADGET</div>
@@ -1576,15 +1584,15 @@
     const G = { scene: 'title', mode: 'title', t: 0 };
     function setHud(on, race, battle) {
       ui.bagPill.classList.toggle('hidden', !!battle);
-      ui.stun.textContent = battle ? '💥ATTACK' : '⚡STUN';
+      ui.stun.textContent = battle ? '💥HIT' : '⚡STUN';
       ui.pillA.classList.remove('warn');
       ui.hud.classList.toggle('hidden', !on);
       ui.touch.classList.toggle('hidden', !on || !isTouch);
       ui.pause.classList.toggle('hidden', !on);
-      ui.minimap.classList.toggle('hidden', !on || !race);
-      ui.gas.classList.add('hidden');
-      ui.brake.classList.toggle('hidden', !race);
-      ui.item.classList.toggle('hidden', !race);
+      ui.minimap.classList.toggle('hidden', !on || !race); ui.minimap.classList.remove('bt');
+      ui.gas.classList.toggle('hidden', !battle);
+      ui.brake.classList.add('hidden');
+      ui.item.classList.toggle('hidden', !(race || battle));
       ui.itemPill.classList.toggle('hidden', !on || !(race || battle));
     }
     function boardRows(rows) {
@@ -1992,7 +2000,7 @@
     // =====================================================================
     // 12. BOARD 2 (PROTOTYPE): THE TRASH CITY GRAND PRIX
     // =====================================================================
-    const RC = { LAPS: 3, ROAD: 7, SHOCK: 12, PIT_SHOCK: 19, BAG: 20, BAG_MAX: 50, MAXS: 23, SCALE: 1.5, TRASH: 340, PIT_A: 64, PIT_B: 4, PTS: [30, 20, 10, 5], QUOTA: 30, PU_EVERY: 8 };
+    const RC = { LAPS: 3, ROAD: 7, SHOCK: 12, PIT_SHOCK: 19, BAG: 20, BAG_MAX: 50, MAXS: 23, SCALE: 1.5, TRASH: 340, PIT_A: 64, PIT_B: 4, PTS: [30, 20, 10, 5], QUOTA: 30, PU_EVERY: 8, STUN_N: 30, STUN_BAG: 10 };
     const TRACK_PTS = [[-20, 130], [60, 130], [115, 110], [135, 60], [110, 20], [60, 10], [40, -30], [85, -68], [122, -92], [112, -132], [70, -142], [20, -138], [-30, -114], [-65, -124], [-115, -110], [-135, -60], [-100, -25], [-50, -8], [-45, 25], [-100, 48], [-130, 90], [-90, 130]];
     const ISLAND_PTS = [[0, 126], [33, 123], [63, 109], [95, 95], [138, 80], [173, 46], [169, 0], [128, -34], [92, -53], [79, -79], [69, -119], [40, -151], [0, -158], [-41, -152], [-79, -137], [-106, -106], [-108, -62], [-101, -27], [-115, 0], [-146, 39], [-154, 89], [-122, 122], [-73, 127], [-33, 124]];
     function buildTrack(P) {
@@ -2065,6 +2073,12 @@
     const PU_KEYS = Object.keys(POWERUPS);
     // how often each one comes up (the blue Mega Bubble is the rare one)
     const PU_WEIGHT = { oil: 3, tacks: 3, gum: 3, hair: 2, bag: 2, magnet: 2, shield: 2, bshield: 1 };
+    // odds by place: [leader, 2nd, 3rd, last]
+    const PU_RANK = [
+      { oil: 4, tacks: 4, gum: 3, hair: 0, bag: 1, magnet: 1, shield: 2, bshield: 0 },
+      { oil: 3, tacks: 3, gum: 3, hair: 1, bag: 2, magnet: 2, shield: 2, bshield: 0.5 },
+      { oil: 2, tacks: 2, gum: 2, hair: 3, bag: 2, magnet: 3, shield: 2, bshield: 1 },
+      { oil: 1, tacks: 1, gum: 2, hair: 4, bag: 3, magnet: 3, shield: 2, bshield: 2 }];
     const SHIELD_T = 12;
     const shieldOf = (k) => (k === 'shield' ? { k: 'green', t: SHIELD_T } : { k: 'blue', t: Infinity });
     const RACE_SPOTS = { landfill: [5, 45], incin: [-92, -68], stands: [10, 152] };
@@ -4261,7 +4275,7 @@
       const sc = b.sc, me = RA.me;
       if (b.stun > 0) { b.stun -= dt; b.speed *= 1 - Math.min(1, dt * 4); }
       const gap = effProg(b) - effProg(me);
-      let target = b.base * (sc.boost || 1) * (gap > 60 ? 0.9 : gap < -60 ? 1.1 : 1) * (b.boost > 0 ? 1.15 : 1) * effMul(b);
+      let target = b.base * (sc.boost || 1) * rubber(b) * (b.boost > 0 ? 1.15 : 1) * effMul(b) * (b.bag >= b.bagMax ? 0.5 : 1);
       if (b.spin > 0 || b.fallT > 0) target = 0;
       if (sc.jump && b.scj < sc.jump.at && b.scj > sc.jump.at - 30) target = Math.max(target, sc.jump.min + 1.5);
       if (b.stun <= 0) b.speed += clamp(target - b.speed, -25 * dt, 14 * dt);
@@ -4635,7 +4649,7 @@
       };
       RA.racers = [mk(RIVALS[0], 0), mk(RIVALS[2], 1), mk({ name: 'YOU', body: '#38bdf8' }, 2, true), mk(RIVALS[1], 3)];
       RA.me = RA.racers[2];
-      RA.me.stunCd = 0;
+      RA.me.stunCd = 0; RA.me.stunM = 0;
       RA.gulls = Array.from({ length: 7 }, (_, i) => ({ a: (i / 7) * 6.28, r: 16 + i * 2.2, h: 26 + (i % 3) * 3, sp: 0.25 + (i % 4) * 0.06 }));
       if (COURSE.setup) COURSE.setup();
       RA.autoGas = isTouch;
@@ -4682,13 +4696,17 @@
       ui.item.textContent = it ? POWERUPS[it].icon : '—';
       ui.item.classList.toggle('empty', !it);
       boardRows(st.map((r, i) => ({ name: `${i + 1}. ${r.name}`, color: r.color, me: r.me, stun: r.stun > 0, val: `🗑️${r.dumped}<small style="color:#a8a29e"> +${r.bag}</small>${r.items.length ? ' ' + POWERUPS[r.items[0]].icon : ''}` })));
-      ui.stun.classList.toggle('cd', me.stunCd > 0);
-      ui.stun.textContent = me.stunCd > 0 ? Math.ceil(me.stunCd) + 's' : '⚡STUN';
+      const sm = me.stunM || 0;
+      ui.stun.classList.toggle('cd', sm < RC.STUN_N || me.bag < RC.STUN_BAG);
+      ui.stun.textContent = sm < RC.STUN_N ? `⚡${sm}/${RC.STUN_N}` : me.bag < RC.STUN_BAG ? `⚡BAG ${RC.STUN_BAG}` : '⚡STUN';
     }
+    // catch-up: bots ahead of you ease off, bots behind you push harder (medium strength)
+    function rubber(b) { return 1 - clamp((effProg(b) - effProg(RA.me)) / 160, -1, 1) * 0.12; }
     function raceStun() {
-      const me = RA.me;
-      if (me.stunCd > 0) { toast(`STUN RECHARGING (${Math.ceil(me.stunCd)}s)`, 1); return; }
-      me.stunCd = 8; SFX.stun(); flash();
+      const me = RA.me, sm = me.stunM || 0;
+      if (sm < RC.STUN_N) { toast(`⚡ STUN: VACUUM ${RC.STUN_N - sm} MORE PIECES`, 1.2); return; }
+      if (me.bag < RC.STUN_BAG) { toast(`⚡ STUN NEEDS ${RC.STUN_BAG}+ PIECES IN YOUR BAG`, 1.2); return; }
+      me.stunM = 0; SFX.stun(); flash();
       let hit = 0, spill = 0;
       for (const b of RA.racers) {
         if (b.me || b.done || Math.hypot(b.x - me.x, b.z - me.z) > 13) continue;
@@ -4711,9 +4729,12 @@
     }
     // ---------- power-ups ----------
     function giveItem(r) {
-      let tot = 0; for (const q of PU_KEYS) tot += PU_WEIGHT[q];
+      // position-based luck: the leader gets weaker items, the back of the pack better ones
+      let rank = 0; for (const o of RA.racers) if (o !== r && !o.done && effProg(o) > effProg(r)) rank++;
+      const W = PU_RANK[Math.min(rank, PU_RANK.length - 1)];
+      let tot = 0; for (const q of PU_KEYS) tot += W[q];
       let roll = Math.random() * tot, k = PU_KEYS[0];
-      for (const q of PU_KEYS) { roll -= PU_WEIGHT[q]; if (roll < 0) { k = q; break; } }
+      for (const q of PU_KEYS) { roll -= W[q]; if (roll < 0) { k = q; break; } }
       r.items.push(k);
       if (r.me) { SFX.win(); toast(`${POWERUPS[k].icon} ${POWERUPS[k].name}! ${POWERUPS[k].tip}`, 3); }
     }
@@ -4892,7 +4913,7 @@
             const dx = q.x - r.x, dz = q.z - r.z;
             if (dx * dx + dz * dz < rad2) {
               RA.trash.splice(i, 1); r.bag++; r.boost = Math.min(1.6, r.boost + 0.45);
-              if (r.me) { SFX.vacuum(); burst(q.x, TK.Y[q.idx] + 1, q.z, TRASH_COLORS[q.type], 4, 2, 0.3, 0.14, 0, 4); if (r.bag >= r.bagMax) { toast('🗑️ BAG FULL! PULL INTO THE NEXT DUMP STATION!', 2.5); } }
+              if (r.me) { SFX.vacuum(); burst(q.x, TK.Y[q.idx] + 1, q.z, TRASH_COLORS[q.type], 4, 2, 0.3, 0.14, 0, 4); r.stunM = Math.min(RC.STUN_N, (r.stunM || 0) + 1); if (r.stunM === RC.STUN_N && r.bag >= RC.STUN_BAG && !r.stunRdy) { r.stunRdy = 1; toast('⚡ STUN READY!', 1.4); } if (r.stunM < RC.STUN_N) r.stunRdy = 0; if (r.bag >= r.bagMax) { toast('🗑️ BAG FULL! HALF SPEED! DUMP IT!', 2.5); } }
               if (r.bag >= r.bagMax) break;
             }
           }
@@ -4951,7 +4972,7 @@
     }
     function playerDrive(dt) {
       const me = RA.me;
-      let steer = input.sx, gas = RA.autoGas, brake = input.brake || input.sy > 0.55;
+      let steer = input.sx, gas = RA.autoGas, brake = false;
       if (input.keys.KeyA || input.keys.ArrowLeft) steer -= 1;
       if (input.keys.KeyD || input.keys.ArrowRight) steer += 1;
       if (input.keys.KeyW || input.keys.ArrowUp || input.gas || input.sy < -0.4) gas = true;
@@ -4968,6 +4989,7 @@
       let maxS = RC.MAXS * (me.boost > 0 ? 1.22 : 1) * (offRoad ? 0.55 : 1) * effMul(me) * (me.sc && me.sc.boost ? me.sc.boost : 1);
       if (COURSE.playerMax) maxS = COURSE.playerMax(me, maxS);
       if (pitLane && me.bag > 0) maxS = Math.min(maxS, 11);
+      if (me.bag >= me.bagMax) maxS *= 0.5;
       if (me.boost > 0) me.boost = Math.max(0, me.boost - dt);
       if (me.stun > 0) { me.stun -= dt; me.speed *= 1 - Math.min(1, dt * 5); }
       else if (gas) me.speed += (me.speed < 0 ? 30 : 17) * dt;
@@ -5045,7 +5067,8 @@
         const i = wrapI(b.prog), j = (i + 14) % TK.N;
         const bend = Math.abs(angWrap(TK.YAW[j] - TK.YAW[i]));
         const gap = effProg(b) - effProg(me);
-        let target = b.base * (1 - Math.min(0.32, bend * 0.38)) * (gap > 60 ? 0.9 : gap < -60 ? 1.1 : 1) * (b.boost > 0 ? 1.15 : 1) * effMul(b);
+        let target = b.base * (1 - Math.min(0.32, bend * 0.38)) * rubber(b) * (b.boost > 0 ? 1.15 : 1) * effMul(b);
+        if (b.bag >= b.bagMax) target *= 0.5;
         if (b.spin > 0 || b.fallT > 0) target = 0;
         if (b.lat > 9 && inPitZone(b.prog) && b.bag > 0) target = Math.min(target, 10.5);
         if (COURSE.botSpeed) target = COURSE.botSpeed(b, target);
@@ -5277,17 +5300,35 @@
     // one on one (1 VS 1) or all four at once (4-BOT BRAWL).
     // =====================================================================
     const WEAPONS = {
-      saw: { icon: '🪚', name: 'BUZZ SAW', tip: 'Always spinning: shreds any bot in front of you. ATTACK = REV UP (double damage for 2 s).' },
-      hammer: { icon: '🔨', name: 'SLEDGE HAMMER', tip: 'ATTACK = SMASH! A huge overhead hit that stuns the bot in front of you.' },
-      flame: { icon: '🔥', name: 'FLAMETHROWER', tip: 'HOLD ATTACK to roast bots in front of you. It sets them on fire. Watch your fuel!' },
-      flipper: { icon: '⤴️', name: 'RAMP FLIPPER', tip: 'Drive your ramp under a bot and press ATTACK to FLIP it into the air. Flip it out of the arena!' }
+      saw: { icon: '🪚', name: 'BUZZ SAW', tip: 'Always spinning: shreds any bot in front of you. HIT = REV UP (double damage for 2 s).' },
+      hammer: { icon: '🔨', name: 'SLEDGE HAMMER', tip: 'HIT = SMASH! A huge overhead hit that dizzies the bot in front of you.' },
+      flame: { icon: '🔥', name: 'FLAMETHROWER', tip: 'HOLD HIT to roast bots in front of you. It sets them on fire. Watch your fuel!' },
+      flipper: { icon: '⤴️', name: 'RAMP FLIPPER', tip: 'Drive your ramp under a bot and press HIT to FLIP it into the air. Flip it out of the arena!' }
     };
     const GADGETS = {
-      turbo: { icon: '🚀', name: 'TURBO', tip: 'GADGET button = a rocket dash. Ramming at full speed hurts!' },
+      turbo: { icon: '🚀', name: 'TURBO', tip: 'Always on: your bot drives faster, and ramming hurts more.' },
       armor: { icon: '🛡️', name: 'HEAVY ARMOR', tip: '+50% health and 25% less damage, but a little slower.' },
-      spikes: { icon: '🦔', name: 'SPIKE SKIRT', tip: 'Spikes all around: when bots crash into each other, YOUR spikes hurt THEM.' }
+      spikes: { icon: '🦔', name: 'SPIKE SKIRT', tip: 'Spikes all around: any bot that bumps into you gets poked.' }
     };
-    const BB = { R: 1.45, MAXS: 11, TIME: 120, S: 2.2 };
+    const BB = { R: 1.45, MAXS: 11, TIME: 120, S: 2.2, SPEC_HITS: 3, SPEC_R: 10, SPEC_T: 2.6, REACH: 1.35 };
+    // how tough the AI bots are: think delay, missed swings, damage to you, speed, turning, how long they back off after hitting you
+    const BB_DIFF = {
+      easy: { react: 0.3, miss: 0.45, dmg: 0.6, speed: 0.84, turn: 2.4, backOff: 1.4, aimErr: 0.35, meBias: 5 },
+      normal: { react: 0.15, miss: 0.2, dmg: 0.85, speed: 0.92, turn: 2.8, backOff: 0.6, aimErr: 0.15, meBias: 1 },
+      hard: { react: 0.04, miss: 0, dmg: 1, speed: 0.97, turn: 3.2, backOff: 0, aimErr: 0, meBias: -2 }
+    };
+    const BRAWL_EXTRA = [{ name: 'RUSTY-5', body: '#22c55e', visor: '#fde047' }, { name: 'SCRAPS-3', body: '#ec4899', visor: '#a5f3fc' }];
+    // Junk Island: the shoreline radius at angle a (atan2(z, x)), the shipwreck box
+    const jiR = (a) => 46 + 5 * Math.sin(3 * a + 0.5) + 3 * Math.cos(5 * a + 1.3);
+    const jiEdge = (x, z) => jiR(Math.atan2(z, x));
+    const JI = { WRECK: [7, 29, -26, -18], PALMS: [0.3, 1.5, 2.6, 3.7, 4.9, 5.8], HEAPS: [[-30, 4, 3, 3], [-8, 28, 3, 2.5], [26, 14, 3, 3], [-30, -16, 2.5, 3.5], [2, -34, 2.5, 2.5]] };
+    const jiInWreck = (b) => b.x > JI.WRECK[0] && b.x < JI.WRECK[1] && b.z > JI.WRECK[2] && b.z < JI.WRECK[3];
+    function jiObst() {
+      const o = [[10.5, -18, 3.5, 0.45], [24.5, -18, 4.5, 0.45], [14.5, -26, 7.5, 0.45], [27, -26, 2, 0.45], [29, -22, 0.45, 4.45], [5.5, -22, 1.6, 3], [16, -22, 0.5, 0.5]];
+      for (const h of JI.HEAPS) o.push(h);
+      for (const a of JI.PALMS) { const d = jiR(a) - 5; o.push([Math.cos(a) * d, Math.sin(a) * d, 0.5, 0.5]); }
+      return o;
+    }
     const ARENAS = {
       junk: { key: 'junk', name: 'JUNKYARD ARENA', num: 'BATTLE 1', shape: 'box', half: 22,
         look: { sky: ['#070b16', '#1e293b'], fog: '#0f172a', fogD: 0.011 },
@@ -5296,10 +5337,15 @@
       pit: { key: 'pit', name: 'MELTDOWN PIT', num: 'BATTLE 2', shape: 'round', R: 24, pitAt: 40,
         look: { sky: ['#1c0a05', '#7c2d12'], fog: '#3b0f06', fogD: 0.013 },
         obst: [],
-        desc: 'A round platform over a sea of lava with NO walls. Push or flip bots over the edge, watch out for the FLAME JETS, and after 40 seconds the PIT in the middle opens up!' }
+        desc: 'A round platform over a sea of lava with NO walls. Push or flip bots over the edge, watch out for the FLAME JETS, and after 40 seconds the PIT in the middle opens up!' },
+      island: { key: 'island', name: 'JUNK ISLAND', num: 'BATTLE 3', shape: 'island', half: 60, bots: 6, time: 180,
+        look: { sky: ['#0284c7', '#bae6fd'], fog: '#bae6fd', fogD: 0.0042 },
+        obst: jiObst(),
+        desc: 'A huge island made of trash in the middle of the sea. SIX bots, last one standing wins. Hide in the SHIPWRECK, grab repair wrenches, and watch out for BIG WAVES: they wash up the beach and drag bots into the sea!' }
     };
-    const BA = { arena: ARENAS.junk, mode: '1v1', wpn: 'saw', gad: 'turbo', bots: [], me: null, t: 0, count: 0, lastCount: 0, endT: 0, hz: [], pitOpen: false, koOrder: [], sfxT: 0, winner: null };
+    const BA = { arena: ARENAS.junk, mode: '1v1', diff: 'easy', time: 120, wr: [], wrT: 0, wave: null, wpn: 'saw', gad: 'turbo', bots: [], me: null, t: 0, count: 0, lastCount: 0, endT: 0, hz: [], pitOpen: false, koOrder: [], sfxT: 0, winner: null };
     function bbPlace(n, k) {
+      if (n === 6) { const a = Math.PI / 6 + (k * Math.PI) / 3, x = Math.cos(a) * 22, z = Math.sin(a) * 22; return [x, z, Math.atan2(x, z)]; }
       if (n === 2) return [[0, 13, 0], [0, -13, Math.PI]][k];
       const p = [[12, 12], [-12, 12], [-12, -12], [12, -12]][k];
       return [p[0], p[1], Math.atan2(p[0], p[1])];
@@ -5308,7 +5354,8 @@
       const [x, z, yaw] = bbPlace(n, k), max = gad === 'armor' ? 300 : 200;
       return { name: o.name, color: o.body, shell: me ? PLAYER_SHELL : rgb(o.body), eye: me ? PLAYER_EYE : rgb(o.visor), me, wpn, gad,
         x, z, yaw, vx: 0, vz: 0, y: 0, vy: 0, spinY: 0, hp: max, max, alive: true, gone: false, fall: false, upside: 0, stun: 0, burn: 0, cd: 0, act: 0, rev: 0,
-        fuel: 100, firing: false, dash: 0, dashCd: 0, bumpCd: 0, hitT: 0, dealt: 0, out: '', ai: { t: 0, target: null, back: 0, stuck: 0, turn: 1 } };
+        fuel: 100, firing: false, dash: 0, dashCd: 0, bumpCd: 0, hitT: 0, dealt: 0, out: '', hits: 0, hitCd: 0, safe: 0, bumped: false, wash: false,
+        ai: { t: 0, target: null, back: 0, stuck: 0, turn: 1, rt: 0, goal: yaw, thr: 0, press: false, hold: false, retreat: 0, coolHit: 0, wob: 0 } };
     }
     // ---------- arena building ----------
     function hazardStripe(B, x, z, w, d, yaw) { const n = Math.max(2, Math.round(w / 0.9)); for (let k = 0; k < n; k++) { const [px, pz] = lw(x, z, yaw, -w / 2 + (k + 0.5) * (w / n), 0); B.put(px, 0.03, pz, w / n, 0.06, d, k % 2 ? '#111' : '#facc15', yaw); } }
@@ -5362,13 +5409,138 @@
       }
       B.put(0, 17, -46, 36, 8, 1, '#111'); voxText(B, 'BOT BRAWL', 0, 18.4, -45.4, Math.PI, 0.7, '#fb923c', 1); voxText(B, 'MELTDOWN PIT', 0, 14.8, -45.4, Math.PI, 0.38, '#fde047', 0.9);
     }
+    function buildIslandArena(B, r) {
+      // the sea, then shallow water round the shore, then sand and the trash-heap ground
+      for (let x = -220; x < 220; x += 20) for (let z = -220; z < 220; z += 20) { if (Math.hypot(x + 10, z + 10) < 28) continue; B.put(x + 10, -1.7, z + 10, 20, 1, 20, ((x + z) / 20) & 1 ? '#0369a1' : '#075985', 0, 0.12); }
+      for (let x = -66; x < 66; x += 2) for (let z = -66; z < 66; z += 2) {
+        const cx = x + 1, cz = z + 1, d = Math.hypot(cx, cz), R = jiEdge(cx, cz);
+        if (d > R + 9) continue;
+        if (d > R + 0.4) { B.put(cx, -1.25, cz, 2, 1, 2, d < R + 3 ? '#5eead4' : d < R + 6 ? '#22d3ee' : '#0ea5e9', 0, 0.15); continue; }
+        if (d > R - 7) B.put(cx, -0.5 - Math.max(0, d - R + 2) * 0.05, cz, 2, 1, 2, r() < 0.5 ? '#e8d39a' : '#dcc58a');
+        else B.put(cx, -0.5, cz, 2, 1, 2, r() < 0.08 ? TRASH_COLORS[Math.floor(r() * 10)] : r() < 0.5 ? '#6b5a45' : '#5d4e3c');
+      }
+      // flattened junk lying about (decoration only) and beach shells and bottles
+      for (let k = 0; k < 120; k++) { const a = r() * 6.28, d = r() * (jiR(a) - 9), x = Math.cos(a) * d, z = Math.sin(a) * d; B.put(x, 0.06, z, 0.6 + r() * 0.8, 0.12, 0.4 + r() * 0.7, TRASH_COLORS[Math.floor(r() * 10)], r() * 3); }
+      for (let k = 0; k < 60; k++) { const a = r() * 6.28, d = jiR(a) - 1 - r() * 5, x = Math.cos(a) * d, z = Math.sin(a) * d; B.put(x, 0.08, z, 0.35, 0.16, 0.35, r() < 0.5 ? '#fef3c7' : r() < 0.5 ? '#86efac' : '#fda4af', r() * 3); }
+      // trash mountains (solid)
+      for (const [x, z, hx, hz] of JI.HEAPS) {
+        for (let q = 0; q < 14; q++) { const s2 = 1.2 + r() * 1.6, lv = Math.floor(q / 5); B.put(x + (r() - 0.5) * (hx * 2 - s2) * (1 - lv * 0.3), s2 / 2 + lv * 1.3, z + (r() - 0.5) * (hz * 2 - s2) * (1 - lv * 0.3), s2, s2, s2, r() < 0.35 ? '#57534e' : TRASH_COLORS[Math.floor(r() * 10)], r() * 3); }
+        B.put(x, 0.6, z, hx * 2, 1.2, hz * 2, '#44403c');
+      }
+      // palm trees on the beach
+      for (const a of JI.PALMS) {
+        const d = jiR(a) - 5, x = Math.cos(a) * d, z = Math.sin(a) * d, lean = a + Math.PI;
+        for (let k = 0; k < 8; k++) B.put(x + Math.cos(lean) * k * k * 0.03, 0.5 + k, z + Math.sin(lean) * k * k * 0.03, 0.8, 1.05, 0.8, k % 2 ? '#a16207' : '#854d0e');
+        const tx = x + Math.cos(lean) * 1.9, tz = z + Math.sin(lean) * 1.9;
+        for (let k = 0; k < 6; k++) { const b2 = (k / 6) * 6.28; for (let q = 1; q <= 3; q++) B.put(tx + Math.cos(b2) * q * 0.9, 8.3 - q * q * 0.12, tz + Math.sin(b2) * q * 0.9, 1.1, 0.25, 0.7, q === 3 ? '#4d7c0f' : '#65a30d', Math.PI / 2 - b2); }
+        B.put(tx, 7.8, tz, 0.6, 0.6, 0.6, '#713f12');
+      }
+      // the shipwreck: a broken wooden hull with a hole in each side to drive through
+      const [x0, x1, z0, z1] = JI.WRECK, hull = '#7c4a2a', dark = '#5b3a20';
+      const wall = (ax, az, bx, bz) => { const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 1.5)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, px = lerp(ax, bx, t), pz = lerp(az, bz, t); for (let y = 0; y < 3; y++) B.put(px, 0.55 + y * 1.05, pz, Math.abs(bx - ax) > 0.1 ? len / n + 0.02 : 0.9, 1, Math.abs(bz - az) > 0.1 ? len / n + 0.02 : 0.9, (k + y) % 3 ? hull : dark); } };
+      wall(x0, z1, 14, z1); wall(20, z1, x1, z1); wall(x0, z0, 22, z0); wall(25, z0, x1, z0); wall(x1, z0, x1, z1);
+      for (let k = 0; k < 4; k++) B.put(x0 - 1.5 + k * 0.4, 0.6 + k * 0.9, (z0 + z1) / 2, 3 - k * 0.3, 0.9, 6 - k * 1.3, k % 2 ? dark : hull);
+      for (let x = x0 + 2; x < x1; x += 3) if (x < 12 || x > 22) B.put(x, 3.3, (z0 + z1) / 2, 0.5, 0.3, z1 - z0, dark);
+      for (let k = 0; k < 10; k++) B.put(16 + k * 0.55, 1 + k * 1.1, -22 + k * 0.2, 0.55, 1.15, 0.55, '#57534e');
+      B.put(20.5, 9.2, -20, 3.2, 2.4, 0.12, '#e7e5e4', 0.2); B.put(15, 0.08, -22, 6, 0.1, 5, '#3f2a17');
+      for (const [px, pz] of [[12, -15.5], [23, -16], [26, -28.5]]) B.put(px, 0.2, pz, 1.4, 0.35, 0.5, r() < 0.5 ? hull : dark, r() * 3);
+      // a lighthouse on a rock, spectator boats, the sign
+      for (let y = 0; y < 22; y += 2) B.put(-78, y - 1, -70, 4 - y * 0.06, 2, 4 - y * 0.06, Math.floor(y / 4) % 2 ? '#dc2626' : '#f5f5f4');
+      B.put(-78, 22, -70, 3.4, 2, 3.4, '#fde047', 0, 1); B.put(-78, -1, -70, 10, 3, 9, '#57534e');
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * 6.28 + 0.4, d = 74, x = Math.cos(a) * d, z = Math.sin(a) * d, yaw = Math.PI / 2 - a;
+        B.put(x, -0.9, z, 4, 1.2, 9, k % 2 ? '#f5f5f4' : '#fbbf24', yaw); B.put(x, -0.2, z, 3.2, 0.3, 8, '#78350f', yaw);
+        for (let q = -3; q <= 3; q += 1.5) { const [px, pz] = lw(x, z, yaw, 0, q); B.put(px, 0.6, pz, 0.8, 0.7, 0.8, r() < 0.5 ? RIVALS[Math.floor(r() * 3)].body : ['#38bdf8', '#a3e635', '#e7e5e4', '#f472b6'][Math.floor(r() * 4)], yaw); }
+      }
+      B.put(0, 12, -72, 40, 9, 1, '#3f2a17'); for (const sx of [-16, 16]) B.put(sx, 3, -72, 1.2, 11, 1.2, '#57534e');
+      voxText(B, 'BOT BRAWL', 0, 14, -71.4, Math.PI, 0.7, '#f43f5e', 1); voxText(B, 'JUNK ISLAND', 0, 10.2, -71.4, Math.PI, 0.45, '#fde047', 0.9);
+    }
+    // the big waves on Junk Island: they come in on one side, wash up the beach, then drag bots out to sea
+    function jiWaveTick(dt) {
+      const W = BA.wave; if (!W) return;
+      for (const b of BA.bots) b.wash = false;
+      if (W.t < 0) {
+        W.next -= dt;
+        if (W.next <= 0) {
+          W.t = 0; W.a = Math.random() * 6.28 - Math.PI;
+          const dx = Math.cos(W.a), dz = Math.sin(W.a), side = Math.abs(dz) > Math.abs(dx) ? (dz < 0 ? 'NORTH' : 'SOUTH') : dx > 0 ? 'EAST' : 'WEST';
+          if (BA.me.alive) toast(`🌊 BIG WAVE COMING FROM THE ${side}! GET OFF THE BEACH!`, 2);
+        }
+        return;
+      }
+      W.t += dt;
+      if (W.t > 4.5) { W.t = -1; W.next = 11 + Math.random() * 5; return; }
+      if (W.t < 2) return;
+      if (BA.sfxT <= 0 && W.t < 2.1) { SFX.slam(); BA.sfxT = 0.2; }
+      for (const b of BA.bots) {
+        if (!b.alive || b.fall || b.y > 0.5) continue;
+        const a = Math.atan2(b.z, b.x); if (Math.abs(angWrap(a - W.a)) > 0.85) continue;
+        const d = Math.hypot(b.x, b.z), R = jiR(a), ux = b.x / d, uz = b.z / d;
+        if (W.t < 3.2) { if (d > R - 12) { b.x -= ux * 6 * dt; b.z -= uz * 6 * dt; } } // the surge pushes you up the beach
+        else if (d > R - 9) { b.x += ux * 4.5 * dt; b.z += uz * 4.5 * dt; b.wash = true; } // the backwash drags you out
+      }
+    }
+    // repair wrenches appear on the floor now and then
+    function bbWrenchTick(dt) {
+      const A = BA.arena, max = A.key === 'island' ? 3 : 1;
+      BA.wrT -= dt;
+      if (BA.wrT <= 0 && BA.wr.length < max) {
+        BA.wrT = A.key === 'island' ? 8 : 12;
+        for (let tries = 0; tries < 30; tries++) {
+          const big = A.shape === 'box' ? A.half - 4 : A.shape === 'round' ? A.R - 5 : 40;
+          const x = rand(-big, big), z = rand(-big, big);
+          if (A.shape !== 'box' && Math.hypot(x, z) > (A.shape === 'island' ? jiEdge(x, z) - 9 : A.R - 5)) continue;
+          if (A.key === 'pit' && Math.hypot(x, z) < 8) continue;
+          if (bbDanger(x, z) || A.obst.some(([ox, oz, hx, hz]) => Math.abs(x - ox) < hx + 1.5 && Math.abs(z - oz) < hz + 1.5)) continue;
+          BA.wr.push({ x, z, t: 0 }); break;
+        }
+      }
+      for (let i = BA.wr.length - 1; i >= 0; i--) {
+        const w = BA.wr[i]; w.t += dt;
+        const b = BA.bots.find((o) => o.alive && !o.fall && o.y < 1 && Math.hypot(o.x - w.x, o.z - w.z) < 2);
+        if (!b) continue;
+        BA.wr.splice(i, 1); b.hp = Math.min(b.max, b.hp + b.max * 0.3);
+        burst(w.x, 1, w.z, '#4ade80', 14, 5, 0.5, 0.18, 1, 6);
+        if (b.me) { toast('🔧 REPAIRED! +30% HEALTH', 1.4); SFX.vacuum(); }
+      }
+    }
+    // the special: after 3 hits, stun every bot near you
+    function bbSpecial(a) {
+      if (!a.alive || a.fall) return;
+      if (a.hits < BB.SPEC_HITS) { if (a.me) toast(`⚡ STUN: LAND ${BB.SPEC_HITS - a.hits} MORE HIT${BB.SPEC_HITS - a.hits > 1 ? 'S' : ''}`, 1.2); return; }
+      a.hits = 0; SFX.stun(); if (a.me) flash();
+      let n = 0;
+      for (const b of bbTargets(a)) {
+        const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1;
+        if (d > BB.SPEC_R) continue;
+        n++; b.stun = Math.max(b.stun, BB.SPEC_T); b.vx += (dx / d) * 7; b.vz += (dz / d) * 7;
+        burst(b.x, 1.4, b.z, [0.5, 0.95, 1], 12, 5, 0.5, 0.16, 1, 8);
+      }
+      for (let k = 0; k < 40; k++) { const t = (k / 40) * 6.28; parts.push({ x: a.x + Math.cos(t), y: 0.8, z: a.z + Math.sin(t), vx: Math.cos(t) * 24, vy: 0.5, vz: Math.sin(t) * 24, life: 0.42, max: 0.42, c: [0.4, 0.9, 1], s: 0.45, g: 1, grav: 0 }); }
+      if (a.me) bigMsg(n ? `⚡ STUNNED ${n}! GET AWAY!` : '⚡ MISSED!', 1.2, 'small');
+    }
+    // the minimap for Junk Island
+    function bbMinimap() {
+      const c = ui.minimap.getContext('2d'), W = 260, s2 = W / 132, X = (x) => W / 2 + x * s2, Z = (z) => W / 2 + z * s2;
+      c.clearRect(0, 0, W, W);
+      const shape = (off) => { c.beginPath(); for (let k = 0; k <= 72; k++) { const a = (k / 72) * 6.2832 - Math.PI, rr = jiR(a) + off; c[k ? 'lineTo' : 'moveTo'](X(Math.cos(a) * rr), Z(Math.sin(a) * rr)); } c.closePath(); };
+      shape(6); c.fillStyle = 'rgba(94, 234, 212, 0.35)'; c.fill();
+      shape(0); c.fillStyle = '#e8d39a'; c.fill();
+      shape(-7); c.fillStyle = '#6b5a45'; c.fill();
+      const Wv = BA.wave;
+      if (Wv && Wv.t >= 0) { c.strokeStyle = Wv.t < 2 ? 'rgba(255,255,255,0.5)' : '#fff'; c.lineWidth = 6; c.beginPath(); for (let k = 0; k <= 12; k++) { const a = Wv.a - 0.85 + (k / 12) * 1.7, rr = jiR(a) + (Wv.t < 2 ? 18 - Wv.t * 9 : -4); c[k ? 'lineTo' : 'moveTo'](X(Math.cos(a) * rr), Z(Math.sin(a) * rr)); } c.stroke(); }
+      c.fillStyle = '#78350f'; c.fillRect(X(JI.WRECK[0]), Z(JI.WRECK[2]), (JI.WRECK[1] - JI.WRECK[0]) * s2, (JI.WRECK[3] - JI.WRECK[2]) * s2);
+      c.fillStyle = '#44403c'; for (const [x, z, hx, hz] of JI.HEAPS) c.fillRect(X(x - hx), Z(z - hz), hx * 2 * s2, hz * 2 * s2);
+      c.fillStyle = '#4ade80'; for (const w of BA.wr) { c.beginPath(); c.arc(X(w.x), Z(w.z), 5, 0, 6.3); c.fill(); }
+      for (const b of BA.bots) { if (!b.alive) continue; c.fillStyle = b.color; c.strokeStyle = b.me ? '#fff' : '#111'; c.lineWidth = b.me ? 3 : 1.5; c.beginPath(); c.arc(X(b.x), Z(b.z), b.me ? 8 : 6, 0, 6.3); c.fill(); c.stroke(); }
+    }
     // ---------- hazards ----------
     function bbHazards() {
       const H = [];
       if (BA.arena.key === 'junk') {
         [[0, 0], [-6, 0], [6, 0], [0, -6], [0, 6]].forEach(([x, z], k) => H.push({ k: 'saw', x, z, ph: k * 1.4, up: 0, warn: false }));
         for (const s of [-1, 1]) H.push({ k: 'smash', x: s * 17, z: s * 17, cd: 0, wind: 0, slamT: 0 });
-      } else {
+      } else if (BA.arena.key === 'pit') {
         for (let k = 0; k < 6; k++) { const a = (k / 6) * 6.28 + 0.52; H.push({ k: 'jet', x: Math.cos(a) * 14, z: Math.sin(a) * 14, i: k, on: false, warn: false }); }
       }
       return H;
@@ -5406,6 +5578,11 @@
     function bbDanger(x, z) {
       const A = BA.arena;
       if (A.shape === 'round') { const d = Math.hypot(x, z); if (d > A.R - 3 || (BA.pitOpen && d < 7.5) || (!BA.pitOpen && BA.t > A.pitAt - 4 && d < 7)) return true; }
+      if (A.shape === 'island') {
+        const d = Math.hypot(x, z), a = Math.atan2(z, x), R = jiR(a);
+        if (d > R - 4) return true;
+        const W = BA.wave; if (W && W.t > 0.8 && d > R - 13 && Math.abs(angWrap(a - W.a)) < 1) return true;
+      }
       for (const h of BA.hz) {
         if (h.k === 'saw' && (h.up > 0.1 || h.warn) && Math.hypot(x - h.x, z - h.z) < 3) return true;
         if (h.k === 'smash' && Math.abs(x - h.x) < 5 && Math.abs(z - h.z) < 5) return true;
@@ -5415,10 +5592,18 @@
     }
     // ---------- damage ----------
     function bbHurt(b, dmg, by) {
-      if (!b.alive || dmg <= 0) return;
+      if (!b.alive || dmg <= 0 || b.safe > 0) return;
       if (b.gad === 'armor') dmg *= 0.75;
+      if (by && !by.me && b.me) dmg *= BB_DIFF[BA.diff].dmg;
       b.hp -= dmg; b.hitT = 0.12;
-      if (by && by !== b) by.dealt += dmg;
+      if (by && by !== b) {
+        by.dealt += dmg;
+        if (by.me && by.hitCd <= 0 && by.hits < BB.SPEC_HITS) { // every hit you land charges your STUN
+          by.hits++; by.hitCd = 0.6;
+          if (by.hits === BB.SPEC_HITS) { toast(`⚡ STUN READY! PRESS ${isTouch ? '⚡' : 'E'}!`, 1.6); SFX.blip(400); }
+        }
+        if (!by.me && b.me && by.ai.coolHit <= 0) { by.ai.retreat = BB_DIFF[BA.diff].backOff; by.ai.coolHit = by.ai.retreat + 2.5; }
+      }
       if (b.hp <= 0) bbKO(b, 'KNOCKED OUT');
     }
     function bbKO(b, why) {
@@ -5431,6 +5616,14 @@
     }
     function bbFallOff(b, why) {
       if (b.fall) return;
+      if (b.me && why === 'EDGE' && !b.bumped && b.alive) { // the edge bumper saves you once
+        b.bumped = true;
+        const d = Math.hypot(b.x, b.z) || 1, ux = b.x / d, uz = b.z / d, R = BA.arena.shape === 'island' ? jiEdge(b.x, b.z) : BA.arena.R;
+        b.x = ux * (R - 2.5); b.z = uz * (R - 2.5); b.vx = -ux * 12; b.vz = -uz * 12; b.vy = 5; b.y = 0.01; b.willFlip = false; b.wash = false;
+        SFX.flip(); burst(b.x, 0.8, b.z, '#fde047', 16, 6, 0.5, 0.18, 1, 8);
+        bigMsg('BOING! EDGE BUMPER (ONLY ONCE!)', 1.6, 'small');
+        return;
+      }
       b.fall = true; b.vy = Math.min(b.vy, 2);
       bigMsg(b.me ? (why === 'PIT' ? 'YOU FELL IN THE PIT!' : 'RING OUT!') : `${b.name}: ${why === 'PIT' ? 'INTO THE PIT!' : 'RING OUT!'}`, 1.8, 'small');
       SFX.zap();
@@ -5446,13 +5639,13 @@
       a.firing = false;
       if (a.wpn === 'flame') a.fuel = Math.min(100, a.fuel + dt * 16);
       if (!canUse) return;
-      const [fx, fz] = bbF(a);
+      const [fx, fz] = bbF(a), RE = a.me ? BB.REACH : 1;
       if (a.wpn === 'saw') {
         if (press && a.cd <= 0) { a.rev = 2; a.cd = 4.5; SFX.rev(); }
         const dps = a.rev > 0 ? 20 : 9;
         for (const b of bbTargets(a)) {
           const [f, s] = bbLocal(a, b);
-          if (f > 0.5 && f < 3.6 && Math.abs(s) < 1.5 && b.y < 1.5) {
+          if (f > 0.5 && f < 3.6 * RE && Math.abs(s) < 1.5 * RE && b.y < 1.5) {
             bbHurt(b, dps * dt, a); b.vx += fx * dt * 6; b.vz += fz * dt * 6;
             if (Math.random() < 0.7) burst(a.x + fx * 2.4, 0.9, a.z + fz * 2.4, Math.random() < 0.5 ? '#fde047' : '#fff7ed', 2, 6, 0.25, 0.1, 1, 12);
             if (BA.sfxT <= 0 && (a.me || b.me)) { SFX.grind(); BA.sfxT = 0.14; }
@@ -5464,13 +5657,13 @@
           a.hit = true; SFX.slam();
           const hx = a.x + fx * 3, hz = a.z + fz * 3;
           burst(hx, 0.3, hz, '#d6d3d1', 10, 5, 0.4, 0.2, 0, 12);
-          for (const b of bbTargets(a)) { const [f, s] = bbLocal(a, b); if (f > 0.4 && f < 4.4 && Math.abs(s) < 1.8) { bbHurt(b, 18, a); b.stun = Math.max(b.stun, 0.75); b.vy = 3.5; b.y = 0.01; burst(b.x, 1.4, b.z, '#fde047', 12, 6, 0.4, 0.16, 1, 10); } }
+          for (const b of bbTargets(a)) { const [f, s] = bbLocal(a, b); if (f > 0.4 && f < 4.4 * RE && Math.abs(s) < 1.8 * RE) { bbHurt(b, 18, a); b.stun = Math.max(b.stun, 0.75); b.vy = 3.5; b.y = 0.01; burst(b.x, 1.4, b.z, '#fde047', 12, 6, 0.4, 0.16, 1, 10); } }
         }
       } else if (a.wpn === 'flame') {
         if (hold && a.fuel > 4) {
           a.firing = true; a.fuel -= dt * 34;
           if (Math.random() < dt * 40) parts.push({ x: a.x + fx * 1.9, y: 1.1, z: a.z + fz * 1.9, vx: fx * 13 + rand(-2, 2), vy: rand(0, 2), vz: fz * 13 + rand(-2, 2), life: 0.45, max: 0.45, c: Math.random() < 0.4 ? '#fde047' : Math.random() < 0.5 ? '#f97316' : '#ef4444', s: rand(0.5, 0.9), g: 1, grav: -3 });
-          for (const b of bbTargets(a)) { const [f, s] = bbLocal(a, b); if (f > 0.5 && f < 6.8 && Math.abs(s) < 0.6 + f * 0.4) { bbHurt(b, 9 * dt, a); b.burn = Math.max(b.burn, 1.6); } }
+          for (const b of bbTargets(a)) { const [f, s] = bbLocal(a, b); if (f > 0.5 && f < 6.8 * RE && Math.abs(s) < (0.6 + f * 0.4) * RE) { bbHurt(b, 9 * dt, a); b.burn = Math.max(b.burn, 1.6); } }
           if (BA.sfxT <= 0 && a.me) { SFX.flame(); BA.sfxT = 0.2; }
         }
       } else if (a.wpn === 'flipper') {
@@ -5479,7 +5672,7 @@
           SFX.flip();
           for (const b of bbTargets(a)) {
             const [f, s] = bbLocal(a, b);
-            if (f > 0.3 && f < 3.6 && Math.abs(s) < 1.8 && b.y < 0.6) {
+            if (f > 0.3 && f < 3.6 * RE && Math.abs(s) < 1.8 * RE && b.y < 0.6) {
               b.vy = 13 + Math.random() * 2; b.y = 0.05; b.vx += fx * 7; b.vz += fz * 7; b.spinY = (Math.random() < 0.5 ? -1 : 1) * 9; b.willFlip = Math.random() < 0.6;
               bbHurt(b, 9, a); burst(b.x, 0.6, b.z, '#e5e7eb', 10, 5, 0.4, 0.16, 0, 12);
               if (a.me || b.me) bigMsg(b.me ? 'FLIPPED!' : 'FLIP!', 0.9, 'small');
@@ -5495,20 +5688,21 @@
       let vf = b.vx * fx + b.vz * fz, vl = b.vx * rx + b.vz * rz;
       if (b.y < 0.3 && !b.fall) {
         vl *= Math.exp(-dt * 7);
-        const maxS = BB.MAXS * (b.gad === 'armor' ? 0.86 : 1) * (b.me ? 1 : 0.92) * (b.burn > 0 ? 0.85 : 1);
+        const maxS = BB.MAXS * (b.gad === 'armor' ? 0.86 : b.gad === 'turbo' ? 1.12 : 1) * (b.me ? 1 : BB_DIFF[BA.diff].speed) * (b.burn > 0 ? 0.85 : 1);
         if (b.dash > 0) { vf += (26 - vf) * Math.min(1, dt * 8); }
         else if (ctl) { const target = clamp(throttle, -0.7, 1) * maxS; vf += clamp(target - vf, -32 * dt, 26 * dt); }
         else vf *= Math.exp(-dt * 3);
-        if (ctl) b.yaw -= clamp(steer, -1, 1) * (b.dash > 0 ? 1.2 : 3.1) * dt;
+        if (ctl) b.yaw -= clamp(steer, -1, 1) * (b.me && !BA.autoMe ? 5.2 : BB_DIFF[BA.diff].turn) * dt;
         b.vx = fx * vf + rx * vl; b.vz = fz * vf + rz * vl;
       }
       b.dash = Math.max(0, b.dash - dt); b.dashCd = Math.max(0, b.dashCd - dt); b.bumpCd = Math.max(0, b.bumpCd - dt);
-      b.stun = Math.max(0, b.stun - dt); b.hitT = Math.max(0, b.hitT - dt);
+      b.stun = Math.max(0, b.stun - dt); b.hitT = Math.max(0, b.hitT - dt); b.hitCd = Math.max(0, b.hitCd - dt); b.safe = Math.max(0, b.safe - dt);
+      if (b.me) { if (b.stun > 0 || b.upside > 0) b.down = true; else if (b.down && b.y <= 0.01) { b.down = false; b.safe = 1.6; } } // a safe moment after being stunned or flipped
       if (b.burn > 0) { b.burn -= dt; bbHurt(b, 3 * dt, null); if (Math.random() < dt * 10) parts.push({ x: b.x + rand(-0.6, 0.6), y: 1.3, z: b.z + rand(-0.6, 0.6), vx: 0, vy: 3, vz: 0, life: 0.5, max: 0.5, c: '#f97316', s: 0.5, g: 1, grav: -2 }); }
       // in the air (flipped, bounced or falling)
       if (b.y > 0 || b.vy > 0 || b.fall) {
         b.vy -= 30 * dt; b.y += b.vy * dt; b.yaw += b.spinY * dt;
-        if (b.fall) { if (b.y < -2.5 && !b.splash) { b.splash = true; burst(b.x, -2.4, b.z, '#fb923c', 20, 7, 0.9, 0.4, 1, 12); } if (b.y < -8) b.gone = true; }
+        if (b.fall) { if (b.y < -2.5 && !b.splash) { b.splash = true; burst(b.x, -2.4, b.z, BA.arena.shape === 'island' ? '#e0f2fe' : '#fb923c', 20, 7, 0.9, 0.4, 1, 12); } if (b.y < -8) b.gone = true; }
         else if (b.y <= 0) {
           const hard = b.vy < -9; b.y = 0; b.vy = 0; b.spinY = 0;
           if (hard) { bbHurt(b, 7, null); SFX.clunk(); burst(b.x, 0.3, b.z, '#a8a29e', 10, 4, 0.5, 0.25, 0, 10); }
@@ -5527,10 +5721,10 @@
         if (Math.abs(b.x) > L) { b.x = Math.sign(b.x) * L; b.vx *= -0.4; }
         if (Math.abs(b.z) > L) { b.z = Math.sign(b.z) * L; b.vz *= -0.4; }
       } else {
-        const d = Math.hypot(b.x, b.z), ux = b.x / (d || 1), uz = b.z / (d || 1), out = b.vx * ux + b.vz * uz;
-        if (d > A.R - 0.5) {
-          if (b.y > 0.4 || out > 10.5 || d > A.R + 0.5) bbFallOff(b, 'EDGE');
-          else { b.x = ux * (A.R - 0.5); b.z = uz * (A.R - 0.5); if (out > 0) { b.vx -= ux * out * 1.3; b.vz -= uz * out * 1.3; } }
+        const d = Math.hypot(b.x, b.z), ux = b.x / (d || 1), uz = b.z / (d || 1), out = b.vx * ux + b.vz * uz, R = A.shape === 'island' ? jiEdge(b.x, b.z) : A.R;
+        if (d > R - 0.5) {
+          if (b.y > 0.4 || out > 10.5 || d > R + 0.5 || b.wash) bbFallOff(b, 'EDGE');
+          if (!b.fall) { const R2 = A.shape === 'island' ? jiEdge(b.x, b.z) : R, d2 = Math.hypot(b.x, b.z); if (d2 > R2 - 0.5) { b.x = ux * (R2 - 0.5); b.z = uz * (R2 - 0.5); if (out > 0) { b.vx -= ux * out * 1.3; b.vz -= uz * out * 1.3; } } }
         }
         if (BA.pitOpen && d < 4.4 && b.y < 0.5) bbFallOff(b, 'PIT');
       }
@@ -5558,7 +5752,7 @@
         if (a.bumpCd <= 0 || b.bumpCd <= 0) {
           a.bumpCd = b.bumpCd = 0.35;
           const base = Math.max(0, rel - 7) * 0.7;
-          const dmgTo = (x, y) => base * (x.dash > 0 ? 2.4 : 1) + (x.gad === 'spikes' ? rel * 0.5 : 0);
+          const dmgTo = (x, y) => base * (x.gad === 'turbo' ? 1.4 : 1) + (x.gad === 'spikes' ? rel * 0.5 : 0);
           if (a.alive) bbHurt(b, dmgTo(a, b), a); if (b.alive) bbHurt(a, dmgTo(b, a), b);
           if (rel > 5) { SFX.clunk(); burst((a.x + b.x) / 2, 1, (a.z + b.z) / 2, '#fde047', 6, 5, 0.3, 0.12, 1, 10); }
         }
@@ -5566,53 +5760,64 @@
     }
     // ---------- the bots' brains ----------
     function bbAI(b, dt) {
-      const ai = b.ai;
-      ai.t -= dt;
+      const ai = b.ai, D = BB_DIFF[BA.diff], A = BA.arena;
+      ai.t -= dt; ai.rt -= dt; ai.retreat = Math.max(0, ai.retreat - dt); ai.coolHit = Math.max(0, ai.coolHit - dt);
       const foes = bbTargets(b);
-      if (!foes.length) return [0, 0, false, false, false];
-      if (ai.t <= 0 || !ai.target || !ai.target.alive || ai.target.fall) {
-        ai.t = 1.5 + Math.random() * 1.5;
-        const scored = foes.map((f) => [f, Math.hypot(f.x - b.x, f.z - b.z) - (f.me ? 2 : 0) - (1 - f.hp / f.max) * 6 + Math.random() * 6]).sort((p, q) => p[1] - q[1]);
-        ai.target = scored[0][0];
-      }
-      const T = ai.target, [f, s, d] = bbLocal(b, T);
-      const [fx, fz] = bbF(b);
+      if (!foes.length) return [0, 0, false, false];
       // stuck? back up and turn
       const sp = Math.hypot(b.vx, b.vz);
-      if (ai.back > 0) { ai.back -= dt; return [ai.turn, -1, false, false, false]; }
+      if (ai.back > 0) { ai.back -= dt; return [ai.turn, -1, false, false]; }
       ai.stuck = sp < 1.2 && b.stun <= 0 && b.upside <= 0 ? ai.stuck + dt : 0;
       if (ai.stuck > 1.1) { ai.stuck = 0; ai.back = 0.7; ai.turn = Math.random() < 0.5 ? -1 : 1; }
-      // where to go: straight at the target (keep some distance with the flamethrower), unless that is dangerous
-      const want = Math.atan2(-(T.x - b.x), -(T.z - b.z));
-      let goal = want;
-      const look = (a, k) => bbDanger(b.x - Math.sin(a) * k, b.z - Math.cos(a) * k);
-      if (look(goal, 3) || look(goal, 5.5)) {
-        for (const off of [0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) if (!look(want + off, 3) && !look(want + off, 5.5)) { goal = want + off; break; }
+      // pick a target: in a brawl the bots fight each other too, and only a couple at a time gang up on you
+      if (ai.t <= 0 || !ai.target || !ai.target.alive || ai.target.fall) {
+        ai.t = 1.5 + Math.random() * 1.5; ai.wob = (Math.random() * 2 - 1) * D.aimErr;
+        const onMe = BA.bots.filter((o) => o !== b && !o.me && o.alive && o.ai.target === BA.me).length;
+        const scored = foes.map((f) => { const d = Math.hypot(f.x - b.x, f.z - b.z); return [f, d + (f.me && !b.me ? D.meBias + onMe * 6 : 0) - (1 - f.hp / f.max) * 6 + Math.random() * 6 + (f.safe > 0 ? 10 : 0) + (A.key === 'island' && jiInWreck(f) && d > 8 ? 12 : 0)]; }).sort((p, q) => p[1] - q[1]);
+        ai.target = scored[0][0];
       }
-      if (bbDanger(b.x, b.z)) { const c = BA.arena.shape === 'round' ? Math.atan2(b.x, b.z) : goal; goal = BA.arena.shape === 'round' && Math.hypot(b.x, b.z) > 10 ? c : goal; }
-      const err = angWrap(goal - b.yaw);
-      let steer = clamp(-err * 2.4, -1, 1), throttle = Math.abs(err) < 1.1 ? 1 : 0.25;
-      if (b.wpn === 'flame' && d < 4.2 && goal === want) throttle = -0.4;
-      if (b.wpn === 'saw' && d < 3.4 && goal === want) throttle = 0.5;
-      const inFront = f > 0.3 && Math.abs(s) < 1.7;
-      const press = (b.wpn === 'hammer' && inFront && f < 4.2) || (b.wpn === 'flipper' && inFront && f < 3.4) || (b.wpn === 'saw' && inFront && f < 3.4 && Math.random() < 0.05);
-      const hold = b.wpn === 'flame' && f > 0.4 && f < 6.5 && Math.abs(s) < 0.4 + f * 0.4;
-      const gad = b.gad === 'turbo' && Math.abs(err) < 0.2 && d > 6 && d < 15 && goal === want && !bbDanger(b.x + fx * 8, b.z + fz * 8);
-      return [steer, throttle, press, hold, gad];
+      // think (on Easy the bots think slower, aim worse and miss more)
+      if (ai.rt <= 0) {
+        ai.rt = D.react * (0.6 + Math.random() * 0.8);
+        const T = ai.target, [f, s, d] = bbLocal(b, T), [fx, fz] = bbF(b);
+        let tx = T.x, tz = T.z, seek = false;
+        if (b.hp / b.max < 0.45) for (const w of BA.wr) { const dw = Math.hypot(w.x - b.x, w.z - b.z); if (dw < 30 && dw < d + 10) { tx = w.x; tz = w.z; seek = true; break; } }
+        const want = Math.atan2(-(tx - b.x), -(tz - b.z)) + (seek ? 0 : ai.wob), base = ai.retreat > 0 && !seek ? want + Math.PI : want;
+        let goal = base;
+        const look = (a, k) => bbDanger(b.x - Math.sin(a) * k, b.z - Math.cos(a) * k);
+        if (look(goal, 3) || look(goal, 5.5)) {
+          for (const off of [0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) if (!look(base + off, 3) && !look(base + off, 5.5)) { goal = base + off; break; }
+        }
+        if (bbDanger(b.x, b.z) && A.shape !== 'box' && Math.hypot(b.x, b.z) > 10) goal = Math.atan2(b.x, b.z);
+        let thr = 1;
+        const chasing = !seek && ai.retreat <= 0 && goal === base;
+        if (chasing && b.wpn === 'flame' && d < 4.2) thr = -0.4;
+        if (chasing && b.wpn === 'saw' && d < 3.4) thr = 0.5;
+        const inFront = f > 0.3 && Math.abs(s) < 1.7, calm = ai.retreat <= 0;
+        let press = calm && ((b.wpn === 'hammer' && inFront && f < 4.2) || (b.wpn === 'flipper' && inFront && f < 3.4) || (b.wpn === 'saw' && inFront && f < 3.4 && Math.random() < 0.12));
+        if (press && Math.random() < D.miss) press = false;
+        ai.goal = goal; ai.thr = thr; ai.press = ai.press || press; ai.near = d; ai.chase = chasing;
+        ai.hold = calm && b.wpn === 'flame' && f > 0.4 && f < 6.5 && Math.abs(s) < 0.4 + f * 0.4 && Math.random() > D.miss * 0.5;
+      }
+      if (ai.chase) { const T = ai.target; ai.goal = Math.atan2(-(T.x - b.x), -(T.z - b.z)) + ai.wob; } // keep facing the target between thoughts
+      const err = angWrap(ai.goal - b.yaw), close = ai.chase && ai.near < 6.5;
+      const press = ai.press; ai.press = false;
+      return [clamp(-err * 2.4, -1, 1), Math.abs(err) < (close ? 0.45 : 1.1) ? ai.thr : Math.min(ai.thr, close ? 0.15 : 0.25), press, ai.hold];
     }
     // ---------- flow ----------
     function startBattle(arenaKey, mode, wpn, gad) {
       BA.arena = ARENAS[arenaKey] || ARENAS.junk; BA.mode = mode || BA.mode; BA.wpn = wpn || BA.wpn; BA.gad = gad || BA.gad;
       G.scene = 'battle';
       cam.look = BA.arena.look;
-      S.reset(); const r = seeded(arenaKey === 'pit' ? 31 : 17);
-      (BA.arena.key === 'pit' ? buildPitArena : buildJunkArena)(S, r);
+      S.reset(); const r = seeded(arenaKey === 'pit' ? 31 : arenaKey === 'island' ? 57 : 17);
+      ({ pit: buildPitArena, island: buildIslandArena }[BA.arena.key] || buildJunkArena)(S, r);
       S.dirty = true;
       SFX.music('battle');
       showOnly(); setHud(false); parts.length = 0;
       BA.t = 0; BA.koOrder = []; BA.pitOpen = false; BA.endT = 0; BA.winner = null; BA.sfxT = 0; BA.hz = bbHazards();
-      const n = BA.mode === '1v1' ? 2 : 4, W = Object.keys(WEAPONS), Gd = Object.keys(GADGETS);
-      const foes = RIVALS.slice().sort(() => Math.random() - 0.5).slice(0, n - 1);
+      BA.time = BA.arena.time || BB.TIME; BA.wr = []; BA.wrT = 7; BA.wave = BA.arena.key === 'island' ? { t: -1, next: 9, a: 0 } : null;
+      const n = BA.arena.bots || (BA.mode === '1v1' ? 2 : 4), W = Object.keys(WEAPONS), Gd = Object.keys(GADGETS);
+      const foes = RIVALS.slice().sort(() => Math.random() - 0.5).concat(BRAWL_EXTRA).slice(0, n - 1);
       const used = [BA.wpn];
       BA.bots = [bbMake({ name: 'YOU', body: '#38bdf8' }, 0, n, true, BA.wpn, BA.gad)];
       foes.forEach((o, k) => {
@@ -5621,34 +5826,34 @@
       });
       BA.me = BA.bots[0];
       G.mode = 'intro'; cutShot = 'arena';
-      const vs = BA.bots.slice(1).map((b) => `${b.name} (${WEAPONS[b.wpn].name})`).join(n === 2 ? '' : ', ');
-      const haz = BA.arena.key === 'junk' ? 'Watch out for the floor SAWS that pop up in the middle (they glow red first) and the corner SMASHERS!' : 'There are NO walls here: push a bot over the edge into the lava and it is OUT. The FLAME JETS fire in a circle, and at 40 seconds the PIT in the middle opens!';
+      const vs = n > 4 ? 'FIVE very cranky bots' : BA.bots.slice(1).map((b) => `${b.name} (${WEAPONS[b.wpn].name})`).join(n === 2 ? '' : ', ');
+      const joke = { junk: 'Mind the floor saws and the corner smashers. I just had them polished.', pit: 'No walls, lots of lava. Try not to become soup.', island: 'Big waves, a spooky shipwreck, and five bots who can\'t swim. Neither can you, by the way.' }[BA.arena.key];
       runDialog([
-        { who: 'announcer', mood: 'gold', shot: 'arena', text: `Welcome to BOT BRAWL, live from the ${BA.arena.name}! ${n === 2 ? 'ONE ON ONE' : 'A FOUR-BOT FREE-FOR-ALL'}: GARBAGE BOT with the ${WEAPONS[BA.wpn].name} versus ${vs}!` },
-        { who: 'boss', shot: 'foe', text: `Knock out ${n === 2 ? 'your opponent' : 'every other bot'} to win. If time runs out, the bot with the most health left wins. ${haz}` },
-        { who: 'circuits', mood: 'good', shot: 'me', text: `${WEAPONS[BA.wpn].icon} ${WEAPONS[BA.wpn].tip} ${GADGETS[BA.gad].icon} ${GADGETS[BA.gad].tip} ` + (isTouch ? 'Steer and drive with the stick. ATTACK is the blue button' + (BA.gad === 'turbo' ? ', TURBO the purple one.' : '.') : 'Drive: W/S, turn: A/D. ATTACK: Space' + (BA.gad === 'turbo' ? ', TURBO: E or Shift.' : '.')) },
-        { who: 'boss', shot: 'arena', text: 'Bots... ready... BRAWL!' }
+        { who: 'announcer', mood: 'gold', shot: 'arena', text: `Welcome to BOT BRAWL, live from ${BA.arena.name}! ${n === 2 ? 'ONE ON ONE' : n > 4 ? 'A SIX-BOT ISLAND BRAWL' : 'A FOUR-BOT FREE-FOR-ALL'}: GARBAGE BOT with the ${WEAPONS[BA.wpn].name} versus ${vs}!` },
+        { who: 'boss', shot: 'foe', text: `${joke} Bots... ready... BRAWL!` }
       ], battleBegin);
     }
     function battleBegin() {
       G.mode = 'countdown'; BA.count = 3.6; BA.lastCount = 5; cutShot = null;
       setHud(true, false, true);
-      ui.item.classList.toggle('hidden', !isTouch || BA.gad !== 'turbo');
-      ui.item.textContent = '🚀';
+      ui.minimap.classList.toggle('hidden', BA.arena.key !== 'island'); ui.minimap.classList.add('bt');
       battleHud();
     }
     function battleHud() {
-      const me = BA.me, left = Math.max(0, BB.TIME - BA.t);
+      const me = BA.me, left = Math.max(0, BA.time - BA.t);
       ui.pillALbl.textContent = 'TIME'; ui.pillAVal.textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
       ui.pillA.classList.toggle('warn', left < 15 && G.mode === 'play');
       const W = WEAPONS[me.wpn];
-      ui.itemLbl.textContent = W.name + (me.gad === 'turbo' ? ' · 🚀' + (me.dashCd > 0 ? Math.ceil(me.dashCd) : 'READY') : '');
+      const rdy = me.hits >= BB.SPEC_HITS;
+      ui.itemLbl.textContent = W.name + (rdy ? ' · ⚡READY!' : ` · ⚡${me.hits}/${BB.SPEC_HITS}`);
+      ui.item.textContent = rdy ? '⚡' : `${me.hits}/${BB.SPEC_HITS}`; ui.item.classList.toggle('empty', !rdy);
       const ready = me.wpn === 'flame' ? me.fuel / 100 : me.wpn === 'saw' ? (me.rev > 0 ? 1 : 1 - me.cd / 4.5) : 1 - me.cd / (me.wpn === 'hammer' ? 1.5 : 2);
       ui.itemVal.textContent = W.icon + ' ' + (me.wpn === 'flame' ? `FUEL ${Math.round(me.fuel)}%` : me.wpn === 'saw' && me.rev > 0 ? 'REVVED!' : me.cd > 0 ? 'RELOADING' : 'READY');
       ui.meterBar.style.width = `${Math.round(clamp(ready, 0, 1) * 100)}%`;
       ui.board.innerHTML = BA.bots.map((b) => `<div class="lb-row ${b.me ? 'me' : ''}"><span><span class="lb-dot" style="background:${b.color}"></span>${b.name} ${WEAPONS[b.wpn].icon}</span><span>${b.alive ? Math.ceil(b.hp) : (b.out === 'KNOCKED OUT' ? '💥KO' : '🌋OUT')}</span></div>` +
         `<div class="hpbar"><i style="width:${Math.round((100 * b.hp) / b.max)}%;background:${b.hp / b.max > 0.5 ? '#84cc16' : b.hp / b.max > 0.25 ? '#facc15' : '#ef4444'}"></i></div>`).join('');
       ui.stun.classList.toggle('cd', me.cd > 0 && me.wpn !== 'flame');
+      if (BA.arena.key === 'island') bbMinimap();
     }
     function battleUpdate(dt, now) {
       BA.sfxT -= dt;
@@ -5661,24 +5866,33 @@
       }
       const live = G.mode === 'play' || G.mode === 'end';
       if (live) BA.t += dt;
-      if (live) bbHazTick(dt);
+      if (live) { bbHazTick(dt); jiWaveTick(dt); if (G.mode === 'play') bbWrenchTick(dt); }
       for (const b of BA.bots) {
-        let steer = 0, throttle = 0, press = false, hold = false, gad = false;
+        let steer = 0, throttle = 0, press = false, hold = false, special = false;
         if (G.mode === 'play' && b.alive) {
           if (b.me && !BA.autoMe) { // (BA.autoMe lets the AI drive you, for tests)
-            steer = input.sx; throttle = -input.sy;
-            if (input.keys.KeyA || input.keys.ArrowLeft) steer -= 1;
-            if (input.keys.KeyD || input.keys.ArrowRight) steer += 1;
-            if (input.keys.KeyW || input.keys.ArrowUp) throttle = 1;
-            if (input.keys.KeyS || input.keys.ArrowDown) throttle = -1;
-            if (throttle < 0) steer = -steer; // reversing turns like a car
-            press = input.stunPressed; hold = !!(input.keys.Space || input.stunHeld); gad = input.itemPressed;
-          } else [steer, throttle, press, hold, gad] = bbAI(b, dt);
+            // point the stick (or arrows / WASD) where you want to go: up is always up the screen.
+            // Keys drive on their own; on touch the GAS button drives.
+            let dx = input.sx, dz = input.sy, kb = false;
+            if (input.keys.KeyA || input.keys.ArrowLeft) { dx -= 1; kb = true; }
+            if (input.keys.KeyD || input.keys.ArrowRight) { dx += 1; kb = true; }
+            if (input.keys.KeyW || input.keys.ArrowUp) { dz -= 1; kb = true; }
+            if (input.keys.KeyS || input.keys.ArrowDown) { dz += 1; kb = true; }
+            if (Math.hypot(dx, dz) > 0.25) {
+              const err = angWrap(Math.atan2(-dx, -dz) - b.yaw);
+              steer = clamp(-err * 3, -1, 1);
+              throttle = kb || input.gas ? (Math.abs(err) > 1.3 ? 0.3 : 1) : 0;
+            } else throttle = input.gas ? 1 : 0;
+            press = input.stunPressed; hold = !!(input.keys.Space || input.stunHeld); special = input.itemPressed;
+          } else {
+            [steer, throttle, press, hold] = bbAI(b, dt);
+            special = b.me && b.hits >= BB.SPEC_HITS && bbTargets(b).some((o) => Math.hypot(o.x - b.x, o.z - b.z) < 6);
+          }
         }
-        if (gad && b.gad === 'turbo' && b.dashCd <= 0 && b.alive && b.stun <= 0 && b.upside <= 0) { b.dash = 0.6; b.dashCd = 4; SFX.dash(); }
+        if (special) bbSpecial(b);
         bbDrive(b, steer, throttle, dt);
         bbAttack(b, press, hold, dt);
-        if (b.dash > 0 && Math.random() < 0.8) { const [fx, fz] = bbF(b); parts.push({ x: b.x - fx * 1.8, y: 1, z: b.z - fz * 1.8, vx: -fx * 6, vy: 1, vz: -fz * 6, life: 0.3, max: 0.3, c: Math.random() < 0.5 ? '#38bdf8' : '#e0f2fe', s: 0.5, g: 1, grav: 0 }); }
+        if (b.gad === 'turbo' && b.alive && Math.hypot(b.vx, b.vz) > 10 && Math.random() < 0.3) { const [fx, fz] = bbF(b); parts.push({ x: b.x - fx * 1.8, y: 1, z: b.z - fz * 1.8, vx: -fx * 6, vy: 1, vz: -fz * 6, life: 0.3, max: 0.3, c: Math.random() < 0.5 ? '#38bdf8' : '#e0f2fe', s: 0.5, g: 1, grav: 0 }); }
         if (!b.alive && !b.fall && Math.random() < dt * 5) parts.push({ x: b.x + rand(-0.5, 0.5), y: 1.2, z: b.z + rand(-0.5, 0.5), vx: rand(-0.3, 0.3), vy: 2.5, vz: rand(-0.3, 0.3), life: 2, max: 2, c: [0.2, 0.2, 0.2], s: 1, g: 0, grav: -0.4 });
       }
       bbCollide();
@@ -5686,9 +5900,9 @@
       // the end
       if (G.mode === 'play') {
         const alive = BA.bots.filter((b) => b.alive);
-        if (alive.length <= 1 || !BA.me.alive || BA.t >= BB.TIME) {
+        if (alive.length <= 1 || !BA.me.alive || BA.t >= BA.time) {
           G.mode = 'end'; BA.endT = 2.6;
-          if (BA.t >= BB.TIME && alive.length > 1) { bigMsg("TIME! JUDGES' DECISION", 2.4, 'small'); SFX.whistle(); }
+          if (BA.t >= BA.time && alive.length > 1) { bigMsg("TIME! JUDGES' DECISION", 2.4, 'small'); SFX.whistle(); }
           else if (alive.length === 1) { bigMsg(alive[0].me ? 'YOU WIN!' : `${alive[0].name} WINS!`, 2.4, 'small'); (alive[0].me ? SFX.win : SFX.lose)(); }
         }
       } else if (G.mode === 'end') { BA.endT -= dt; if (BA.endT <= 0) battleResults(); }
@@ -5698,15 +5912,16 @@
     function battleCamera(dt) {
       const me = BA.me, k = Math.min(1, dt * 3);
       if (G.mode === 'intro' || G.mode === 'result') {
-        const A = BA.arena, big = A.shape === 'box' ? A.half : A.R;
+        const A = BA.arena, big = A.shape === 'box' ? A.half : A.shape === 'island' ? 52 : A.R;
         if (cutShot === 'arena' || cutShot === 'result') { const a = G.t * 0.12; return camTo([Math.cos(a) * big * 1.5, big * 0.95, Math.sin(a) * big * 1.5], [0, 0, 0], Math.min(1, dt * 1.5)); }
         const who = cutShot === 'foe' ? BA.bots[1] : me, [fx, fz] = bbF(who);
         return camTo([who.x + fx * 7 + 1.5, 3.2, who.z + fz * 7], [who.x, 1.2, who.z], k);
       }
       let t = me;
       if (!me.alive || me.gone) { const al = BA.bots.filter((b) => b.alive); if (al.length) t = al[0]; }
-      const [fx, fz] = bbF(t), a = canvas.width / Math.max(1, canvas.height), dist = a < 0.8 ? 14 : 12;
-      camTo([t.x - fx * dist, 9 + (a < 0.8 ? 2 : 0), t.z - fz * dist], [t.x + fx * 4, 0.5, t.z + fz * 4], Math.min(1, dt * 5));
+      // the camera always looks north, so "up" on the stick is always up the screen
+      const a = canvas.width / Math.max(1, canvas.height), big = BA.arena.key === 'island' ? 1.15 : 1, h = (a < 0.8 ? 32 : 17) * big, back = (a < 0.8 ? 20 : 12) * big;
+      camTo([t.x, h, t.z + back], [t.x, 0.5, t.z - 3], Math.min(1, dt * 5));
     }
     function battleResults() {
       G.mode = 'result'; setHud(false); cutShot = 'result';
@@ -5759,7 +5974,7 @@
         box(0, 0.2, 1.45, 2.3, 0.14, 1.0, metal); box(0, 0.12, 1.95, 2.3, 0.1, 0.3, '#facc15');
         if (up > 0.05) { box(0, 0.3 + up * 0.8, 1.2, 2.2, 0.14, 0.9, '#cbd5e1'); box(0, 0.4 + up * 1.6, 1.0, 2.2, 0.14, 0.9, '#cbd5e1'); box(0, 0.2 + up * 0.6, 0.8, 0.3, up * 1.4, 0.3, '#52525b'); }
       }
-      if (b.gad === 'turbo') for (const sd of [-0.55, 0.55]) { box(sd, 0.95, -1.15, 0.35, 0.35, 0.7, '#71717a'); if (b.dash > 0) box(sd, 0.95, -1.65, 0.3, 0.3, 0.5, '#7dd3fc', yaw, 1); }
+      if (b.gad === 'turbo') for (const sd of [-0.55, 0.55]) { box(sd, 0.95, -1.15, 0.35, 0.35, 0.7, '#71717a'); if (!dead && Math.hypot(b.vx, b.vz) > 9) box(sd, 0.95, -1.65, 0.3, 0.3, 0.5, '#7dd3fc', yaw, 1); }
       else if (b.gad === 'armor') { for (const sd of [-1.3, 1.3]) box(sd, 0.55, 0, 0.25, 0.75, 2.1, dead ? '#292524' : '#6b7280'); box(0, 0.55, -1.3, 2.1, 0.75, 0.25, dead ? '#292524' : '#6b7280'); }
       else if (b.gad === 'spikes') for (let k = 0; k < 8; k++) { const a = (k / 8) * 6.28 + 0.39, ca = Math.cos(a), sa = Math.sin(a); w.put(b.x + ca * 1.5, y + 0.5, b.z + sa * 1.5, 0.25, 0.25, 0.75, '#e5e7eb', Math.PI / 2 - a); w.put(b.x + ca * 1.95, y + 0.5, b.z + sa * 1.95, 0.14, 0.14, 0.3, '#f5f5f4', Math.PI / 2 - a); }
       // a floating health bar that faces the camera
@@ -5768,6 +5983,8 @@
         w.put(b.x, y + 3.3, b.z, W + 0.2, 0.45, 0.1, '#111', fy);
         w.put(b.x - ux * (W * (1 - hpF)) / 2 + dx * 0.004, y + 3.3, b.z - uz * (W * (1 - hpF)) / 2 + dz * 0.004, W * hpF, 0.3, 0.14, hpF > 0.5 ? '#84cc16' : hpF > 0.25 ? '#facc15' : '#ef4444', fy, 0.8);
         if (b.me) w.put(b.x, y + 3.9, b.z, 0.4, 0.4, 0.4, '#38bdf8', now * 0.004, 1);
+        if (b.safe > 0 && Math.floor(now / 90) % 2) for (let k = 0; k < 12; k++) { const a = (k / 12) * 6.28 + now * 0.003; w.put(b.x + Math.cos(a) * 2, y + 1.2, b.z + Math.sin(a) * 2, 0.3, 0.3, 0.3, '#a5f3fc', 0, 1); }
+        if (b.me && b.hits >= BB.SPEC_HITS) for (let k = 0; k < 6; k++) { const a = (k / 6) * 6.28 - now * 0.004; w.put(b.x + Math.cos(a) * 1.7, y + 2.6, b.z + Math.sin(a) * 1.7, 0.22, 0.22, 0.22, '#67e8f9', 0, 1); }
       }
     }
     function battleDraw(w, now) {
@@ -5793,6 +6010,30 @@
         if (open && !BA.pitOpen && Math.floor(now / 200) % 2) for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.28; w.put(Math.cos(a) * 5.4, 0.06, Math.sin(a) * 5.4, 0.9, 0.06, 0.9, '#ef4444', a, 1); }
         if (BA.pitOpen) w.put(0, -2.6, 0, 10, 0.2, 10, '#f97316', 0, 1);
       }
+      // repair wrenches
+      for (const wr of BA.wr) {
+        const yy = 1 + Math.sin(now * 0.004 + wr.x) * 0.25, rot = now * 0.002 + wr.z, pop = Math.min(1, wr.t * 3);
+        w.put(wr.x, yy, wr.z, 0.3 * pop, 0.3 * pop, 1.6 * pop, '#d4d4d8', rot, 0.4);
+        const [hx, hz] = [wr.x - Math.sin(rot) * 0.9, wr.z - Math.cos(rot) * 0.9];
+        w.put(hx, yy, hz, 0.8 * pop, 0.32 * pop, 0.3 * pop, '#d4d4d8', rot, 0.4); w.put(hx - Math.sin(rot) * 0.25 + Math.cos(rot) * 0.28, yy, hz - Math.cos(rot) * 0.25 - Math.sin(rot) * 0.28, 0.25 * pop, 0.32 * pop, 0.4 * pop, '#d4d4d8', rot, 0.4);
+        w.put(wr.x, 0.06, wr.z, 2.2, 0.06, 2.2, '#4ade80', now * 0.001, 0.8);
+      }
+      // the one-time edge bumper (glowing posts round the edge while you still have it)
+      const A = BA.arena, me = BA.me;
+      if (A.shape !== 'box' && me && me.alive && !me.bumped) for (let k = 0; k < 48; k++) { const a = (k / 48) * 6.2832 - Math.PI, rr = (A.shape === 'island' ? jiR(a) : A.R) - 0.25; w.put(Math.cos(a) * rr, 0.2, Math.sin(a) * rr, 0.5, 0.3, 0.5, '#fde047', 0, 0.7); }
+      // Junk Island: foam round the shore and the big wave
+      if (A.key === 'island') {
+        for (let k = 0; k < 64; k++) { const a = (k / 64) * 6.2832 - Math.PI, rr = jiR(a) + 1.2 + Math.sin(now * 0.002 + k * 0.7) * 0.8; w.put(Math.cos(a) * rr, -0.62, Math.sin(a) * rr, 1.6, 0.12, 4, '#f0f9ff', Math.PI / 2 - a, 0.3); }
+        const Wv = BA.wave;
+        if (Wv && Wv.t >= 0) {
+          const t = Wv.t, off = t < 2 ? 22 - t * 11 : t < 3.2 ? -((t - 2) / 1.2) * 9 : -9 + ((t - 3.2) / 1.3) * 12, hgt = t < 2 ? 0.6 + t * 0.9 : t < 3.2 ? 2.4 - (t - 2) * 1.6 : 0.4;
+          for (let k = -12; k <= 12; k++) {
+            const a = Wv.a + k * 0.07, rr = jiR(a) + off, fade = 1 - Math.abs(k) / 13;
+            w.put(Math.cos(a) * rr, -0.9 + hgt * fade * 0.5, Math.sin(a) * rr, 1.6, Math.max(0.2, hgt * fade), 3.4, t < 3.2 ? '#38bdf8' : '#7dd3fc', Math.PI / 2 - a, 0.2);
+            w.put(Math.cos(a) * (rr - 1), -0.9 + hgt * fade + 0.1, Math.sin(a) * (rr - 1), 1.2, 0.35, 3.4, '#f8fafc', Math.PI / 2 - a, 0.5);
+          }
+        }
+      }
       for (const b of BA.bots) drawBrawlBot(w, b, now);
     }
     // ---------- the setup screen ----------
@@ -5810,16 +6051,21 @@
           el.appendChild(b);
         }
       };
-      opt('bt-modes', [['1v1', '🤖⚔️🤖', '1 VS 1'], ['ffa', '🤖🤖🤖🤖', '4-BOT BRAWL']], BA.mode, (k) => (BA.mode = k));
+      BA.diff = save.brawlDiff || 'easy';
+      if (A.bots) opt('bt-modes', [['six', '🤖🤖🤖🤖🤖🤖', `${A.bots}-BOT ISLAND BRAWL`]], 'six', () => {});
+      else opt('bt-modes', [['1v1', '🤖⚔️🤖', '1 VS 1'], ['ffa', '🤖🤖🤖🤖', '4-BOT BRAWL']], BA.mode, (k) => (BA.mode = k));
+      opt('bt-diff', [['easy', '🙂', 'EASY'], ['normal', '😐', 'NORMAL'], ['hard', '😈', 'HARD']], BA.diff, (k) => { BA.diff = k; save.brawlDiff = k; writeSave(); });
       opt('bt-weapons', Object.entries(WEAPONS).map(([k, w]) => [k, w.icon, w.name]), BA.wpn, (k) => (BA.wpn = k));
       opt('bt-gadgets', Object.entries(GADGETS).map(([k, g]) => [k, g.icon, g.name]), BA.gad, (k) => (BA.gad = k));
       $('bt-tip').innerHTML = `<div>${WEAPONS[BA.wpn].icon} <b>${WEAPONS[BA.wpn].name}:</b> ${WEAPONS[BA.wpn].tip}</div><div>${GADGETS[BA.gad].icon} <b>${GADGETS[BA.gad].name}:</b> ${GADGETS[BA.gad].tip}</div>` +
-        `<div>• Win by knocking out ${BA.mode === '1v1' ? 'your opponent' : 'all 3 other bots'}. ${Math.floor(BB.TIME / 60)} minutes; if time runs out, the most health left wins.</div>` +
-        `<div>• Keys: <b>W/S</b> drive, <b>A/D</b> turn, <b>Space</b> ATTACK, <b>E</b> TURBO. On touch: the stick, 💥 ATTACK and 🚀.</div>`;
+        `<div>• Win by knocking out ${A.bots ? `all ${A.bots - 1} other bots` : BA.mode === '1v1' ? 'your opponent' : 'all 3 other bots'}. ${Math.floor((A.time || BB.TIME) / 60)} minutes; if time runs out, the most health left wins.</div>` +
+        `<div>• Land <b>3 hits</b> to charge your ⚡ <b>STUN</b>: it freezes every bot near you so you can get away. Grab 🔧 <b>wrenches</b> to repair.</div>` +
+        `<div>• Keys: <b>arrows / WASD</b> point your bot and drive, <b>Space</b> HIT, <b>E</b> STUN. On touch: point with the stick, hold <b>GAS</b>, tap 💥 HIT and ⚡ STUN.</div>`;
       showOnly(ui.battle);
     }
     $('card-bt-junk').addEventListener('click', () => openBattleSetup('junk'));
     $('card-bt-pit').addEventListener('click', () => openBattleSetup('pit'));
+    $('card-bt-island').addEventListener('click', () => openBattleSetup('island'));
     $('btn-bt-back').addEventListener('click', () => openMenu());
     $('btn-bt-go').addEventListener('click', () => { SFX.unlock(); startBattle(btArena); });
 
@@ -5907,11 +6153,14 @@
         <div>• <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
         <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet, 🟢 Bubble Shield (blocks one hit, lasts 12 s), 🔵 Mega Bubble (rare: blocks one hit, lasts until you're hit). Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>. Most points wins!</div>
-        <div>• Keys: <b>A/D</b> steer, <b>W</b> gas, <b>S</b> brake, <b>Space</b> STUN. On touch, gas is automatic.</div>
+        <div>• ⚡ <b>STUN</b> charges as you vacuum: after <b>30 pieces</b>, and with <b>10+ in your bag</b>, it zaps nearby bots and makes them spill their bags. Then it charges again.</div>
+        <div>• A <b>full bag</b> makes you go <b>half speed</b>. Dump it!</div>
+        <div>• Power-ups depend on your place: the leader gets weaker ones, last place gets the good stuff.</div>
+        <div>• Keys: <b>A/D</b> steer, <b>W</b> gas, <b>Space</b> STUN. On touch, gas is automatic.</div>
         <div>• Win to unlock <b>Board 3: the Aloha Island Grand Prix</b>.</div>` },
       island: { kicker: 'BOARD 3 · PROTOTYPE', title: 'ALOHA ISLAND GRAND PRIX', body: `
         <div>• Race <b>3 laps</b> around a giant tropical island against 3 garbage bots. <b>Mount Kaboom</b>, the volcano, smokes in the middle.</div>
-        <div>• Same rules as Trash City: follow the <b>yellow line</b> or get <b>ZAPPED</b> back to it. Your bag holds <b>20 pieces</b>.</div>
+        <div>• Same rules as Trash City (⚡ STUN after 30 pieces vacuumed, full bag = half speed): follow the <b>yellow line</b> or get <b>ZAPPED</b> back to it. Your bag holds <b>20 pieces</b>.</div>
         <div>• Empty your bag at the <b>4 DUMP STATIONS</b> on the beach side of the track (the last one is the PIT by the finish). <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
         <div>• Every <b>8 pieces dumped</b> earns a <b>POWER-UP</b>: 🛢️ Oil Spill, 📌 Tacks, 🍬 Gum Wad, 🧶 Hairball, 🎒 Bigger Bag, 🧲 Trash Magnet, 🟢 Bubble Shield, 🔵 Mega Bubble. Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>
