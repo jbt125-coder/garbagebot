@@ -4761,7 +4761,12 @@
         spill += b.bag; b.bag = 0;
       }
       for (let k = 0; k < 40; k++) { const a = (k / 40) * 6.28; parts.push({ x: me.x + Math.cos(a), y: 0.8, z: me.z + Math.sin(a), vx: Math.cos(a) * 26, vy: 0.5, vz: Math.sin(a) * 26, life: 0.45, max: 0.45, c: [0.4, 0.9, 1], s: 0.45, g: 1, grav: 0 }); }
-      toast(hit ? `⚡ ZAPPED ${hit} BOT${hit > 1 ? 'S' : ''}!${spill ? ` ${spill} PIECES SPILLED!` : ''}` : '⚡ STUN FIRED (NO BOTS NEAR)', 1.6);
+      // the zap shakes 5 pieces out of your own bag (behind you), so the trash turbo works again
+      const drop = Math.min(5, me.bag);
+      for (let k = 0; k < drop; k++) raceAddTrash(me.prog - rand(5, 12), clamp(me.lat + rand(-3, 3), -6.5, 6.5), false);
+      me.bag -= drop;
+      if (drop) burst(me.x, racerY(me) + 1.2, me.z, [0.85, 0.8, 0.5], 10, 4, 0.5, 0.18, 1, 6);
+      toast((hit ? `⚡ ZAPPED ${hit} BOT${hit > 1 ? 'S' : ''}!${spill ? ` ${spill} PIECES SPILLED!` : ''}` : '⚡ STUN FIRED (NO BOTS NEAR)') + (drop ? ` YOU DROPPED ${drop}: TURBO BACK ON!` : ''), 2);
     }
     function zapBack(me) {
       SFX.zap(); flash(); bigMsg('ZAP!', 1.1, 'zap');
@@ -6458,7 +6463,7 @@
         <div>• <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
         <div>• Smash a floating 💎 <b>ENERGY CRYSTAL</b> or dump <b>8 pieces</b> for a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet, 🟢 Bubble Shield (blocks one hit, lasts 12 s), 🔵 Mega Bubble (rare: blocks one hit, lasts until you're hit), 🚀 Turbo Boost (10 s), 🧨 Dynamite (throw it ahead, or hold S to drop it behind), 🌀 Warp (jump past the racer ahead), ☄️ Meteor Shower (rare: meteors rain on the leader; watch for the red shadows and dodge!). Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>. Most points wins!</div>
-        <div>• ⚡ <b>STUN</b> charges as you vacuum: after <b>30 pieces</b>, and with <b>10+ in your bag</b>, it zaps nearby bots and makes them spill their bags. Then it charges again.</div>
+        <div>• ⚡ <b>STUN</b> charges as you vacuum: after <b>30 pieces</b>, and with <b>10+ in your bag</b>, it zaps nearby bots and makes them spill their bags. It also shakes <b>5 pieces</b> out of your own bag, so your trash turbo works again. Then it charges again.</div>
         <div>• Every piece you vacuum gives a little <b>TRASH TURBO</b>, until your bag is full.</div>
         <div>• Power-ups depend on your place: the leader gets weaker ones, last place gets the good stuff.</div>
         <div>• Keys: <b>A/D</b> steer, <b>W</b> gas, <b>Space</b> STUN. On touch, gas is automatic.</div>
