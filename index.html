@@ -117,6 +117,13 @@
     .board-card .desc { font-size: 12px; line-height: 1.4; color: #d6d3d1; }
     .board-card.locked { opacity: 0.55; cursor: not-allowed; }
     .board-card.locked .name::after { content: ' 🔒'; }
+    .mode-card { text-align: center; padding: 16px 12px; }
+    .mode-card .big, .pick-card .big { font-size: 34px; line-height: 1.1; }
+    .mode-card .name { font-size: 28px; }
+    .pick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pick-card { text-align: center; }
+    .pick-card .desc { font-size: 11px; }
+    .rec { display: block; margin-top: 4px; font-size: 11px; font-weight: 800; color: #fde047; }
     .board-card.soon { opacity: 0.4; cursor: default; border-style: dashed; }
     .board-card.ready { border-color: #84cc16; box-shadow: 0 0 16px rgba(132, 204, 22, 0.35); }
     .menu-sep { margin-top: 16px; font-size: 11px; font-weight: 900; letter-spacing: 0.16em; color: #f43f5e; }
@@ -237,13 +244,37 @@
     </div>
   </section>
 
-  <!-- BOARD SELECT -->
-  <section id="menu-screen" class="panel-screen hidden" aria-label="Choose a board">
+  <!-- MODE SELECT: racing or battles -->
+  <section id="mode-screen" class="panel-screen hidden" aria-label="Choose a game">
     <div class="panel">
-      <div class="kicker">GARBAGE BOT · GAME BOARDS</div>
-      <h2>PICK YOUR MESS</h2>
+      <div class="kicker">GARBAGE BOT</div>
+      <h2>WHAT'S IT GONNA BE?</h2>
+      <button class="board-card ready mode-card" id="mode-race">
+        <div class="big">🏁</div>
+        <div class="name">BOT RACING</div>
+        <div class="desc">Race 3 garbage bots, vacuum trash, dump it at the stations and smash energy crystals for power-ups. Pick a track, roll a random one, or go for the CHAMPIONSHIP.</div>
+      </button>
+      <button class="board-card ready mode-card" id="mode-battle">
+        <div class="big">🥊</div>
+        <div class="name">BATTLE BOTS</div>
+        <div class="desc">Bolt a weapon onto your bot and fight in the arena: 1 vs 1, a 4-bot brawl, or 6 bots on Junk Island.</div>
+      </button>
+      <div class="row-btns"><button class="go-btn alt" id="btn-mode-back">← TITLE</button></div>
+    </div>
+  </section>
+
+  <!-- BOT RACING: random, championship, or pick a track -->
+  <section id="menu-screen" class="panel-screen hidden" aria-label="Choose a track">
+    <div class="panel">
+      <div class="kicker">GARBAGE BOT · BOT RACING</div>
+      <h2>PICK YOUR TRACK</h2>
+      <div class="pick-row">
+        <button class="board-card ready pick-card" id="btn-rand-track"><div class="big">🎲</div><div class="name">RANDOM TRACK</div><div class="desc" id="rand-desc">One of your unlocked tracks.</div></button>
+        <button class="board-card ready pick-card" id="btn-champ"><div class="big">🏆</div><div class="name">CHAMPIONSHIP</div><div class="desc" id="champ-desc">3 random tracks. Points add up!</div></button>
+      </div>
+      <div class="menu-sep">🏁 TRACKS</div>
       <button class="board-card ready" id="card-office">
-        <div class="num">BOARD 1</div>
+        <div class="num">WARM-UP · BOARD 1</div>
         <div class="name">THE BOSS'S OFFICE</div>
         <div class="desc">The Boss Bot keeps throwing trash on the floor. Out-clean 3 rival garbage bots in 60 seconds. Your bag holds 5 pieces. Only garbage dumped in the dumpster counts!</div>
       </button>
@@ -287,7 +318,16 @@
         <div class="name">JUNGLE TEMPLE RALLY</div>
         <div class="desc" id="jungle-desc">Win Board 8 (or cross its finish line first) to unlock. Race through the jungle: a rolling stone ball, banana-throwing monkeys, a waterfall over the road, a secret temple door and a swinging vine bridge over crocodiles.</div>
       </button>
-      <div class="menu-sep">🥊 BOT BRAWL · BATTLE BOARDS</div>
+      <div class="row-btns"><button class="go-btn alt" id="btn-menu-back">← BACK</button></div>
+    </div>
+  </section>
+
+  <!-- BATTLE BOTS: pick an arena -->
+  <section id="battle-menu" class="panel-screen hidden" aria-label="Choose an arena">
+    <div class="panel">
+      <div class="kicker">GARBAGE BOT · BATTLE BOTS</div>
+      <h2>PICK YOUR ARENA</h2>
+      <button class="board-card ready pick-card" id="btn-rand-arena"><div class="big">🎲</div><div class="name">RANDOM ARENA</div><div class="desc">Let the trash gods decide.</div></button>
       <button class="board-card ready" id="card-bt-junk">
         <div class="num">BATTLE 1 · PROTOTYPE</div>
         <div class="name">JUNKYARD ARENA</div>
@@ -303,12 +343,7 @@
         <div class="name">JUNK ISLAND</div>
         <div class="desc">A HUGE island made of trash in the middle of the sea. Six bots, last one standing. Hide in the shipwreck, grab repair wrenches, and get off the beach when the big waves roll in.</div>
       </button>
-      <div class="board-card soon">
-        <div class="num">MORE BOARDS</div>
-        <div class="name">COMING SOON…</div>
-        <div class="desc">More boards are on the way.</div>
-      </div>
-      <div class="row-btns"><button class="go-btn alt" id="btn-menu-back">← TITLE</button></div>
+      <div class="row-btns"><button class="go-btn alt" id="btn-bmenu-back">← BACK</button></div>
     </div>
   </section>
 
@@ -1265,7 +1300,7 @@
     stage = 'ui';
     const $ = (id) => document.getElementById(id);
     const ui = {
-      title: $('title-screen'), menu: $('menu-screen'), rules: $('rules-screen'), battle: $('battle-screen'), dialog: $('dialog'), dlg: $('dlg'),
+      title: $('title-screen'), mode: $('mode-screen'), bmenu: $('battle-menu'), menu: $('menu-screen'), rules: $('rules-screen'), battle: $('battle-screen'), dialog: $('dialog'), dlg: $('dlg'),
       dlgWho: $('dlg-who'), dlgText: $('dlg-text'), dlgExtra: $('dlg-extra'), dlgChoices: $('dlg-choices'), dlgTap: $('dlg-tap'),
       hud: $('hud'), touch: $('touch'), pillA: $('pill-a'), pillALbl: $('pill-a-lbl'), pillAVal: $('pill-a-val'), bagPill: $('pill-bag'),
       bagVal: $('bag-val'), bagBar: $('bag-bar'), board: $('board'), minimap: $('minimap'), bigMsg: $('big-msg'), toast: $('toast'),
@@ -1293,7 +1328,7 @@
     }
     function flash() { ui.flash.classList.add('on'); setTimeout(() => ui.flash.classList.remove('on'), 60); }
     function showOnly(...els) {
-      [ui.title, ui.menu, ui.rules, ui.battle].forEach((e) => e.classList.add('hidden'));
+      [ui.title, ui.mode, ui.bmenu, ui.menu, ui.rules, ui.battle].forEach((e) => e.classList.add('hidden'));
       els.forEach((e) => e && e.classList.remove('hidden'));
     }
 
@@ -2072,17 +2107,18 @@
       bshield: { icon: '🔵', name: 'MEGA BUBBLE', tip: 'A blue bubble that lasts until something hits you. It blocks that hit, then pops.' },
       turbo: { icon: '🚀', name: 'TURBO BOOST', tip: 'Rocket speed for 10 seconds!' },
       dynamite: { icon: '🧨', name: 'DYNAMITE', tip: 'Throws it ahead of you. Hold S (or pull the stick back) to toss it BEHIND you. KABOOM!' },
-      warp: { icon: '🌀', name: 'WARP', tip: 'Teleports you just past the racer in front of you!' }
+      warp: { icon: '🌀', name: 'WARP', tip: 'Teleports you just past the racer in front of you!' },
+      meteor: { icon: '☄️', name: 'METEOR SHOWER', tip: 'Rains meteors on the racer in 1st place!' }
     };
     const PU_KEYS = Object.keys(POWERUPS);
     // how often each one comes up (the blue Mega Bubble is the rare one)
-    const PU_WEIGHT = { oil: 3, tacks: 3, gum: 3, hair: 2, bag: 2, magnet: 2, shield: 2, bshield: 1, turbo: 2, dynamite: 3, warp: 1 };
+    const PU_WEIGHT = { oil: 3, tacks: 3, gum: 3, hair: 2, bag: 2, magnet: 2, shield: 2, bshield: 1, turbo: 2, dynamite: 3, warp: 1, meteor: 1 };
     // odds by place: [leader, 2nd, 3rd, last]
     const PU_RANK = [
-      { oil: 4, tacks: 4, gum: 3, hair: 0, bag: 1, magnet: 1, shield: 2, bshield: 0, turbo: 1, dynamite: 3, warp: 0 },
-      { oil: 3, tacks: 3, gum: 3, hair: 1, bag: 2, magnet: 2, shield: 2, bshield: 0.5, turbo: 2, dynamite: 3, warp: 1 },
-      { oil: 2, tacks: 2, gum: 2, hair: 3, bag: 2, magnet: 3, shield: 2, bshield: 1, turbo: 3, dynamite: 2, warp: 2 },
-      { oil: 1, tacks: 1, gum: 2, hair: 4, bag: 3, magnet: 3, shield: 2, bshield: 2, turbo: 3, dynamite: 2, warp: 3 }];
+      { oil: 4, tacks: 4, gum: 3, hair: 0, bag: 1, magnet: 1, shield: 2, bshield: 0, turbo: 1, dynamite: 3, warp: 0, meteor: 0 },
+      { oil: 3, tacks: 3, gum: 3, hair: 1, bag: 2, magnet: 2, shield: 2, bshield: 0.5, turbo: 2, dynamite: 3, warp: 1, meteor: 0.3 },
+      { oil: 2, tacks: 2, gum: 2, hair: 3, bag: 2, magnet: 3, shield: 2, bshield: 1, turbo: 3, dynamite: 2, warp: 2, meteor: 1 },
+      { oil: 1, tacks: 1, gum: 2, hair: 4, bag: 3, magnet: 3, shield: 2, bshield: 2, turbo: 3, dynamite: 2, warp: 3, meteor: 1.8 }];
     const SHIELD_T = 12;
     const shieldOf = (k) => (k === 'shield' ? { k: 'green', t: SHIELD_T } : { k: 'blue', t: Infinity });
     const RACE_SPOTS = { landfill: [5, 45], incin: [-92, -68], stands: [10, 152] };
@@ -4279,7 +4315,7 @@
       const sc = b.sc, me = RA.me;
       if (b.stun > 0) { b.stun -= dt; b.speed *= 1 - Math.min(1, dt * 4); }
       const gap = effProg(b) - effProg(me);
-      let target = b.base * (sc.boost || 1) * rubber(b) * (b.boost > 0 ? 1.15 : 1) * effMul(b) * (b.bag >= b.bagMax ? 0.5 : 1);
+      let target = b.base * (sc.boost || 1) * rubber(b) * (b.boost > 0 ? 1.2 : 1) * effMul(b);
       if (b.spin > 0 || b.fallT > 0) target = 0;
       if (sc.jump && b.scj < sc.jump.at && b.scj > sc.jump.at - 30) target = Math.max(target, sc.jump.min + 1.5);
       if (b.stun <= 0) b.speed += clamp(target - b.speed, -25 * dt, 14 * dt);
@@ -4618,7 +4654,7 @@
     }
     function mmXY(x, z) { const c = COURSE.mmC || [0, 0]; return [130 + ((x - c[0]) / COURSE.mm) * 120, 130 + ((z - c[1]) / COURSE.mm) * 120]; }
 
-    const RA = { racers: [], trash: [], me: null, count: 0, lastCount: 0, t: 0, endT: 0, finishOrder: [], spawnT: 0, gulls: [], smoke: 0, zapFx: [], warnT: 0, autoGas: false, pitFx: [], haz: [], shots: [] };
+    const RA = { racers: [], trash: [], me: null, count: 0, lastCount: 0, t: 0, endT: 0, finishOrder: [], spawnT: 0, gulls: [], smoke: 0, zapFx: [], warnT: 0, autoGas: false, pitFx: [], haz: [], shots: [], mets: [], dyn: [], crys: [], clock: 0 };
     function raceAddTrash(prog, lat, drop) {
       const [x, z] = trackPos(prog, lat);
       RA.trash.push({ x, z, idx: wrapI(prog), lat, type: Math.floor(Math.random() * 10), yaw: rand(0, 6), y: drop ? rand(14, 22) : 0, vy: 0 });
@@ -4653,7 +4689,8 @@
       };
       RA.racers = [mk(RIVALS[0], 0), mk(RIVALS[2], 1), mk({ name: 'YOU', body: '#38bdf8' }, 2, true), mk(RIVALS[1], 3)];
       RA.me = RA.racers[2];
-      RA.me.stunCd = 0; RA.me.stunM = 0;
+      RA.me.stunCd = 0; RA.me.stunM = 0; RA.clock = 0; RA.mets = [];
+      if (CH) toast(`🏆 CHAMPIONSHIP · RACE ${CH.i + 1} OF ${CH.tracks.length}`, 3);
       RA.gulls = Array.from({ length: 7 }, (_, i) => ({ a: (i / 7) * 6.28, r: 16 + i * 2.2, h: 26 + (i % 3) * 3, sp: 0.25 + (i % 4) * 0.06 }));
       if (COURSE.setup) COURSE.setup();
       RA.autoGas = isTouch;
@@ -4921,6 +4958,57 @@
         throwDynamite(r, back);
         if (r.me) toast(back ? '🧨 DYNAMITE TOSSED BEHIND YOU!' : '🧨 DYNAMITE THROWN AHEAD!', 1.4);
       } else if (k === 'warp') doWarp(r);
+      else if (k === 'meteor') meteorShower(r);
+    }
+    // meteor shower: three meteors crash around the leader (glowing shadows warn first, so they can dodge)
+    function meteorShower(r) {
+      const T = leaderOther(r);
+      if (!T) return;
+      for (let k = 0; k < 3; k++) {
+        const warn = 1.5 + k * 0.35, ahead = T.speed * (warn - 0.15), off = k === 0 ? 0 : (k === 1 ? -3 : 3) + rand(-0.8, 0.8);
+        let x, z, y;
+        if (T.sc) { x = T.x - Math.sin(T.yaw) * ahead + Math.cos(T.yaw) * off; z = T.z - Math.cos(T.yaw) * ahead - Math.sin(T.yaw) * off; y = racerY(T); }
+        else { [x, z] = trackPos(T.prog + ahead, clamp(T.lat + off, -7, 7)); y = trackY(T.prog + ahead); }
+        const yw = T.sc ? T.yaw : TK.YAW[wrapI(T.prog)];
+        RA.mets.push({ x, z, y, t: 0, warn, owner: r, target: T, hit: false, sx: -Math.sin(yw) * 45 + rand(-8, 8), sz: -Math.cos(yw) * 45 + rand(-8, 8) });
+      }
+      if (r.me) toast(`☄️ METEOR SHOWER ON ${T.name}!`, 1.6);
+      if (T.me) { bigMsg('☄️ METEORS INCOMING!', 1.4, 'small'); SFX.blip(-150); }
+      else SFX.blip(-60);
+    }
+    function meteorTick(dt) {
+      for (let i = RA.mets.length - 1; i >= 0; i--) {
+        const m = RA.mets[i]; m.t += dt;
+        if (!m.hit && m.t >= m.warn) {
+          m.hit = true;
+          burst(m.x, m.y + 0.8, m.z, '#f97316', 34, 11, 0.8, 0.4, 1, 6); burst(m.x, m.y + 0.8, m.z, '#fde047', 20, 8, 0.5, 0.3, 1, 4); burst(m.x, m.y + 1, m.z, '#57534e', 16, 6, 1.2, 0.6, 0, 4);
+          const dm = Math.hypot(RA.me.x - m.x, RA.me.z - m.z); if (dm < 70) { SFX.boom(); if (dm < 10) flash(); }
+          for (const r of RA.racers) {
+            if (r.done || r.air > 1.5 || Math.hypot(r.x - m.x, r.z - m.z) > 3.4) continue;
+            if (hitRacer(r, 'meteor', m.owner) === 'blocked') continue;
+            const lose = Math.min(4, r.bag); r.bag -= lose;
+            for (let k = 0; k < lose; k++) raceAddTrash(r.prog + rand(2, 10), clamp(r.lat + rand(-4, 4), -6.5, 6.5), false);
+          }
+        }
+        if (m.t > m.warn + 3) RA.mets.splice(i, 1);
+      }
+    }
+    function meteorDraw(w, now) {
+      for (const m of RA.mets) {
+        if (!m.hit) {
+          const f = m.t / m.warn, pul = Math.floor(now / (f > 0.7 ? 70 : 140)) % 2, core = 0.6 + f * 2.2;
+          for (const a of [0, 0.785]) w.put(m.x, m.y + 0.12, m.z, core, 0.04, core, '#1c1917', a, 0); // the growing shadow
+          for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.283 + now * 0.002; w.put(m.x + Math.cos(a) * 3.3, m.y + 0.16, m.z + Math.sin(a) * 3.3, 0.6, 0.06, 0.6, pul ? '#ef4444' : '#991b1b', -a, 0.9); }
+          const h = (1 - f) * 38, mx = m.x + m.sx * (1 - f), mz = m.z + m.sz * (1 - f), my = m.y + 1.2 + h;
+          if (f > 0.08) {
+            w.put(mx, my, mz, 2.6, 2.6, 2.6, '#44403c', now * 0.01, 0); w.put(mx, my, mz, 3, 1.9, 1.9, '#f97316', now * 0.013, 0.9); w.put(mx, my, mz, 1.9, 3, 1.9, '#fde047', now * 0.011, 1);
+            parts.push({ x: mx + rand(-0.8, 0.8), y: my + 1.5, z: mz + rand(-0.8, 0.8), vx: m.sx * 0.05, vy: 6, vz: m.sz * 0.05, life: 0.4, max: 0.4, c: Math.random() < 0.5 ? '#fb923c' : '#fde047', s: 0.9, g: 1, grav: 0 });
+          }
+        } else if (m.t < m.warn + 3) { // a smoking crater
+          w.put(m.x, m.y + 0.1, m.z, 4.2, 0.05, 4.2, '#1c1917', 0.4); w.put(m.x, m.y + 0.13, m.z, 2.2, 0.05, 2.2, '#c2410c', 0.9, 0.7 * (1 - (m.t - m.warn) / 3));
+          if (Math.random() < 0.3) parts.push({ x: m.x + rand(-1, 1), y: m.y + 0.6, z: m.z + rand(-1, 1), vx: 0, vy: 2, vz: 0, life: 1, max: 1, c: [0.3, 0.3, 0.3], s: 0.8, g: 0, grav: -0.3 });
+        }
+      }
     }
     function hitRacer(r, k, by) {
       if (r.done) return;
@@ -4934,11 +5022,12 @@
       }
       if (k === 'oil') { r.spin = 1.4; r.speed *= 0.35; }
       else if (k === 'dynamite') { r.spin = 1.6; r.speed *= 0.3; r.turboT = 0; }
+      else if (k === 'meteor') { r.spin = 1.5; r.speed *= 0.3; r.slowT = 2.2; r.turboT = 0; }
       else if (k === 'tacks') { r.spin = 0.9; r.flatT = 4; r.speed *= 0.5; }
       else if (k === 'gum') { r.slowT = 3.2; }
       else if (k === 'hair') { r.clogT = 3.6; r.speed *= 0.6; }
-      const msg = { oil: 'SPIN OUT!', tacks: 'FLAT TIRE!', gum: 'GUMMED UP!', hair: 'GEARS CLOGGED!', dynamite: 'KABOOM!' }[k];
-      const col = { oil: '#1c1917', tacks: '#e5e7eb', gum: '#f472b6', hair: '#92400e', dynamite: '#f97316' }[k];
+      const msg = { oil: 'SPIN OUT!', tacks: 'FLAT TIRE!', gum: 'GUMMED UP!', hair: 'GEARS CLOGGED!', dynamite: 'KABOOM!', meteor: 'METEOR STRIKE!' }[k];
+      const col = { oil: '#1c1917', tacks: '#e5e7eb', gum: '#f472b6', hair: '#92400e', dynamite: '#f97316', meteor: '#ef4444' }[k];
       burst(r.x, racerY(r) + 1, r.z, col, 12, 4, 0.6, 0.25, 0, 8);
       if (r.me) { bigMsg(msg, 1.3, 'small'); SFX.zap(); }
       else if (by && by.me) { toast(`${POWERUPS[k].icon} HIT ${r.name}! ${msg}`, 1.4); SFX.clunk(); }
@@ -4949,7 +5038,7 @@
         for (const k of ['slowT', 'flatT', 'clogT', 'magT', 'turboT']) if (r[k] > 0) { r[k] = Math.max(0, r[k] - dt); if (k === 'turboT' && r[k] === 0 && r.me) toast('🚀 TURBO OVER', 1); }
         if (r.shield && r.shield.k === 'green') { r.shield.t -= dt; if (r.shield.t <= 0) { r.shield = null; if (r.me) toast('🟢 YOUR BUBBLE SHIELD WORE OFF', 1.4); } }
       }
-      crystalTick(dt); dynamiteTick(dt);
+      crystalTick(dt); dynamiteTick(dt); meteorTick(dt);
       for (let i = RA.haz.length - 1; i >= 0; i--) {
         const h = RA.haz[i]; h.t += dt;
         if (h.t > h.life) { RA.haz.splice(i, 1); continue; }
@@ -4994,7 +5083,7 @@
     }
     function raceUpdate(dt, now) {
       const me = RA.me;
-      RA.t += dt;
+      RA.t += dt; if (G.mode === 'play') RA.clock += dt;
       for (const gl2 of RA.gulls) gl2.a += gl2.sp * dt;
       if (COURSE.tick) COURSE.tick(dt);
       for (let i = RA.zapFx.length - 1; i >= 0; i--) { RA.zapFx[i].life -= dt; if (RA.zapFx[i].life <= 0) RA.zapFx.splice(i, 1); }
@@ -5053,8 +5142,8 @@
             if (q.y > 0.5) continue;
             const dx = q.x - r.x, dz = q.z - r.z;
             if (dx * dx + dz * dz < rad2) {
-              RA.trash.splice(i, 1); r.bag++; r.boost = Math.min(1.6, r.boost + 0.45);
-              if (r.me) { SFX.vacuum(); burst(q.x, TK.Y[q.idx] + 1, q.z, TRASH_COLORS[q.type], 4, 2, 0.3, 0.14, 0, 4); r.stunM = Math.min(RC.STUN_N, (r.stunM || 0) + 1); if (r.stunM === RC.STUN_N && r.bag >= RC.STUN_BAG && !r.stunRdy) { r.stunRdy = 1; toast('⚡ STUN READY!', 1.4); } if (r.stunM < RC.STUN_N) r.stunRdy = 0; if (r.bag >= r.bagMax) { toast('🗑️ BAG FULL! HALF SPEED! DUMP IT!', 2.5); } }
+              RA.trash.splice(i, 1); r.bag++; r.boost = r.bag >= r.bagMax ? 0 : Math.min(1.4, r.boost + 0.5);
+              if (r.me) { SFX.vacuum(); burst(q.x, TK.Y[q.idx] + 1, q.z, TRASH_COLORS[q.type], 4, 2, 0.3, 0.14, 0, 4); r.stunM = Math.min(RC.STUN_N, (r.stunM || 0) + 1); if (r.stunM === RC.STUN_N && r.bag >= RC.STUN_BAG && !r.stunRdy) { r.stunRdy = 1; toast('⚡ STUN READY!', 1.4); } if (r.stunM < RC.STUN_N) r.stunRdy = 0; if (r.bag >= r.bagMax) { toast('🗑️ BAG FULL! NO MORE TRASH TURBO. DUMP IT!', 2.5); } }
               if (r.bag >= r.bagMax) break;
             }
           }
@@ -5097,7 +5186,7 @@
           }
           if (r.me) quotaWarn(r, dt);
           if (effProg(r) >= RC.LAPS * TK.N) {
-            r.done = true; r.place = RA.finishOrder.length + 1; RA.finishOrder.push(r);
+            r.done = true; r.place = RA.finishOrder.length + 1; RA.finishOrder.push(r); r.finT = RA.clock;
             if (r.me) { G.mode = 'finish'; RA.endT = 3.2; SFX.win(); bigMsg(`FINISH! ${ordinal(r.place).toUpperCase()}`, 3, 'small'); }
           }
         }
@@ -5127,10 +5216,9 @@
       if (me.fallT > 0) gas = false;
       if (me.clogT > 0) steer = clamp(steer + Math.sin(G.t * 9) * 0.7, -1, 1);
       if (me.spin > 0) { steer = 0; gas = false; }
-      let maxS = RC.MAXS * (me.boost > 0 ? 1.22 : 1) * (offRoad ? 0.55 : 1) * effMul(me) * (me.sc && me.sc.boost ? me.sc.boost : 1);
+      let maxS = RC.MAXS * (me.boost > 0 ? 1.27 : 1) * (offRoad ? 0.55 : 1) * effMul(me) * (me.sc && me.sc.boost ? me.sc.boost : 1);
       if (COURSE.playerMax) maxS = COURSE.playerMax(me, maxS);
       if (pitLane && me.bag > 0) maxS = Math.min(maxS, 11);
-      if (me.bag >= me.bagMax) maxS *= 0.5;
       if (me.boost > 0) me.boost = Math.max(0, me.boost - dt);
       if (me.stun > 0) { me.stun -= dt; me.speed *= 1 - Math.min(1, dt * 5); }
       else if (gas) me.speed += (me.speed < 0 ? 30 : 17) * dt;
@@ -5181,11 +5269,14 @@
           if (b.items.length && b.useT <= 0 && b.spin <= 0) {
             const k = b.items[0];
             const go = k === 'bag' || k === 'magnet' || ((k === 'shield' || k === 'bshield') && !b.shield) || ((k === 'oil' || k === 'tacks') && racerBehind(b, 45)) || (k === 'gum' && racerAhead(b, 150)) || (k === 'hair' && leaderOther(b) && effProg(leaderOther(b)) > effProg(b))
-              || (k === 'turbo' && !b.pit) || (k === 'dynamite' && (racerAhead(b, 35) || racerBehind(b, 25))) || (k === 'warp' && !b.sc && !b.pit && racerAhead(b, 260));
+              || (k === 'turbo' && !b.pit) || (k === 'dynamite' && (racerAhead(b, 35) || racerBehind(b, 25))) || (k === 'warp' && !b.sc && !b.pit && racerAhead(b, 260)) || (k === 'meteor' && leaderOther(b) && effProg(leaderOther(b)) > effProg(b));
             if (go && Math.random() < 0.5) { useItem(b); b.useT = rand(2, 5); }
           }
           const cr = !laneSoon && b.items.length + (b.roul ? 1 : 0) < 2 && Math.random() < 0.55 && RA.crys.find((c) => { let a = c.prog - wrapI(b.prog); if (a < -TK.N / 2) a += TK.N; return c.down <= 0 && a > 6 && a < 30 && Math.abs(c.lat - b.lat) < 4; });
-          if (laneSoon) b.tLat = 13;
+          const mt = RA.mets.find((m) => !m.hit && m.t > 0.3 && Math.hypot(m.x - b.x, m.z - b.z) < 14 + b.speed * (m.warn - m.t));
+          if (mt) { mt.dg = mt.dg || {}; if (mt.dg[b.name] === undefined) mt.dg[b.name] = Math.random() < 0.5; } // each bot decides once whether it spots the meteor
+          if (mt && mt.dg[b.name]) { const ml = latOf(wrapI(b.prog), mt.x, mt.z); b.tLat = clamp(ml > b.lat ? ml - 5 : ml + 5, -6, 6); }
+          else if (laneSoon) b.tLat = 13;
           else if (cr) b.tLat = cr.lat;
           else if (b.bag < b.bagMax && b.clogT <= 0) {
             let best = null, bd = 1e9;
@@ -5211,8 +5302,7 @@
         const i = wrapI(b.prog), j = (i + 14) % TK.N;
         const bend = Math.abs(angWrap(TK.YAW[j] - TK.YAW[i]));
         const gap = effProg(b) - effProg(me);
-        let target = b.base * (1 - Math.min(0.32, bend * 0.38)) * rubber(b) * (b.boost > 0 ? 1.15 : 1) * effMul(b);
-        if (b.bag >= b.bagMax) target *= 0.5;
+        let target = b.base * (1 - Math.min(0.32, bend * 0.38)) * rubber(b) * (b.boost > 0 ? 1.2 : 1) * effMul(b);
         if (b.spin > 0 || b.fallT > 0) target = 0;
         if (b.lat > 9 && inPitZone(b.prog) && b.bag > 0) target = Math.min(target, 10.5);
         if (COURSE.botSpeed) target = COURSE.botSpeed(b, target);
@@ -5292,7 +5382,7 @@
         if (r.turboT > 0 && Math.random() < 0.8) parts.push({ x: r.x + Math.sin(r.yaw) * 1.3, y: ry + 0.8, z: r.z + Math.cos(r.yaw) * 1.3, vx: Math.sin(r.yaw) * 8 + rand(-1, 1), vy: rand(0, 1.5), vz: Math.cos(r.yaw) * 8 + rand(-1, 1), life: 0.3, max: 0.3, c: Math.random() < 0.5 ? '#fb923c' : '#fde047', s: 0.45, g: 1, grav: 0 });
         if (r.boost > 0.2) burst(r.x + Math.sin(r.yaw) * 1.1, ry + 0.5, r.z + Math.cos(r.yaw) * 1.1, [0.64, 0.9, 0.2], 1, 1, 0.25, 0.2, 0.8, 0);
       }
-      crystalDraw(w, now);
+      crystalDraw(w, now); meteorDraw(w, now);
       for (const h of RA.haz) {
         const hy = h.y || 0;
         if (h.k === 'oil') { w.put(h.x, hy + 0.14, h.z, 3.2, 0.04, 2.4, '#0c0a09', h.yaw, 0.15); w.put(h.x + 0.5, hy + 0.16, h.z - 0.3, 1.2, 0.03, 0.8, '#7c3aed', h.yaw, 0.4); }
@@ -5350,6 +5440,63 @@
         if (r.me) { mm.strokeStyle = '#fff'; mm.lineWidth = 2; mm.stroke(); }
       }
     }
+    // ---------- championship: 3 random unlocked tracks, points add up ----------
+    let CH = null;
+    const TRACK_NAME = { city: '🏙️ TRASH CITY GP', island: '🌺 ALOHA ISLAND GP', sf: '🌉 SAN FRANTRASHCO GP', grave: '🎃 HAUNTED GRAVEYARD GP', space: '🚀 SPACE STATION GP', volcano: '🌋 VOLCANO MINE EXPRESS', tundra: '❄️ FROZEN TRASH TUNDRA', jungle: '🗿 JUNGLE TEMPLE RALLY' };
+    const TRACK_CARD = { city: 'card-race', island: 'card-island', sf: 'card-sf', grave: 'card-grave', space: 'card-space', volcano: 'card-volcano', tundra: 'card-tundra', jungle: 'card-jungle' };
+    const fmtTime = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+    function openTracks() {
+      const op = { city: () => !!save.raceUnlocked, island: () => islandOpen(), sf: () => sfOpen(), grave: () => graveOpen(), space: () => spaceOpen(), volcano: () => volcanoOpen(), tundra: () => tundraOpen(), jungle: () => jungleOpen() };
+      return Object.keys(TRACK_NAME).filter((k) => op[k]());
+    }
+    function menuRecords() {
+      const rec = save.rec || {};
+      for (const [k, id] of Object.entries(TRACK_CARD)) {
+        const card = $(id); let el = card.querySelector('.rec');
+        if (!el) { el = document.createElement('span'); el.className = 'rec'; card.appendChild(el); }
+        const r = rec[k]; el.textContent = r && (r.time || r.dumped) ? `⏱ BEST TIME ${r.time ? fmtTime(r.time) : '—'} · 🗑️ MOST DUMPED ${r.dumped || 0}` : '';
+      }
+      const n = openTracks().length;
+      $('rand-desc').textContent = n ? `One of your ${n} unlocked track${n > 1 ? 's' : ''}.` : '🔒 Win the Boss\'s Office first.';
+      $('champ-desc').textContent = n ? `3 random tracks, points add up!${save.bestCup ? ` Best cup: ${save.bestCup} pts.` : ''}${save.cupWins ? ` 🏆×${save.cupWins}` : ''}` : '🔒 Win the Boss\'s Office first.';
+    }
+    function openChamp(tracks) {
+      CH = { tracks, i: 0, pts: {} };
+      rulesBoard = 'champ';
+      $('rules-kicker').textContent = '🏆 CHAMPIONSHIP';
+      $('rules-title').textContent = 'THE TRASH CUP';
+      $('rules-body').innerHTML = tracks.map((k, i) => `<div>• <b>RACE ${i + 1}:</b> ${TRACK_NAME[k]}</div>`).join('') +
+        `<div>• Every race gives the usual points: <b>1st = 30, 2nd = 20, 3rd = 10, 4th = 5, +1 per piece dumped</b>. They add up, and the most points after 3 races wins the cup.</div>` +
+        `<div>• Best times and most-dumped records still count on every track.</div>` + (save.bestCup ? `<div>• Your best cup: <b>${save.bestCup} points</b>.</div>` : '');
+      showOnly(ui.rules);
+    }
+    function champResults(rows, champ, mine, extra) {
+      for (const r of rows) CH.pts[r.name] = (CH.pts[r.name] || 0) + r.pts;
+      const last = CH.i >= CH.tracks.length - 1;
+      const cup = Object.entries(CH.pts).map(([name, pts]) => { const rr = RA.racers.find((q) => q.name === name); return { name, pts, color: rr.color, me: rr.me }; }).sort((a, b) => b.pts - a.pts);
+      const cupTable = resultsTable(cup, [['BOT', (r) => `<span class="dot" style="background:${r.color}"></span>${r.name}`], [last ? 'FINAL CUP POINTS' : 'CUP POINTS', (r) => `<b>${r.pts}</b>`]]);
+      const myCup = CH.pts[RA.me.name], lead = cup[0];
+      let box2;
+      if (!last) {
+        const nk = CH.tracks[CH.i + 1];
+        box2 = { who: 'boss', mood: lead.me ? 'gold' : '', text: lead.me ? `You lead the cup after race ${CH.i + 1}! Don't get cocky. Next up: ${TRACK_NAME[nk]}.` : `${lead.name} leads the cup. Plenty of trash left to win it back! Next up: ${TRACK_NAME[nk]}.`, extra: cupTable, choices: [
+          { label: `🏁 RACE ${CH.i + 2}: ${TRACK_NAME[nk]}`, fn: () => { CH.i++; startRace(CH.tracks[CH.i]); } },
+          { label: 'QUIT THE CUP', alt: true, fn: () => goTitle(true) }
+        ] };
+      } else {
+        const won = lead.me;
+        save.bestCup = Math.max(save.bestCup || 0, myCup); if (won) save.cupWins = (save.cupWins || 0) + 1; writeSave();
+        box2 = { who: 'boss', mood: won ? 'gold' : '', text: won ? `GARBAGE BOT WINS THE TRASH CUP with ${myCup} points! I'll have it polished. Well... wiped.` : `${lead.name} wins the Trash Cup with ${lead.pts} points. You got ${myCup}. The cup is staying dirty this year.`, extra: cupTable, choices: [
+          { label: '🏆 NEW CHAMPIONSHIP', fn: () => { goTitle(true); $('btn-champ').click(); } },
+          { label: 'MENU', alt: true, fn: () => goTitle(true) }
+        ] };
+        (won ? SFX.win : SFX.lose)();
+      }
+      runDialog([
+        { who: 'announcer', mood: 'gold', text: `RACE ${CH.i + 1} OF ${CH.tracks.length}: ${champ.me ? 'GARBAGE BOT' : champ.name} takes it with ${champ.pts} points! Garbage Bot scores ${mine.pts}.`, extra },
+        box2
+      ]);
+    }
     const NEXT_RACE = { city: ['island', 'BOARD 3', '🌺 ALOHA ISLAND GP'], island: ['sf', 'BOARD 4', '🌉 SAN FRANTRASHCO GP'], sf: ['grave', 'BOARD 5', '🎃 HAUNTED GRAVEYARD GP'], grave: ['space', 'BOARD 6', '🚀 SPACE STATION GP'], space: ['volcano', 'BOARD 7', '🌋 VOLCANO MINE EXPRESS'], volcano: ['tundra', 'BOARD 8', '❄️ FROZEN TRASH TUNDRA'], tundra: ['jungle', 'BOARD 9', '🗿 JUNGLE TEMPLE RALLY'] };
     function raceResults() {
       G.mode = 'result';
@@ -5372,16 +5519,22 @@
       else if (sfc) { if (RA.won) save.sfWins = (save.sfWins || 0) + 1; if (unlock) save.graveUnlocked = true; save.bestSfPoints = Math.max(save.bestSfPoints || 0, mine.pts); }
       else if (isl) { if (RA.won) save.islandWins = (save.islandWins || 0) + 1; if (unlock) save.sfUnlocked = true; save.bestIslandPoints = Math.max(save.bestIslandPoints || 0, mine.pts); }
       else { if (RA.won) save.raceWins++; if (unlock) save.islandUnlocked = true; save.bestRacePoints = Math.max(save.bestRacePoints || 0, mine.pts); }
+      // track records (any race counts)
+      const rec = (save.rec = save.rec || {}), R0 = rec[COURSE.key] || {}, me0 = RA.me;
+      const newT = me0.done && me0.finT > 0 && (!R0.time || me0.finT < R0.time), newD = mine.dumped > (R0.dumped || 0);
+      rec[COURSE.key] = { time: newT ? me0.finT : R0.time || 0, dumped: Math.max(R0.dumped || 0, mine.dumped) };
       writeSave();
+      const recLine = `<div class="rec" style="text-align:center;margin:0 0 6px">⏱ ${me0.done ? fmtTime(me0.finT) + (newT ? ' 🎉 NEW BEST TIME!' : ` (best ${fmtTime(rec[COURSE.key].time)})`) : 'DID NOT FINISH'} &nbsp;·&nbsp; 🗑️ ${mine.dumped} dumped${newD ? ' 🎉 NEW RECORD!' : ` (record ${rec[COURSE.key].dumped})`}</div>`;
       const table = resultsTable(byPts, [['BOT', (r) => `<span class="dot" style="background:${r.color}"></span>${r.name}`], ['FINISH', (r) => ordinal(r.place) + (r.pen ? ` <small style="color:#fca5a5">(${r.pen} lap${r.pen > 1 ? 's' : ''} not counted)</small>` : '')], ['DUMPED', (r) => '🗑️' + r.dumped], ['POINTS', (r) => `<b>${r.pts}</b>`]]);
       cutShot = 'result';
       (RA.won ? SFX.win : SFX.lose)();
+      if (CH) return champResults(rows, champ, mine, recLine + table);
       const again = [
         { label: '🏁 RACE AGAIN', fn: () => startRace(COURSE.key) },
         { label: 'MENU', alt: true, fn: () => goTitle(true) }
       ];
       runDialog(RA.won ? [
-        { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: table },
+        { who: 'announcer', mood: 'gold', text: `AND YOUR GRAND PRIX CHAMPION IS... GARBAGE BOT! ${mine.pts} points!`, extra: recLine + table },
         ...(jng ? [
           { who: 'boss', mood: 'gold', text: 'You outran the stone ball, dodged the bananas AND crossed the croc bridge. Every board is open now. Go beat your best scores!', choices: again }
         ] : tun ? [
@@ -5428,7 +5581,7 @@
           ] }
         ])
       ] : [
-        { who: 'announcer', mood: 'gold', text: `${champ.name} wins the Grand Prix with ${champ.pts} points! Garbage Bot scores ${mine.pts}.`, extra: table },
+        { who: 'announcer', mood: 'gold', text: `${champ.name} wins the Grand Prix with ${champ.pts} points! Garbage Bot scores ${mine.pts}.`, extra: recLine + table },
         ...(first && NEXT_RACE[COURSE.key] ? [{ who: 'boss', mood: 'gold', text: `You crossed the finish line FIRST, but ${champ.name} dumped more trash, so it got more points. First across the line still counts: ${NEXT_RACE[COURSE.key][1]} is UNLOCKED!`, choices: [
           { label: NEXT_RACE[COURSE.key][2], fn: () => startRace(NEXT_RACE[COURSE.key][0]) },
           { label: '🏁 RACE AGAIN', alt: true, fn: () => startRace(COURSE.key) },
@@ -6212,7 +6365,7 @@
     $('card-bt-junk').addEventListener('click', () => openBattleSetup('junk'));
     $('card-bt-pit').addEventListener('click', () => openBattleSetup('pit'));
     $('card-bt-island').addEventListener('click', () => openBattleSetup('island'));
-    $('btn-bt-back').addEventListener('click', () => openMenu());
+    $('btn-bt-back').addEventListener('click', () => openBattleMenu());
     $('btn-bt-go').addEventListener('click', () => { SFX.unlock(); startBattle(btArena); });
 
     function goTitle(toMenu) {
@@ -6223,7 +6376,7 @@
       buildTitleScene();
       parts.length = 0;
       G.mode = 'title'; cutShot = null;
-      if (toMenu) openMenu(); else showOnly(ui.title);
+      if (toMenu) (hub === 'battle' ? openBattleMenu : hub === 'race' ? openMenu : openModes)(); else showOnly(ui.title);
     }
     const islandOpen = () => !!(save.islandUnlocked || save.raceWins > 0);
     const sfOpen = () => !!(save.sfUnlocked || save.islandWins > 0);
@@ -6232,8 +6385,14 @@
     const volcanoOpen = () => !!(save.volcanoUnlocked || save.spaceWins > 0);
     const tundraOpen = () => !!(save.tundraUnlocked || save.volcanoWins > 0);
     const jungleOpen = () => !!(save.jungleUnlocked || save.tundraWins > 0);
+    let hub = 'mode';
+    function openModes() { hub = 'mode'; CH = null; showOnly(ui.mode); }
+    function openBattleMenu() { hub = 'battle'; showOnly(ui.bmenu); }
     function openMenu() {
+      hub = 'race'; CH = null;
       showOnly(ui.menu);
+      ui.menu.querySelector('.panel').scrollTop = 0;
+      menuRecords();
       const rc = $('card-race');
       rc.classList.toggle('locked', !save.raceUnlocked);
       rc.classList.toggle('ready', !!save.raceUnlocked);
@@ -6297,16 +6456,16 @@
         <div>• Vacuum trash as you drive. Your bag holds <b>20 pieces</b>. Each piece gives a little <b>TRASH TURBO</b>.</div>
         <div>• Empty your bag at one of the <b>4 DUMP STATIONS</b> (right side of the track; the last one is the PIT by the finish).</div>
         <div>• <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
-        <div>• Smash a floating 💎 <b>ENERGY CRYSTAL</b> or dump <b>8 pieces</b> for a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet, 🟢 Bubble Shield (blocks one hit, lasts 12 s), 🔵 Mega Bubble (rare: blocks one hit, lasts until you're hit), 🚀 Turbo Boost (10 s), 🧨 Dynamite (throw it ahead, or hold S to drop it behind), 🌀 Warp (jump past the racer ahead). Use with <b>E</b> / Shift or the purple button.</div>
+        <div>• Smash a floating 💎 <b>ENERGY CRYSTAL</b> or dump <b>8 pieces</b> for a <b>POWER-UP</b> (hold 2): 🛢️ Oil Spill (spin out), 📌 Tacks (flat tire), 🍬 Gum Wad (slows the bot ahead), 🧶 Hairball (clogs the leader's gears), 🎒 Bigger Bag (+10), 🧲 Trash Magnet, 🟢 Bubble Shield (blocks one hit, lasts 12 s), 🔵 Mega Bubble (rare: blocks one hit, lasts until you're hit), 🚀 Turbo Boost (10 s), 🧨 Dynamite (throw it ahead, or hold S to drop it behind), 🌀 Warp (jump past the racer ahead), ☄️ Meteor Shower (rare: meteors rain on the leader; watch for the red shadows and dodge!). Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>. Most points wins!</div>
         <div>• ⚡ <b>STUN</b> charges as you vacuum: after <b>30 pieces</b>, and with <b>10+ in your bag</b>, it zaps nearby bots and makes them spill their bags. Then it charges again.</div>
-        <div>• A <b>full bag</b> makes you go <b>half speed</b>. Dump it!</div>
+        <div>• Every piece you vacuum gives a little <b>TRASH TURBO</b>, until your bag is full.</div>
         <div>• Power-ups depend on your place: the leader gets weaker ones, last place gets the good stuff.</div>
         <div>• Keys: <b>A/D</b> steer, <b>W</b> gas, <b>Space</b> STUN. On touch, gas is automatic.</div>
         <div>• Win to unlock <b>Board 3: the Aloha Island Grand Prix</b>.</div>` },
       island: { kicker: 'BOARD 3 · PROTOTYPE', title: 'ALOHA ISLAND GRAND PRIX', body: `
         <div>• Race <b>3 laps</b> around a giant tropical island against 3 garbage bots. <b>Mount Kaboom</b>, the volcano, smokes in the middle.</div>
-        <div>• Same rules as Trash City (⚡ STUN after 30 pieces vacuumed, full bag = half speed): follow the <b>yellow line</b> or get <b>ZAPPED</b> back to it. Your bag holds <b>20 pieces</b>.</div>
+        <div>• Same rules as Trash City (⚡ STUN after 30 pieces vacuumed, every piece is a little turbo): follow the <b>yellow line</b> or get <b>ZAPPED</b> back to it. Your bag holds <b>20 pieces</b>.</div>
         <div>• Empty your bag at the <b>4 DUMP STATIONS</b> on the beach side of the track (the last one is the PIT by the finish). <b>Dump at least 30 pieces every lap</b>, or that lap doesn't count!</div>
         <div>• Smash a floating 💎 <b>ENERGY CRYSTAL</b> or dump <b>8 pieces</b> for a <b>POWER-UP</b>: 🛢️ Oil Spill, 📌 Tacks, 🍬 Gum Wad, 🧶 Hairball, 🎒 Bigger Bag, 🧲 Trash Magnet, 🟢 Bubble Shield, 🔵 Mega Bubble. Use with <b>E</b> / Shift or the purple button.</div>
         <div>• <b>Points:</b> 1st = 30, 2nd = 20, 3rd = 10, 4th = 5, <b>+1 per piece dumped</b>.</div>
@@ -6367,8 +6526,24 @@
       $('rules-kicker').textContent = R.kicker; $('rules-title').textContent = R.title; $('rules-body').innerHTML = R.body;
       showOnly(ui.rules);
     }
-    ui.startBtn.addEventListener('click', () => { SFX.unlock(); SFX.dump(); openMenu(); });
-    $('btn-menu-back').addEventListener('click', () => showOnly(ui.title));
+    ui.startBtn.addEventListener('click', () => { SFX.unlock(); SFX.dump(); openModes(); });
+    $('btn-menu-back').addEventListener('click', () => openModes());
+    $('btn-mode-back').addEventListener('click', () => showOnly(ui.title));
+    $('btn-bmenu-back').addEventListener('click', () => openModes());
+    $('mode-race').addEventListener('click', () => { SFX.blip(120); openMenu(); });
+    $('mode-battle').addEventListener('click', () => { SFX.blip(120); openBattleMenu(); });
+    $('btn-rand-arena').addEventListener('click', () => { const k = Object.keys(ARENAS); openBattleSetup(k[Math.floor(Math.random() * k.length)]); SFX.blip(200); });
+    $('btn-rand-track').addEventListener('click', () => {
+      const L = openTracks(); if (!L.length) { toast('🔒 WIN THE BOSS\'S OFFICE FIRST!', 1.6); return; }
+      const k = L[Math.floor(Math.random() * L.length)]; SFX.blip(200);
+      openRules(k === 'city' ? 'race' : k); $('rules-kicker').textContent = '🎲 RANDOM TRACK · ' + RULES[k === 'city' ? 'race' : k].kicker;
+    });
+    $('btn-champ').addEventListener('click', () => {
+      const L = openTracks(); if (!L.length) { toast('🔒 WIN THE BOSS\'S OFFICE FIRST!', 1.6); return; }
+      const pool = L.slice().sort(() => Math.random() - 0.5), tracks = [];
+      for (let k = 0; k < 3; k++) tracks.push(pool.length >= 3 ? pool[k] : L[Math.floor(Math.random() * L.length)]);
+      SFX.blip(200); openChamp(tracks);
+    });
     $('card-office').addEventListener('click', () => openRules('office'));
     $('card-race').addEventListener('click', () => { if (save.raceUnlocked) openRules('race'); else toast('🔒 WIN BOARD 1 FIRST!', 1.5); });
     $('card-island').addEventListener('click', () => { if (islandOpen()) openRules('island'); else toast('🔒 WIN BOARD 2 FIRST!', 1.5); });
@@ -6379,7 +6554,7 @@
     $('card-jungle').addEventListener('click', () => { if (jungleOpen()) openRules('jungle'); else toast('🔒 WIN BOARD 8 FIRST!', 1.5); });
     $('card-tundra').addEventListener('click', () => { if (tundraOpen()) openRules('tundra'); else toast('🔒 WIN BOARD 7 FIRST!', 1.5); });
     $('btn-rules-back').addEventListener('click', () => openMenu());
-    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space', 'volcano', 'tundra', 'jungle'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
+    $('btn-rules-go').addEventListener('click', () => { SFX.unlock(); if (rulesBoard === 'champ') { const c = CH; startRace(c.tracks[0]); CH = c; return; } rulesBoard === 'race' ? startRace('city') : ['island', 'sf', 'grave', 'space', 'volcano', 'tundra', 'jungle'].includes(rulesBoard) ? startRace(rulesBoard) : startOffice(); });
     ui.pause.addEventListener('click', () => goTitle(true));
 
     // =====================================================================
@@ -6445,7 +6620,7 @@
     $('set-code-in').addEventListener('keyup', (e) => e.stopPropagation());
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && settingsOpen) closeSettings(); });
     goTitle(false);
-    window.__gb = { get settingsOpen() { return settingsOpen; }, SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, TN, TJ, JUNGLE_SC, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
+    window.__gb = { get settingsOpen() { return settingsOpen; }, get CH() { return CH; }, SFX, BA, startBattle, battleUpdate, openBattleSetup, raceUpdate, G, OF, RA, get TK() { return TK; }, get COURSE() { return COURSE; }, get STATIONS() { return STATIONS; }, ISL, SF, VM, TN, TJ, JUNGLE_SC, trackY, setCourse, save, startOffice, startRace, officeFinish, raceResults, input, dialogAdvance, dialog, S, D };
     requestAnimationFrame(frame);
     } catch (err) { showFatalError(err && err.stack ? err.stack : err); }
   })();
